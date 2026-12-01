@@ -307,7 +307,7 @@ export function ComplaintsPage() {
             }}
             className="unisphere-btn unisphere-btn-primary"
           >
-            <span>+ New Complaint</span>
+            <span>+ {t("complaints.newComplaint", "New Complaint")}</span>
           </button>
         </div>
 

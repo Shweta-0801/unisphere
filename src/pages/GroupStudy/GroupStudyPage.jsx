@@ -40,7 +40,7 @@ const SUBJECT_OPTIONS = [
 
 export default function GroupStudyPage() {
   const { user } = useAuth();
-  const { t } = useLanguage();
+  const { t, td } = useLanguage();
   const currentStudentName = user?.name || "Alex Sharma";
   const currentStudentInitials = user?.initials || "AS";
 
@@ -297,7 +297,7 @@ export default function GroupStudyPage() {
                 className="btn-back-to-groups"
               >
                 <ArrowLeft size={14} />
-                <span>All Study Circles</span>
+                <span>{td("All Study Circles")}</span>
               </button>
             )}
             <button
@@ -321,10 +321,10 @@ export default function GroupStudyPage() {
             {/* Search and Discovery Head Bar */}
             <div className="browse-head-bar">
               <div className="browse-search-box">
-                <Search size={15} style={{ color: "#8D857D" }} />
+                <Search size={15} style={{ color: "var(--text-muted, #8D857D)" }} />
                 <input
                   type="text"
-                  placeholder="Search groups by topic, subject, code, or host..."
+                  placeholder={t("groupStudy.searchPlaceholder", "Search groups by topic, subject, code, or host...")}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
@@ -332,15 +332,15 @@ export default function GroupStudyPage() {
                   <button
                     type="button"
                     onClick={() => setSearchQuery("")}
-                    style={{ background: "none", border: "none", cursor: "pointer", color: "#8D857D" }}
+                    style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-muted, #8D857D)" }}
                   >
                     ✕
                   </button>
                 )}
               </div>
 
-              <span style={{ fontSize: "13px", color: "#8D857D", fontWeight: "600" }}>
-                Showing {filteredRooms.length} of {rooms.length} Study Circles
+              <span style={{ fontSize: "13px", color: "var(--text-muted, #8D857D)", fontWeight: "600" }}>
+                {td("Showing")} {filteredRooms.length} {td("of")} {rooms.length} {td("Study Circles")}
               </span>
             </div>
 
@@ -358,7 +358,7 @@ export default function GroupStudyPage() {
                   {cat === "DBMS" && "🗄️ "}
                   {cat === "Operating Systems" && "⚡ "}
                   {cat === "Computer Networks" && "🌐 "}
-                  {cat}
+                  {td(cat)}
                 </button>
               ))}
             </div>
@@ -369,9 +369,9 @@ export default function GroupStudyPage() {
                 <div className="group-empty-icon">
                   <Users size={36} />
                 </div>
-                <h3>No Study Circles Found</h3>
+                <h3>{td("No Study Circles Found")}</h3>
                 <p>
-                  No active study groups match your search or selected subject. You can reset filters or start a new group.
+                  {td("No active study groups match your search or selected subject. You can reset filters or start a new group.")}
                 </p>
                 <div style={{ display: "inline-flex", gap: "10px" }}>
                   <button
@@ -384,7 +384,7 @@ export default function GroupStudyPage() {
                     style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
                   >
                     <RotateCcw size={13} />
-                    <span>Reset Filters</span>
+                    <span>{td("Reset Filters")}</span>
                   </button>
                   <button
                     type="button"
@@ -396,7 +396,7 @@ export default function GroupStudyPage() {
                     style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
                   >
                     <Plus size={13} />
-                    <span>Create Study Group</span>
+                    <span>{t("groupStudy.createCircleBtn", "Create Study Group")}</span>
                   </button>
                 </div>
               </div>
@@ -408,23 +408,23 @@ export default function GroupStudyPage() {
                     {/* Top Row: Subject Tag, Code Pill & Schedule/Status */}
                     <div className="group-card-top">
                       <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
-                        <span className="group-subject-tag">{room.subject}</span>
+                        <span className="group-subject-tag">{td(room.subject)}</span>
                         <span className="group-code-pill">{room.code}</span>
                       </div>
                       {room.status && (
-                        <span className="group-status-pill">{room.status}</span>
+                        <span className="group-status-pill">{td(room.status)}</span>
                       )}
                     </div>
 
-                    <h3 className="group-card-title">{room.title}</h3>
-                    <p className="group-card-desc">{room.description}</p>
+                    <h3 className="group-card-title">{td(room.title)}</h3>
+                    <p className="group-card-desc">{td(room.description)}</p>
 
                     {/* Schedule Badge */}
                     {room.schedule && (
                       <div style={{ marginBottom: "10px" }}>
                         <span className="group-schedule-tag">
                           <Clock size={11} />
-                          <span>{room.schedule}</span>
+                          <span>{td(room.schedule)}</span>
                         </span>
                       </div>
                     )}
@@ -433,18 +433,18 @@ export default function GroupStudyPage() {
                     {room.documentTitle && (
                       <div className="group-resource-pill">
                         <FileText size={12} />
-                        <span>{room.documentTitle}</span>
+                        <span>{td(room.documentTitle)}</span>
                       </div>
                     )}
 
                     {/* Host & Members Strip */}
                     <div className="group-card-meta">
                       <div className="group-host-info">
-                        <span style={{ color: "#8D857D" }}>Host:</span>
+                        <span style={{ color: "var(--text-muted, #8D857D)" }}>{t("groupStudy.host", "Host:")}</span>
                         <span>{room.host}</span>
                       </div>
                       <span className="group-members-badge">
-                        👥 {room.membersCount} {room.membersCount === 1 ? "Member" : "Members"}
+                        👥 {room.membersCount} {room.membersCount === 1 ? t("groupStudy.member", "Member") : t("groupStudy.members", "Members")}
                       </span>
                     </div>
 
@@ -457,7 +457,7 @@ export default function GroupStudyPage() {
                         style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "5px" }}
                       >
                         <BookOpen size={13} />
-                        <span>View Notes</span>
+                        <span>{t("groupStudy.viewNotes", "View Notes")}</span>
                       </button>
 
                       <button
@@ -466,7 +466,7 @@ export default function GroupStudyPage() {
                         className={`btn-group-join ${room.isJoined ? "joined" : ""}`}
                         style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "5px" }}
                       >
-                        {room.isJoined ? "✓ Joined (Leave)" : "+ Join Group"}
+                        {room.isJoined ? t("groupStudy.joinedLeave", "✓ Joined (Leave)") : t("groupStudy.joinGroup", "+ Join Group")}
                       </button>
                     </div>
                   </div>
@@ -569,9 +569,9 @@ export default function GroupStudyPage() {
                     alignItems: "center",
                     justifyContent: "space-between",
                     paddingTop: "14px",
-                    borderTop: "1px solid #D6D0C8",
+                    borderTop: "1px solid var(--border-color, #D6D0C8)",
                     fontSize: "12.5px",
-                    color: "#8D857D"
+                    color: "var(--text-muted, #8D857D)"
                   }}
                 >
                   <span>

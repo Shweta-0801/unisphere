@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { teacherProfile, classesList, getClassMetrics } from "../../data/teacherDashboardData";
 import { useAuth } from "../../context/AuthContext";
+import { useLanguage } from "../../context/LanguageContext";
 
 export default function AttendanceOverview({
   students,
@@ -22,6 +23,7 @@ export default function AttendanceOverview({
   onTabChange
 }) {
   const { user } = useAuth();
+  const { td } = useLanguage();
   const teacherName = user?.name || teacherProfile.name;
 
   return (
@@ -30,24 +32,24 @@ export default function AttendanceOverview({
       <section className="tchr-hero-card">
         <div className="tchr-hero-badge">
           <Sparkles size={13} />
-          <span>Faculty Course Portal • Fall 2026</span>
+          <span>{td("Faculty Course Portal • Fall 2026")}</span>
         </div>
 
         <div className="tchr-hero-main-row">
           <div className="tchr-hero-left">
             <h1 className="tchr-hero-title">{teacherName}</h1>
             <p className="tchr-hero-role">
-              {teacherProfile.title} • {teacherProfile.department}
+              {td(teacherProfile.title)} • {td(teacherProfile.department)}
             </p>
             <div className="tchr-hero-subject-pill">
               <BookOpen size={16} />
-              <span>Subject: <strong>{teacherProfile.subject}</strong> ({teacherProfile.subjectCode})</span>
+              <span>{td("Subject:")} <strong>{td(teacherProfile.subject)}</strong> ({teacherProfile.subjectCode})</span>
             </div>
           </div>
 
           <div className="tchr-hero-right">
             <div className="tchr-classes-chip-list">
-              <span className="tchr-chip-label">Taught Sections:</span>
+              <span className="tchr-chip-label">{td("Taught Sections:")}</span>
               <div className="tchr-chip-row">
                 {teacherProfile.classes.map((cls) => (
                   <button
@@ -67,7 +69,7 @@ export default function AttendanceOverview({
               </div>
             </div>
             <p className="tchr-hero-meta">
-              Office: {teacherProfile.cabin} • {teacherProfile.officeHours}
+              {td("Office:")} {teacherProfile.cabin} • {teacherProfile.officeHours}
             </p>
           </div>
         </div>
@@ -81,10 +83,10 @@ export default function AttendanceOverview({
             <Users size={20} />
           </div>
           <div className="tchr-stat-content">
-            <span className="tchr-stat-label">Total Classes / Sections</span>
+            <span className="tchr-stat-label">{td("Total Classes / Sections")}</span>
             <div className="tchr-stat-val-row">
               <span className="tchr-stat-value">{stats.totalClasses}</span>
-              <span className="tchr-stat-subtext">Sections</span>
+              <span className="tchr-stat-subtext">{td("Sections")}</span>
             </div>
             <p className="tchr-stat-desc">CSE-A, CSE-B, CSE-C, CSE-D</p>
           </div>
@@ -96,12 +98,12 @@ export default function AttendanceOverview({
             <Award size={20} />
           </div>
           <div className="tchr-stat-content">
-            <span className="tchr-stat-label">Total Students</span>
+            <span className="tchr-stat-label">{td("Total Students")}</span>
             <div className="tchr-stat-val-row">
               <span className="tchr-stat-value">{stats.totalStudents}</span>
-              <span className="tchr-stat-subtext">Enrolled</span>
+              <span className="tchr-stat-subtext">{td("Enrolled")}</span>
             </div>
-            <p className="tchr-stat-desc">20 students per class cohort</p>
+            <p className="tchr-stat-desc">{td("20 students per class cohort")}</p>
           </div>
         </div>
 
@@ -111,12 +113,12 @@ export default function AttendanceOverview({
             <CalendarCheck size={20} />
           </div>
           <div className="tchr-stat-content">
-            <span className="tchr-stat-label">Total Lectures Conducted</span>
+            <span className="tchr-stat-label">{td("Total Lectures Conducted")}</span>
             <div className="tchr-stat-val-row">
               <span className="tchr-stat-value">{stats.lecturesPerClass}</span>
-              <span className="tchr-stat-subtext">per Section ({stats.totalLecturesConducted} total)</span>
+              <span className="tchr-stat-subtext">{td("per Section")} ({stats.totalLecturesConducted} {td("total")})</span>
             </div>
-            <p className="tchr-stat-desc">Conducted between Sep 01 - Oct 10</p>
+            <p className="tchr-stat-desc">{td("Conducted between Sep 01 - Oct 10")}</p>
           </div>
         </div>
 
@@ -126,12 +128,12 @@ export default function AttendanceOverview({
             <TrendingUp size={20} />
           </div>
           <div className="tchr-stat-content">
-            <span className="tchr-stat-label">Average Attendance</span>
+            <span className="tchr-stat-label">{td("Average Attendance")}</span>
             <div className="tchr-stat-val-row">
               <span className="tchr-stat-value">{stats.overallAvgAttendance}%</span>
-              <span className="tchr-badge-safe">Safe Standing</span>
+              <span className="tchr-badge-safe">{td("Safe Standing")}</span>
             </div>
-            <p className="tchr-stat-desc">Formula: (Attended / Total Possible) × 100</p>
+            <p className="tchr-stat-desc">{td("Formula: (Attended / Total Possible) × 100")}</p>
           </div>
         </div>
 
@@ -141,19 +143,19 @@ export default function AttendanceOverview({
             <AlertTriangle size={20} />
           </div>
           <div className="tchr-stat-content">
-            <span className="tchr-stat-label">Below Requirement (&lt;75%)</span>
+            <span className="tchr-stat-label">{td("Below Requirement (<75%)")}</span>
             <div className="tchr-stat-val-row">
               <span className="tchr-stat-value stat-danger">{stats.shortageCount}</span>
-              <span className="tchr-badge-alert">Condonation Notice</span>
+              <span className="tchr-badge-alert">{td("Condonation Notice")}</span>
             </div>
-            <p className="tchr-stat-desc">Students at exam admittance risk</p>
+            <p className="tchr-stat-desc">{td("Students at exam admittance risk")}</p>
           </div>
         </div>
       </section>
 
       {/* ================= QUICK ACTION SHORTCUTS ================= */}
       <section className="tchr-quick-actions-bar">
-        <span className="tchr-actions-title">Quick Actions:</span>
+        <span className="tchr-actions-title">{td("Quick Actions:")}</span>
         <div className="tchr-actions-btns">
           <button
             type="button"

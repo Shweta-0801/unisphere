@@ -938,6 +938,7 @@
 }
 
 [data-theme="dark"] .asg-input,
+[data-theme="dark"] .asg-select,
 [data-theme="dark"] .asg-textarea {
   background-color: #271F25;
   border-color: #41343D;
@@ -945,6 +946,7 @@
 }
 
 [data-theme="dark"] .asg-input:focus,
+[data-theme="dark"] .asg-select:focus,
 [data-theme="dark"] .asg-textarea:focus {
   border-color: #A45E77;
 }
@@ -1024,5 +1026,59 @@
 
 [data-theme="dark"] .file-upload-label:hover {
   background: #30252D;
+}
+
+[data-theme="dark"] .student-graded-box,
+[data-theme="dark"] .student-graded-alert {
+  background: #25382B;
+  border-color: #36503E;
+  color: #9EE0B0;
+}
+
+[data-theme="dark"] .graded-score-val {
+  color: #9EE0B0;
+}
+
+[data-theme="dark"] .graded-feedback-comment {
+  color: #C5E8CF;
+}
+
+[data-theme="dark"] .student-submitted-box {
+  background: #2D2638;
+  border-color: #463A59;
+  color: #D4C5EE;
+}
+
+[data-theme="dark"] .asg-sub-row {
+  background: #271F25;
+  border-color: #41343D;
+}
+
+[data-theme="dark"] .asg-sub-name {
+  color: #F2E8EB;
+}
+
+[data-theme="dark"] .asg-sub-roll,
+[data-theme="dark"] .asg-sub-time,
+[data-theme="dark"] .asg-no-file {
+  color: #C0ADB5;
+}
+
+[data-theme="dark"] .status-badge-graded {
+  background: #25382B;
+  border-color: #36503E;
+  color: #84C994;
+}
+
+[data-theme="dark"] .status-badge-submitted {
+  background: #2D2638;
+  border-color: #463A59;
+  color: #C6B7EE;
+}
+
+[data-theme="dark"] .status-badge-pending {
+  background: #3D2428;
+  border-color: #5A2B32;
+  color: #F2A3B8;
 }
 

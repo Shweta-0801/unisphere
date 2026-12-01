@@ -70,7 +70,7 @@ function getInitialSeats(userId, userName) {
 }
 
 export default function LibraryPage() {
-  const { t } = useLanguage();
+  const { t, td } = useLanguage();
   const { user } = useAuth();
   const currentUserId = String(user?.email || user?.rollNo || user?.name || "anonymous").toLowerCase();
   // Navigation: Sub-navbar Tab State ("overview" | "issued" | "catalog" | "seats")
@@ -319,8 +319,8 @@ export default function LibraryPage() {
         <header className="library-header-bar">
           <div>
             <div className="library-tag-row">
-              <span className="library-badge">Central Academic Library</span>
-              <span className="library-hours">Open Daily: 08:00 AM – 11:00 PM</span>
+              <span className="library-badge">{td("Central Academic Library")}</span>
+              <span className="library-hours">{td("Open Daily: 08:00 AM – 11:00 PM")}</span>
             </div>
             <h1 className="library-main-title">{t("library.title", "Smart Library System")}</h1>
             <p className="library-sub-text">
@@ -413,7 +413,7 @@ export default function LibraryPage() {
                 title="Open My Issued Books tab"
               >
                 <div className="stat-card-top">
-                  <span className="stat-card-label">My Issued Books</span>
+                  <span className="stat-card-label">{td("My Issued Books")}</span>
                   <div className="stat-card-icon-wrap icon-burgundy">
                     <BookmarkCheck size={16} />
                   </div>
@@ -422,10 +422,10 @@ export default function LibraryPage() {
                 <div className="stat-card-footer">
                   <span className={`stat-card-hint ${reminders.length > 0 ? "hint-urgent" : ""}`}>
                     {reminders.length > 0
-                      ? `${reminders.length} return reminder(s) pending`
-                      : "All loans in good standing"}
+                      ? `${reminders.length} ${td("return reminder(s) pending")}`
+                      : td("All loans in good standing")}
                   </span>
-                  <span className="stat-card-action">View Loans →</span>
+                  <span className="stat-card-action">{td("View Loans →")}</span>
                 </div>
               </div>
 
@@ -438,7 +438,7 @@ export default function LibraryPage() {
                 title="Open Seat Reservation tab"
               >
                 <div className="stat-card-top">
-                  <span className="stat-card-label">Study Desk Availability</span>
+                  <span className="stat-card-label">{td("Study Desk Availability")}</span>
                   <div className="stat-card-icon-wrap icon-green">
                     <Zap size={16} />
                   </div>
@@ -448,9 +448,9 @@ export default function LibraryPage() {
                 </div>
                 <div className="stat-card-footer">
                   <span className="stat-card-hint">
-                    Level 2 North Reading Atrium • {occupiedSeats} in session
+                    {td("Level 2 North Reading Atrium")} • {occupiedSeats} {td("in session")}
                   </span>
-                  <span className="stat-card-action">Reserve Desk →</span>
+                  <span className="stat-card-action">{td("Reserve Desk →")}</span>
                 </div>
               </div>
 
@@ -463,7 +463,7 @@ export default function LibraryPage() {
                 title="Open Catalog tab"
               >
                 <div className="stat-card-top">
-                  <span className="stat-card-label">Physical Book Stacks</span>
+                  <span className="stat-card-label">{td("Physical Book Stacks")}</span>
                   <div className="stat-card-icon-wrap icon-taupe">
                     <BookOpen size={16} />
                   </div>
@@ -471,22 +471,22 @@ export default function LibraryPage() {
                 <div className="stat-card-value">{books.length}</div>
                 <div className="stat-card-footer">
                   <span className="stat-card-hint">
-                    CSE, Mathematics &amp; Electronics Stacks
+                    {td("CSE, Mathematics & Electronics Stacks")}
                   </span>
-                  <span className="stat-card-action">Browse Catalog →</span>
+                  <span className="stat-card-action">{td("Browse Catalog →")}</span>
                 </div>
               </div>
 
               {/* Stat 4: Library Hours */}
               <div className="overview-stat-card stat-card-hours">
                 <div className="stat-card-top">
-                  <span className="stat-card-label">Circulation Hours</span>
-                  <span className="stat-card-badge-open">Open Today</span>
+                  <span className="stat-card-label">{td("Circulation Hours")}</span>
+                  <span className="stat-card-badge-open">{td("Open Today")}</span>
                 </div>
                 <div className="stat-card-value-small">08:00 AM - 11:00 PM</div>
                 <div className="stat-card-footer">
                   <span className="stat-card-hint">
-                    Desk Assistance Ground Level • All 36 Desks Powered
+                    {td("Desk Assistance Ground Level • All 36 Desks Powered")}
                   </span>
                 </div>
               </div>
@@ -501,10 +501,10 @@ export default function LibraryPage() {
                   </div>
                   <div>
                     <h4 className="reminders-banner-title">
-                      Active Return Notices ({reminders.length})
+                      {td("Active Return Notices")} ({reminders.length})
                     </h4>
                     <p className="reminders-banner-desc">
-                      You have borrowed books with return dates today, tomorrow, or past due. Please review your deadlines to avoid overdue holds.
+                      {td("You have borrowed books with return dates today, tomorrow, or past due. Please review your deadlines to avoid overdue holds.")}
                     </p>
                   </div>
                 </div>
@@ -513,7 +513,7 @@ export default function LibraryPage() {
                   onClick={() => setActiveLibraryTab("issued")}
                   className="btn-reminders-banner-action"
                 >
-                  <span>Review Reminders</span>
+                  <span>{td("Review Reminders")}</span>
                   <ArrowRight size={13} />
                 </button>
               </div>
@@ -525,9 +525,9 @@ export default function LibraryPage() {
               <div className="overview-module-card">
                 <div className="module-card-header">
                   <div>
-                    <h3 className="module-card-title">My Issued Books Snapshot</h3>
+                    <h3 className="module-card-title">{td("My Issued Books Snapshot")}</h3>
                     <p className="module-card-subtitle">
-                      Your current borrowed volumes and dynamic calendar deadlines
+                      {td("Your current borrowed volumes and dynamic calendar deadlines")}
                     </p>
                   </div>
                   <button
@@ -535,7 +535,7 @@ export default function LibraryPage() {
                     onClick={() => setActiveLibraryTab("issued")}
                     className="module-card-link-btn"
                   >
-                    <span>View All ({issuedBooks.length})</span>
+                    <span>{td("View All")} ({issuedBooks.length})</span>
                     <ArrowRight size={12} />
                   </button>
                 </div>
@@ -543,14 +543,14 @@ export default function LibraryPage() {
                 {issuedBooks.length === 0 ? (
                   <div className="overview-empty-box">
                     <BookOpen size={28} className="empty-box-icon" />
-                    <h5>No Books Currently Borrowed</h5>
-                    <p>You have zero active textbook loans. Search the physical catalog to borrow course materials.</p>
+                    <h5>{td("No Books Currently Borrowed")}</h5>
+                    <p>{td("You have zero active textbook loans. Search the physical catalog to borrow course materials.")}</p>
                     <button
                       type="button"
                       onClick={() => setActiveLibraryTab("catalog")}
                       className="btn-empty-action"
                     >
-                      Browse Book Stacks
+                      {td("Browse Book Stacks")}
                     </button>
                   </div>
                 ) : (
@@ -568,13 +568,13 @@ export default function LibraryPage() {
                     })}
                     {issuedBooks.length > 2 && (
                       <div className="overview-more-banner">
-                        <span>+ {issuedBooks.length - 2} more issued book(s) in your student account.</span>
+                        <span>+ {issuedBooks.length - 2} {td("more issued book(s) in your student account.")}</span>
                         <button
                           type="button"
                           onClick={() => setActiveLibraryTab("issued")}
                           className="overview-more-btn"
                         >
-                          Open Issued Books Tab →
+                          {td("Open Issued Books Tab →")}
                         </button>
                       </div>
                     )}
@@ -586,9 +586,9 @@ export default function LibraryPage() {
               <div className="overview-module-card">
                 <div className="module-card-header">
                   <div>
-                    <h3 className="module-card-title">Reading Atrium Occupancy</h3>
+                    <h3 className="module-card-title">{td("Reading Atrium Occupancy")}</h3>
                     <p className="module-card-subtitle">
-                      Level 2 North Reading Atrium • Real-time zone breakdown
+                      {td("Level 2 North Reading Atrium • Real-time zone breakdown")}
                     </p>
                   </div>
                   <button
@@ -596,7 +596,7 @@ export default function LibraryPage() {
                     onClick={() => setActiveLibraryTab("seats")}
                     className="module-card-link-btn"
                   >
-                    <span>Floor Plan</span>
+                    <span>{td("Floor Plan")}</span>
                     <ArrowRight size={12} />
                   </button>
                 </div>
@@ -604,33 +604,33 @@ export default function LibraryPage() {
                 <div className="overview-zone-breakdown-list">
                   <div className="zone-breakdown-row">
                     <div className="zone-breakdown-info">
-                      <span className="zone-name">Silent Study Bay</span>
-                      <span className="zone-desc">Dedicated individual quiet reading carrels</span>
+                      <span className="zone-name">{td("Silent Study Bay")}</span>
+                      <span className="zone-desc">{td("Dedicated individual quiet reading carrels")}</span>
                     </div>
                     <div className="zone-breakdown-metric">
-                      <span className="zone-count-avail">{silentAvail} Free</span>
+                      <span className="zone-count-avail">{silentAvail} {td("Free")}</span>
                       <span className="zone-count-total">/ {silentTotal}</span>
                     </div>
                   </div>
 
                   <div className="zone-breakdown-row">
                     <div className="zone-breakdown-info">
-                      <span className="zone-name">Collaborative Study Pods</span>
-                      <span className="zone-desc">Group work tables with shared power points</span>
+                      <span className="zone-name">{td("Collaborative Study Pods")}</span>
+                      <span className="zone-desc">{td("Group work tables with shared power points")}</span>
                     </div>
                     <div className="zone-breakdown-metric">
-                      <span className="zone-count-avail">{podsAvail} Free</span>
+                      <span className="zone-count-avail">{podsAvail} {td("Free")}</span>
                       <span className="zone-count-total">/ {podsTotal}</span>
                     </div>
                   </div>
 
                   <div className="zone-breakdown-row">
                     <div className="zone-breakdown-info">
-                      <span className="zone-name">Window Reading Carrels</span>
-                      <span className="zone-desc">Natural daylight seating overlooking campus gardens</span>
+                      <span className="zone-name">{td("Window Reading Carrels")}</span>
+                      <span className="zone-desc">{td("Natural daylight seating overlooking campus gardens")}</span>
                     </div>
                     <div className="zone-breakdown-metric">
-                      <span className="zone-count-avail">{windowAvail} Free</span>
+                      <span className="zone-count-avail">{windowAvail} {td("Free")}</span>
                       <span className="zone-count-total">/ {windowTotal}</span>
                     </div>
                   </div>
@@ -640,11 +640,11 @@ export default function LibraryPage() {
                   <div className="floor-cta-features">
                     <div className="cta-feat-item">
                       <CheckCircle2 size={13} className="text-success" />
-                      <span>Individual 230V outlets</span>
+                      <span>{td("Individual 230V outlets")}</span>
                     </div>
                     <div className="cta-feat-item">
                       <CheckCircle2 size={13} className="text-success" />
-                      <span>Instant one-click reservation</span>
+                      <span>{td("Instant one-click reservation")}</span>
                     </div>
                   </div>
                   <button
@@ -652,7 +652,7 @@ export default function LibraryPage() {
                     onClick={() => setActiveLibraryTab("seats")}
                     className="btn-open-floor-plan"
                   >
-                    <span>Launch 36-Desk Interactive Layout</span>
+                    <span>{td("Launch 36-Desk Interactive Layout")}</span>
                     <ArrowRight size={14} />
                   </button>
                 </div>
@@ -663,9 +663,9 @@ export default function LibraryPage() {
             <div className="overview-catalog-preview-section">
               <div className="catalog-preview-header">
                 <div>
-                  <h3 className="module-card-title">Featured Academic Textbooks</h3>
+                  <h3 className="module-card-title">{td("Featured Academic Textbooks")}</h3>
                   <p className="module-card-subtitle">
-                    Core computer science and engineering volumes available in the physical stacks
+                    {td("Core computer science and engineering volumes available in the physical stacks")}
                   </p>
                 </div>
                 <button
@@ -673,7 +673,7 @@ export default function LibraryPage() {
                   onClick={() => setActiveLibraryTab("catalog")}
                   className="module-card-link-btn"
                 >
-                  <span>Search All {books.length} Books</span>
+                  <span>{td("Search All")} {books.length} {td("Books")}</span>
                   <ArrowRight size={12} />
                 </button>
               </div>
@@ -682,13 +682,13 @@ export default function LibraryPage() {
                 {books.slice(0, 3).map((book) => (
                   <div key={book.id} className="catalog-preview-card">
                     <div className="preview-card-header">
-                      <span className="book-category-chip">{book.category}</span>
+                      <span className="book-category-chip">{td(book.category)}</span>
                       <span className={`preview-avail-badge ${book.status === "Available" ? "avail" : "unavail"}`}>
-                        {book.status === "Available" ? `${book.availableCopies} Available` : "Checked Out"}
+                        {book.status === "Available" ? `${book.availableCopies} ${td("Available")}` : td("Checked Out")}
                       </span>
                     </div>
-                    <h4 className="preview-book-title">{book.title}</h4>
-                    <p className="preview-book-author">By {book.author}</p>
+                    <h4 className="preview-book-title">{td(book.title)}</h4>
+                    <p className="preview-book-author">{td("By")} {book.author}</p>
                     <div className="preview-card-footer">
                       <span className="preview-call-no">{book.callNumber}</span>
                       <button
@@ -699,7 +699,7 @@ export default function LibraryPage() {
                         }}
                         className="btn-preview-find"
                       >
-                        Locate Stacks →
+                        {td("Locate Stacks →")}
                       </button>
                     </div>
                   </div>
@@ -720,10 +720,10 @@ export default function LibraryPage() {
               <div className="library-reminders-container">
                 <div className="library-reminders-head">
                   <div className="library-reminders-title-wrap">
-                    <Bell size={18} style={{ color: "#8C2A3E" }} />
-                    <h3 className="library-reminders-title">Library Return-Date Reminders</h3>
+                    <Bell size={18} style={{ color: "var(--danger, #8C2A3E)" }} />
+                    <h3 className="library-reminders-title">{td("Library Return-Date Reminders")}</h3>
                     <span className="library-reminders-badge">
-                      {reminders.length} Active Notice{reminders.length > 1 ? "s" : ""}
+                      {reminders.length} {td(reminders.length > 1 ? "Active Notices" : "Active Notice")}
                     </span>
                   </div>
                 </div>
@@ -737,7 +737,7 @@ export default function LibraryPage() {
                         {r.alertType === "tomorrow" && <Clock size={16} />}
                       </div>
                       <div className="reminder-text-box">
-                        <span>{r.message}</span>
+                        <span>{td(r.message)}</span>
                       </div>
                     </div>
                   ))}
@@ -745,7 +745,7 @@ export default function LibraryPage() {
 
                 <div className="reminder-caption">
                   <Info size={12} />
-                  <span>In-app return alerts appear inside UniSphere when you visit the Library portal.</span>
+                  <span>{td("In-app return alerts appear inside UniSphere when you visit the Library portal.")}</span>
                 </div>
               </div>
             )}
@@ -753,9 +753,9 @@ export default function LibraryPage() {
             <section className="library-section issued-books-section">
               <div className="section-header-row">
                 <div>
-                  <h2 className="section-title">My Issued Books ({issuedBooks.length})</h2>
+                  <h2 className="section-title">{td("My Issued Books")} ({issuedBooks.length})</h2>
                   <p className="section-desc">
-                    Active textbook loans, issue dates, and return deadlines calculated dynamically from university library records.
+                    {td("Active textbook loans, issue dates, and return deadlines calculated dynamically from university library records.")}
                   </p>
                 </div>
 
@@ -767,7 +767,7 @@ export default function LibraryPage() {
                     className="btn-demo-pill"
                     title="Test Scenario 5: Student with no issued books"
                   >
-                    Test Empty State (0 Books)
+                    {td("Test Empty State (0 Books)")}
                   </button>
                   <button
                     type="button"
@@ -775,26 +775,26 @@ export default function LibraryPage() {
                     className="btn-demo-pill"
                     title="Reload all 4 sample books (Due Tomorrow, Due Today, Overdue, Future)"
                   >
-                    Reset Sample Books (4 Scenarios)
+                    {td("Reset Sample Books (4 Scenarios)")}
                   </button>
                 </div>
               </div>
 
               <div className="my-active-seat-card">
                 <div className="my-active-seat-copy">
-                  <span className="my-active-seat-kicker">Seat reservation</span>
-                  <h3>My Active Seat</h3>
+                  <span className="my-active-seat-kicker">{td("Seat reservation")}</span>
+                  <h3>{td("My Active Seat")}</h3>
                   {myActiveSeat ? (
                     <>
                       <p>
-                        <strong>{myActiveSeat.id}</strong> · {myActiveSeat.zone}, Row {myActiveSeat.row}
+                        <strong>{myActiveSeat.id}</strong> · {td(myActiveSeat.zone)}, {td("Row")} {myActiveSeat.row}
                       </p>
                       <span className="my-active-seat-expiry">
-                        Automatically releases in <strong>{remainingSeatTime}</strong>
+                        {td("Automatically releases in")} <strong>{remainingSeatTime}</strong>
                       </span>
                     </>
                   ) : (
-                    <p>You do not have an active seat reservation.</p>
+                    <p>{td("You do not have an active seat reservation.")}</p>
                   )}
                 </div>
                 {myActiveSeat ? (
@@ -804,7 +804,7 @@ export default function LibraryPage() {
                     onClick={() => handleToggleSeat(myActiveSeat.id)}
                   >
                     <RotateCcw size={14} />
-                    <span>Release My Seat</span>
+                    <span>{td("Release My Seat")}</span>
                   </button>
                 ) : (
                   <button
@@ -812,7 +812,7 @@ export default function LibraryPage() {
                     className="my-active-seat-release"
                     onClick={() => setActiveLibraryTab("seats")}
                   >
-                    <span>Find a Seat</span>
+                    <span>{td("Find a Seat")}</span>
                     <ArrowRight size={14} />
                   </button>
                 )}
@@ -824,9 +824,9 @@ export default function LibraryPage() {
                   <div className="issued-empty-icon">
                     <BookOpen size={36} />
                   </div>
-                  <h4>No Books Currently Issued</h4>
+                  <h4>{td("No Books Currently Issued")}</h4>
                   <p>
-                    You do not have any borrowed library books at the moment. Browse the physical stacks catalog to inspect call numbers and borrow course textbooks.
+                    {td("You do not have any borrowed library books at the moment. Browse the physical stacks catalog to inspect call numbers and borrow course textbooks.")}
                   </p>
                   <button
                     type="button"
@@ -834,7 +834,7 @@ export default function LibraryPage() {
                     className="btn-load-sample-books"
                   >
                     <RotateCcw size={13} />
-                    <span>Load Sample Books (Demonstration)</span>
+                    <span>{td("Load Sample Books (Demonstration)")}</span>
                   </button>
                 </div>
               ) : (
@@ -865,9 +865,9 @@ export default function LibraryPage() {
             <section className="library-section">
               <div className="section-header-row">
                 <div>
-                  <h2 className="section-title">Physical Book Stacks &amp; Lending Status</h2>
+                  <h2 className="section-title">{td("Physical Book Stacks & Lending Status")}</h2>
                   <p className="section-desc">
-                    Search university course textbooks, reference guides, and engineering monographs with real-time call numbers and return forecasts.
+                    {td("Search university course textbooks, reference guides, and engineering monographs with real-time call numbers and return forecasts.")}
                   </p>
                 </div>
               </div>
@@ -878,7 +878,7 @@ export default function LibraryPage() {
                   <Search size={16} className="book-search-icon" />
                   <input
                     type="text"
-                    placeholder="Search by book title, author, or ISBN..."
+                    placeholder={t("library.searchBooks", "Search by book title, author, or ISBN...")}
                     value={bookSearchQuery}
                     onChange={(e) => setBookSearchQuery(e.target.value)}
                     className="book-search-input"
@@ -890,25 +890,25 @@ export default function LibraryPage() {
                     onClick={() => setBookCategoryFilter("all")}
                     className={`cat-btn ${bookCategoryFilter === "all" ? "active" : ""}`}
                   >
-                    All Categories ({books.length})
+                    {t("library.allCategories", "All Categories")} ({books.length})
                   </button>
                   <button
                     onClick={() => setBookCategoryFilter("computer")}
                     className={`cat-btn ${bookCategoryFilter === "computer" ? "active" : ""}`}
                   >
-                    Computer Science
+                    {td("Computer Science")}
                   </button>
                   <button
                     onClick={() => setBookCategoryFilter("mathematics")}
                     className={`cat-btn ${bookCategoryFilter === "mathematics" ? "active" : ""}`}
                   >
-                    Mathematics
+                    {td("Mathematics")}
                   </button>
                   <button
                     onClick={() => setBookCategoryFilter("electronics")}
                     className={`cat-btn ${bookCategoryFilter === "electronics" ? "active" : ""}`}
                   >
-                    Electronics
+                    {td("Electronics")}
                   </button>
                 </div>
               </div>
@@ -920,20 +920,20 @@ export default function LibraryPage() {
                   return (
                     <div key={book.id} className="book-card">
                       <div className="book-card-header">
-                        <span className="book-category-chip">{book.category}</span>
+                        <span className="book-category-chip">{td(book.category)}</span>
                         <div className="book-status-indicator">
                           {isAvailable ? (
                             <span className="book-badge-available">
                               <CheckCircle2 size={12} />
-                              <span>Available ({book.availableCopies}/{book.totalCopies})</span>
+                              <span>{td("Available")} ({book.availableCopies}/{book.totalCopies})</span>
                             </span>
                           ) : (
                             <div className="book-unavailable-wrapper">
-                              <span className="book-badge-unavailable">Not Available</span>
+                              <span className="book-badge-unavailable">{td("Not Available")}</span>
                               {book.returnDate && (
                                 <span className="book-return-forecast">
                                   <Calendar size={11} className="return-calendar-icon" />
-                                  <span>Expected: {book.returnDate}</span>
+                                  <span>{td("Expected:")} {book.returnDate}</span>
                                 </span>
                               )}
                             </div>
@@ -941,21 +941,21 @@ export default function LibraryPage() {
                         </div>
                       </div>
 
-                      <h3 className="book-title">{book.title}</h3>
-                      <p className="book-author">By {book.author}</p>
+                      <h3 className="book-title">{td(book.title)}</h3>
+                      <p className="book-author">{td("By")} {book.author}</p>
 
                       <div className="book-meta-details">
                         <div className="book-meta-line">
-                          <span className="meta-lbl">Edition:</span>
+                          <span className="meta-lbl">{td("Edition:")}</span>
                           <span className="meta-val">{book.edition}</span>
                         </div>
                         <div className="book-meta-line">
-                          <span className="meta-lbl">Call Number:</span>
+                          <span className="meta-lbl">{td("Call Number:")}</span>
                           <span className="meta-val code-font">{book.callNumber}</span>
                         </div>
                         <div className="book-meta-line">
-                          <span className="meta-lbl">Location:</span>
-                          <span className="meta-val">{book.shelf}</span>
+                          <span className="meta-lbl">{td("Location:")}</span>
+                          <span className="meta-val">{td(book.shelf)}</span>
                         </div>
                         <div className="book-meta-line">
                           <span className="meta-lbl">ISBN:</span>
@@ -969,7 +969,7 @@ export default function LibraryPage() {
                           className={`book-borrow-btn ${isAvailable ? "btn-can-borrow" : "btn-reserve-wait"}`}
                         >
                           <BookOpen size={14} />
-                          <span>{isAvailable ? "Borrow Book Copy" : "Join Waiting List"}</span>
+                          <span>{isAvailable ? td("Borrow Book Copy") : td("Join Waiting List")}</span>
                         </button>
                       </div>
                     </div>
@@ -979,8 +979,8 @@ export default function LibraryPage() {
 
               {filteredBooks.length === 0 && (
                 <div className="books-empty-state">
-                  <h4>No Books Matching Your Filter</h4>
-                  <p>Try searching for a different keyword or reset the category filter.</p>
+                  <h4>{td("No Books Matching Your Filter")}</h4>
+                  <p>{td("Try searching for a different keyword or reset the category filter.")}</p>
                   <button
                     onClick={() => {
                       setBookSearchQuery("");
@@ -988,7 +988,7 @@ export default function LibraryPage() {
                     }}
                     className="library-btn-reset"
                   >
-                    Reset Search Filters
+                    {td("Reset Search Filters")}
                   </button>
                 </div>
               )}
@@ -1005,9 +1005,9 @@ export default function LibraryPage() {
             <section className="library-section">
               <div className="section-header-row">
                 <div>
-                  <h2 className="section-title">Floor Layout &amp; Seat Reservation</h2>
+                  <h2 className="section-title">{td("Floor Layout & Seat Reservation")}</h2>
                   <p className="section-desc">
-                    Select any desk below to inspect power outlets and reserve your quiet reading carrel or collaborative study pod.
+                    {td("Select any desk below to inspect power outlets and reserve your quiet reading carrel or collaborative study pod.")}
                   </p>
                 </div>
 
@@ -1017,25 +1017,25 @@ export default function LibraryPage() {
                     onClick={() => setActiveZoneFilter("all")}
                     className={`zone-tab-btn ${activeZoneFilter === "all" ? "active" : ""}`}
                   >
-                    All Zones ({totalSeats})
+                    {td("All Zones")} ({totalSeats})
                   </button>
                   <button
                     onClick={() => setActiveZoneFilter("silent")}
                     className={`zone-tab-btn ${activeZoneFilter === "silent" ? "active" : ""}`}
                   >
-                    Silent Bay ({silentTotal})
+                    {td("Silent Bay")} ({silentTotal})
                   </button>
                   <button
                     onClick={() => setActiveZoneFilter("pods")}
                     className={`zone-tab-btn ${activeZoneFilter === "pods" ? "active" : ""}`}
                   >
-                    Study Pods ({podsTotal})
+                    {td("Study Pods")} ({podsTotal})
                   </button>
                   <button
                     onClick={() => setActiveZoneFilter("window")}
                     className={`zone-tab-btn ${activeZoneFilter === "window" ? "active" : ""}`}
                   >
-                    Window Carrels ({windowTotal})
+                    {td("Window Carrels")} ({windowTotal})
                   </button>
                 </div>
               </div>
@@ -1043,21 +1043,21 @@ export default function LibraryPage() {
               {/* Seat Summary Cards */}
               <div className="seat-summary-grid">
                 <div className="summary-card card-total">
-                  <span className="summary-label">Total Floor Capacity</span>
+                  <span className="summary-label">{t("library.totalCapacity", "Total Floor Capacity")}</span>
                   <div className="summary-number">{totalSeats}</div>
-                  <span className="summary-sub">Mapped Study Desks</span>
+                  <span className="summary-sub">{td("Mapped Study Desks")}</span>
                 </div>
 
                 <div className="summary-card card-available">
-                  <span className="summary-label">Available Desks</span>
+                  <span className="summary-label">{t("library.availableSeats", "Available Desks")}</span>
                   <div className="summary-number number-available">{availableSeats}</div>
-                  <span className="summary-sub">Ready to Occupy</span>
+                  <span className="summary-sub">{td("Ready to Occupy")}</span>
                 </div>
 
                 <div className="summary-card card-occupied">
-                  <span className="summary-label">Currently Occupied</span>
+                  <span className="summary-label">{t("library.occupiedSeats", "Currently Occupied")}</span>
                   <div className="summary-number number-occupied">{occupiedSeats}</div>
-                  <span className="summary-sub">In Active Study Session</span>
+                  <span className="summary-sub">{td("In Active Study Session")}</span>
                 </div>
               </div>
 
@@ -1066,27 +1066,27 @@ export default function LibraryPage() {
                 {/* Visual Floor Grid */}
                 <div className="seat-floor-container">
                   <div className="floor-indicator-bar">
-                    <span className="floor-label">LEVEL 2 • NORTH READING ATRIUM</span>
-                    <span className="floor-doors">ENTRY &amp; CIRCULATION DESK ↓</span>
+                    <span className="floor-label">{td("LEVEL 2 • NORTH READING ATRIUM")}</span>
+                    <span className="floor-doors">{td("ENTRY & CIRCULATION DESK ↓")}</span>
                   </div>
 
                   {/* Legend */}
                   <div className="seat-legend-bar">
                     <div className="legend-item">
                       <div className="seat-swatch swatch-available" />
-                      <span>Available</span>
+                      <span>{td("Available")}</span>
                     </div>
                     <div className="legend-item">
                       <div className="seat-swatch swatch-occupied" />
-                      <span>Occupied</span>
+                      <span>{td("Occupied")}</span>
                     </div>
                     <div className="legend-item">
                       <div className="seat-swatch swatch-selected" />
-                      <span>Selected Desk</span>
+                      <span>{td("Selected Desk")}</span>
                     </div>
                     <div className="legend-item">
                       <Zap size={13} className="power-icon-gold" />
-                      <span>230V Power Outlet</span>
+                      <span>{td("230V Power Outlet")}</span>
                     </div>
                   </div>
 
@@ -1114,7 +1114,7 @@ export default function LibraryPage() {
                             )}
                           </span>
                           <span className="seat-status-text">
-                            {seat.isOccupied ? "Occupied" : "Free"}
+                            {seat.isOccupied ? td("Occupied") : td("Free")}
                           </span>
                         </button>
                       );
@@ -1122,7 +1122,7 @@ export default function LibraryPage() {
                   </div>
                   <div className="floor-footer-note">
                     <Info size={12} className="info-icon" />
-                    <span>Seat states reflect real-time local state. Reservation applies to your active session.</span>
+                    <span>{td("Seat states reflect real-time local state. Reservation applies to your active session.")}</span>
                   </div>
                 </div>
 
@@ -1137,53 +1137,53 @@ export default function LibraryPage() {
                             selectedSeat.isOccupied ? "status-pill-occupied" : "status-pill-available"
                           }`}
                         >
-                          {selectedSeat.isOccupied ? "Occupied" : "Available"}
+                          {selectedSeat.isOccupied ? td("Occupied") : td("Available")}
                         </span>
                       </div>
 
-                      <h3 className="panel-seat-title">{selectedSeat.zone}</h3>
+                      <h3 className="panel-seat-title">{td(selectedSeat.zone)}</h3>
                       <p className="panel-seat-desc">
-                        Row {selectedSeat.row}, Station #{selectedSeat.number}
+                        {td("Row")} {selectedSeat.row}, {td("Station")} #{selectedSeat.number}
                       </p>
 
                       <div className="panel-amenities-box">
-                        <span className="amenities-title">Desk amenities</span>
+                        <span className="amenities-title">{td("Desk amenities")}</span>
                         <div className="amenity-item">
                           <Zap size={14} className="amenity-icon" />
-                          <span>{selectedSeat.hasPowerOutlet ? "230V power outlet available" : "No power outlet"}</span>
+                          <span>{selectedSeat.hasPowerOutlet ? td("230V power outlet available") : td("No power outlet")}</span>
                         </div>
                       </div>
 
                       <div className="panel-occupant-note">
-                        <span className="occupant-label">Current occupant</span>
-                        <p className="occupant-val">{selectedSeat.occupiedBy || "None (Vacant)"}</p>
+                        <span className="occupant-label">{td("Current occupant")}</span>
+                        <p className="occupant-val">{selectedSeat.occupiedBy || td("None (Vacant)")}</p>
                       </div>
 
                       <div className="panel-action-box">
                         {selectedSeat.isOccupied ? (
                           selectedSeat.reservedByUserId === currentUserId ? (
                             <>
-                              <p className="seat-reservation-note">Your seat will be released automatically in {remainingSeatTime}.</p>
+                              <p className="seat-reservation-note">{td("Your seat will be released automatically in")} {remainingSeatTime}.</p>
                               <button
                                 onClick={() => handleToggleSeat(selectedSeat.id)}
                                 className="panel-toggle-btn btn-release"
                               >
                                 <RotateCcw size={14} />
-                                <span>Release My Seat</span>
+                                <span>{td("Release My Seat")}</span>
                               </button>
                             </>
                           ) : (
-                            <p className="seat-reservation-note">This seat is occupied by another student. Only the student who reserved it can release it.</p>
+                            <p className="seat-reservation-note">{td("This seat is occupied by another student. Only the student who reserved it can release it.")}</p>
                           )
                         ) : myActiveSeat ? (
-                          <p className="seat-reservation-note">You already reserved {myActiveSeat.id}. Release it before choosing another seat.</p>
+                          <p className="seat-reservation-note">{td("You already reserved")} {myActiveSeat.id}. {td("Release it before choosing another seat.")}</p>
                         ) : (
                           <button
                             onClick={() => handleToggleSeat(selectedSeat.id)}
                             className="panel-toggle-btn btn-reserve"
                           >
                             <CheckCircle2 size={14} />
-                            <span>Reserve This Seat</span>
+                            <span>{t("library.reserveSeat", "Reserve This Seat")}</span>
                           </button>
                         )}
                       </div>
@@ -1193,8 +1193,8 @@ export default function LibraryPage() {
                       <div className="placeholder-icon-wrap">
                         <BookmarkCheck size={24} />
                       </div>
-                      <h4>No Seat Selected</h4>
-                      <p>Click any desk marker on the floor layout to inspect details, power outlets, or toggle reservation.</p>
+                      <h4>{td("No Seat Selected")}</h4>
+                      <p>{td("Click any desk marker on the floor layout to inspect details, power outlets, or toggle reservation.")}</p>
                     </div>
                   )}
                 </div>

@@ -1,6 +1,8 @@
 import React from "react";
+import { useLanguage } from "../../context/LanguageContext";
 
 export default function SubjectGrid({ subjects, selectedSubject, onSelectSubject }) {
+  const { td } = useLanguage();
   return (
     <div className="subject-chips-slider">
       {subjects.map((subj) => (
@@ -16,7 +18,7 @@ export default function SubjectGrid({ subjects, selectedSubject, onSelectSubject
           {subj === "Computer Networks" && "🌐 "}
           {subj === "AI & Machine Learning" && "🤖 "}
           {subj === "Compiler Design" && "⚙️ "}
-          {subj}
+          {td(subj)}
         </button>
       ))}
     </div>

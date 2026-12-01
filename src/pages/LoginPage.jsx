@@ -27,7 +27,7 @@ import LanguageSelector from "../components/common/LanguageSelector";
 import "./Auth.css";
 
 export default function LoginPage({ initialMode = "login" }) {
-  const { t } = useLanguage();
+  const { t, td } = useLanguage();
   const [searchParams] = useSearchParams();
   const queryMode = searchParams.get("mode");
   const roleParam = searchParams.get("role") || "student";
@@ -314,16 +314,16 @@ export default function LoginPage({ initialMode = "login" }) {
             <div>
               <div className="auth-showcase-pill">
                 <Sparkles size={12} className="showcase-sparkle" />
-                <span>Unified Campus Ecosystem</span>
+                <span>{td("Unified Campus Ecosystem")}</span>
               </div>
 
               <h2 className="auth-showcase-title">
-                One Portal. <br />
-                All Campus Services.
+                {td("One Portal.")} <br />
+                {td("All Campus Services.")}
               </h2>
 
               <p className="auth-showcase-desc">
-                Check course attendance standings, simulate safe bunk buffers, resolve grievances, reserve library seats, or collaborate over semester notes.
+                {td("Check course attendance standings, simulate safe bunk buffers, resolve grievances, reserve library seats, or collaborate over semester notes.")}
               </p>
             </div>
 
@@ -334,8 +334,8 @@ export default function LoginPage({ initialMode = "login" }) {
                   <CalendarCheck size={16} />
                 </div>
                 <div>
-                  <div className="auth-feature-name">Smart Attendance Hub</div>
-                  <div className="auth-feature-tagline">Formula simulator & safe bunks</div>
+                  <div className="auth-feature-name">{td("Smart Attendance Hub")}</div>
+                  <div className="auth-feature-tagline">{td("Formula simulator & safe bunks")}</div>
                 </div>
               </div>
 
@@ -344,8 +344,8 @@ export default function LoginPage({ initialMode = "login" }) {
                   <Search size={16} />
                 </div>
                 <div>
-                  <div className="auth-feature-name">Lost & Found Network</div>
-                  <div className="auth-feature-tagline">Interactive campus coordinate map</div>
+                  <div className="auth-feature-name">{td("Lost & Found Network")}</div>
+                  <div className="auth-feature-tagline">{td("Interactive campus coordinate map")}</div>
                 </div>
               </div>
 
@@ -354,15 +354,15 @@ export default function LoginPage({ initialMode = "login" }) {
                   <BookOpen size={16} />
                 </div>
                 <div>
-                  <div className="auth-feature-name">Notes & Group Study</div>
-                  <div className="auth-feature-tagline">6-page preview & live peer rooms</div>
+                  <div className="auth-feature-name">{td("Notes & Group Study")}</div>
+                  <div className="auth-feature-tagline">{td("6-page preview & live peer rooms")}</div>
                 </div>
               </div>
             </div>
 
             <div className="auth-showcase-footer">
               <ShieldCheck size={14} className="showcase-shield" />
-              <span>Campus Data & Privacy Verified</span>
+              <span>{td("Campus Data & Privacy Verified")}</span>
             </div>
           </div>
 
@@ -387,7 +387,7 @@ export default function LoginPage({ initialMode = "login" }) {
                 onClick={() => navigate("/role-selection")}
                 className="role-switch-link"
               >
-                Switch Identity
+                {td("Switch Identity")}
               </button>
             </div>
 
@@ -395,7 +395,7 @@ export default function LoginPage({ initialMode = "login" }) {
               <div className="faculty-notice-box">
                 <AlertCircle size={14} className="faculty-notice-icon" />
                 <span>
-                  Faculty Suite Architecture: Authenticating will connect you to the active academic workspace for platform demonstration.
+                  {td("Faculty Suite Architecture: Authenticating will connect you to the active academic workspace for platform demonstration.")}
                 </span>
               </div>
             )}
@@ -428,10 +428,10 @@ export default function LoginPage({ initialMode = "login" }) {
                   }}
                   className="auth-link-btn"
                 >
-                  <ArrowLeft size={14} /> Back to Sign In
+                  <ArrowLeft size={14} /> {td("Back to Sign In")}
                 </button>
                 <span className="auth-badge-subtle">
-                  Password Recovery
+                  {td("Password Recovery")}
                 </span>
               </div>
             )}
@@ -442,13 +442,13 @@ export default function LoginPage({ initialMode = "login" }) {
                 <div>
                   <h1 className="auth-title">{t("auth.welcome", "Welcome Back")}</h1>
                   <p className="auth-subtitle">
-                    Enter your campus credentials to access your unified dashboard.
+                    {td("Enter your campus credentials to access your unified dashboard.")}
                   </p>
                 </div>
 
                 <form onSubmit={handleLoginSubmit} className="auth-form">
                   <div className="auth-field">
-                    <label className="auth-label">Campus Email / Roll No</label>
+                    <label className="auth-label">{td("Campus Email / Roll No")}</label>
                     <div className="auth-input-container">
                       <div className="auth-input-icon">
                         <Mail size={16} />
@@ -466,7 +466,7 @@ export default function LoginPage({ initialMode = "login" }) {
 
                   <div className="auth-field">
                     <div className="auth-field-header">
-                      <label className="auth-label auth-label-inline">Password</label>
+                      <label className="auth-label auth-label-inline">{t("auth.passwordLabel", "Password")}</label>
                       <button
                         type="button"
                         onClick={() => {
@@ -475,7 +475,7 @@ export default function LoginPage({ initialMode = "login" }) {
                         }}
                         className="auth-link-btn"
                       >
-                        Forgot password?
+                        {t("auth.forgotPassword", "Forgot password?")}
                       </button>
                     </div>
                     <div className="auth-input-container">
@@ -502,14 +502,14 @@ export default function LoginPage({ initialMode = "login" }) {
                   </div>
 
                   <button type="submit" className="auth-primary-btn">
-                    <span>Sign In to Dashboard</span>
+                    <span>{t("auth.submitSignIn", "Sign In to Dashboard")}</span>
                     <ArrowRight size={16} />
                   </button>
                 </form>
 
                 {/* Demo Quick Access */}
                 <div className="auth-demo-section">
-                  <p className="auth-demo-text">Testing without entering credentials?</p>
+                  <p className="auth-demo-text">{td("Testing without entering credentials?")}</p>
                   <button
                     type="button"
                     onClick={handleDemoAccess}
@@ -518,8 +518,8 @@ export default function LoginPage({ initialMode = "login" }) {
                     <Sparkles size={14} className="demo-sparkle" />
                     <span>
                       {roleParam === "faculty"
-                        ? "⚡ Quick Demo Teacher Access (Dr. Ananya Sharma)"
-                        : "⚡ Quick Demo Student Access (Alex Sharma)"}
+                        ? td("Quick Demo Teacher Access (Dr. Ananya Sharma)")
+                        : td("Quick Demo Student Access (Alex Sharma)")}
                     </span>
                   </button>
                 </div>
@@ -531,12 +531,12 @@ export default function LoginPage({ initialMode = "login" }) {
               <div>
                 <div>
                   <h1 className="auth-title">
-                    {roleParam === "faculty" ? "Create Faculty Account" : "Create Student Account"}
+                    {roleParam === "faculty" ? td("Create Faculty Account") : td("Create Student Account")}
                   </h1>
                   <p className="auth-subtitle">
                     {roleParam === "faculty"
-                      ? "Enter your credentials to register your teacher profile in UniSphere."
-                      : "Enter your real details to enroll your profile in UniSphere."}
+                      ? td("Enter your credentials to register your teacher profile in UniSphere.")
+                      : td("Enter your real details to enroll your profile in UniSphere.")}
                   </p>
                 </div>
 
@@ -544,7 +544,7 @@ export default function LoginPage({ initialMode = "login" }) {
                   <div className="auth-grid-2">
                     <div className="auth-field">
                       <label className="auth-label">
-                        {roleParam === "faculty" ? "Full Name (e.g. Dr. Rajesh Verma) *" : "Full Name *"}
+                        {roleParam === "faculty" ? td("Full Name (e.g. Dr. Rajesh Verma) *") : td("Full Name *")}
                       </label>
                       <div className="auth-input-container">
                         <div className="auth-input-icon">
@@ -563,7 +563,7 @@ export default function LoginPage({ initialMode = "login" }) {
 
                     <div className="auth-field">
                       <label className="auth-label">
-                        {roleParam === "faculty" ? "Faculty ID / Cabin Code *" : "Student Roll No *"}
+                        {roleParam === "faculty" ? td("Faculty ID / Cabin Code *") : td("Student Roll No *")}
                       </label>
                       <div className="auth-input-container">
                         <div className="auth-input-icon">
@@ -583,41 +583,41 @@ export default function LoginPage({ initialMode = "login" }) {
 
                   <div className="auth-grid-2">
                     <div className="auth-field">
-                      <label className="auth-label">Department</label>
+                      <label className="auth-label">{td("Department")}</label>
                       <select
                         value={department}
                         onChange={(e) => setDepartment(e.target.value)}
                         className="auth-select"
                       >
-                        <option value="Computer Science & Engineering">CSE (Computer Science)</option>
-                        <option value="Information Technology">IT (Information Tech)</option>
-                        <option value="Electronics & Communication">ECE (Electronics)</option>
-                        <option value="Mechanical Engineering">Mechanical Eng</option>
-                        <option value="Electrical Engineering">Electrical Eng</option>
-                        <option value="Civil Engineering">Civil Eng</option>
+                        <option value="Computer Science & Engineering">{td("CSE (Computer Science)")}</option>
+                        <option value="Information Technology">{td("IT (Information Tech)")}</option>
+                        <option value="Electronics & Communication">{td("ECE (Electronics)")}</option>
+                        <option value="Mechanical Engineering">{td("Mechanical Eng")}</option>
+                        <option value="Electrical Engineering">{td("Electrical Eng")}</option>
+                        <option value="Civil Engineering">{td("Civil Eng")}</option>
                       </select>
                     </div>
 
                     <div className="auth-field">
-                      <label className="auth-label">Semester</label>
+                      <label className="auth-label">{td("Semester")}</label>
                       <select
                         value={semester}
                         onChange={(e) => setSemester(e.target.value)}
                         className="auth-select"
                       >
-                        <option value="1st Semester">1st Semester</option>
-                        <option value="2nd Semester">2nd Semester</option>
-                        <option value="3rd Semester">3rd Semester</option>
-                        <option value="4th Semester">4th Semester</option>
-                        <option value="5th Semester">5th Semester</option>
-                        <option value="6th Semester">6th Semester</option>
-                        <option value="7th/8th Semester">7th / 8th Semester</option>
+                        <option value="1st Semester">{td("1st Semester")}</option>
+                        <option value="2nd Semester">{td("2nd Semester")}</option>
+                        <option value="3rd Semester">{td("3rd Semester")}</option>
+                        <option value="4th Semester">{td("4th Semester")}</option>
+                        <option value="5th Semester">{td("5th Semester")}</option>
+                        <option value="6th Semester">{td("6th Semester")}</option>
+                        <option value="7th/8th Semester">{td("7th / 8th Semester")}</option>
                       </select>
                     </div>
                   </div>
 
                   <div className="auth-field">
-                    <label className="auth-label">Campus Email *</label>
+                    <label className="auth-label">{td("Campus Email *")}</label>
                     <div className="auth-input-container">
                       <div className="auth-input-icon">
                         <Mail size={15} />
@@ -635,7 +635,7 @@ export default function LoginPage({ initialMode = "login" }) {
 
                   <div className="auth-grid-2">
                     <div className="auth-field">
-                      <label className="auth-label">Password *</label>
+                      <label className="auth-label">{td("Password *")}</label>
                       <div className="auth-input-container">
                         <input
                           type={showPassword ? "text" : "password"}
@@ -656,7 +656,7 @@ export default function LoginPage({ initialMode = "login" }) {
                       </div>
                     </div>
                     <div className="auth-field">
-                      <label className="auth-label">Confirm Password *</label>
+                      <label className="auth-label">{td("Confirm Password *")}</label>
                       <div className="auth-input-container">
                         <input
                           type={showConfirmPassword ? "text" : "password"}
@@ -679,7 +679,7 @@ export default function LoginPage({ initialMode = "login" }) {
                   </div>
 
                   <button type="submit" className="auth-primary-btn sm">
-                    <span>Complete Enrollment & Enter Portal</span>
+                    <span>{td("Complete Enrollment & Enter Portal")}</span>
                     <ArrowRight size={15} />
                   </button>
                 </form>
@@ -690,18 +690,18 @@ export default function LoginPage({ initialMode = "login" }) {
             {mode === "forgot" && (
               <div>
                 <div>
-                  <h1 className="auth-title">Reset Password</h1>
+                  <h1 className="auth-title">{td("Reset Password")}</h1>
                   <p className="auth-subtitle">
                     {forgotStep === 1
-                      ? "Enter your university email to receive a recovery code."
-                      : "Enter the verification code sent to your campus inbox."}
+                      ? td("Enter your university email to receive a recovery code.")
+                      : td("Enter the verification code sent to your campus inbox.")}
                   </p>
                 </div>
 
                 {forgotStep === 1 ? (
                   <form onSubmit={handleSendOtp} className="auth-form">
                     <div className="auth-field">
-                      <label className="auth-label">Registered Campus Email / Roll No</label>
+                      <label className="auth-label">{td("Registered Campus Email / Roll No")}</label>
                       <div className="auth-input-container">
                         <div className="auth-input-icon">
                           <Mail size={16} />
@@ -718,22 +718,22 @@ export default function LoginPage({ initialMode = "login" }) {
                     </div>
 
                     <button type="submit" className="auth-primary-btn">
-                      <span>Send Recovery Code</span>
+                      <span>{td("Send Recovery Code")}</span>
                       <ArrowRight size={16} />
                     </button>
                   </form>
                 ) : (
                   <form onSubmit={handleResetPasswordSubmit} className="auth-form">
                     <div className="auth-info-card">
-                      <span>Code dispatched to: </span>
+                      <span>{td("Code dispatched to:")} </span>
                       <strong>{resetEmail || "your email"}</strong>
                       <div className="auth-info-hint">
-                        💡 Test helper: Demo OTP is <strong>482910</strong>
+                        💡 {td("Test helper: Demo OTP is")} <strong>482910</strong>
                       </div>
                     </div>
 
                     <div className="auth-field">
-                      <label className="auth-label">6-Digit Verification Code</label>
+                      <label className="auth-label">{td("6-Digit Verification Code")}</label>
                       <div className="auth-input-container">
                         <div className="auth-input-icon">
                           <KeyRound size={16} />
@@ -752,7 +752,7 @@ export default function LoginPage({ initialMode = "login" }) {
 
                     <div className="auth-grid-2">
                       <div className="auth-field">
-                        <label className="auth-label">New Password</label>
+                        <label className="auth-label">{td("New Password")}</label>
                         <input
                           type="password"
                           value={newPassword}
@@ -763,7 +763,7 @@ export default function LoginPage({ initialMode = "login" }) {
                         />
                       </div>
                       <div className="auth-field">
-                        <label className="auth-label">Confirm New Password</label>
+                        <label className="auth-label">{td("Confirm New Password")}</label>
                         <input
                           type="password"
                           value={confirmNewPassword}
@@ -776,7 +776,7 @@ export default function LoginPage({ initialMode = "login" }) {
                     </div>
 
                     <button type="submit" className="auth-primary-btn">
-                      <span>Update Password & Log In</span>
+                      <span>{td("Update Password & Log In")}</span>
                       <ArrowRight size={16} />
                     </button>
                   </form>
@@ -789,7 +789,7 @@ export default function LoginPage({ initialMode = "login" }) {
 
       {/* Footer Strip */}
       <footer className="auth-footer">
-        <span>UNISPHERE Academic Suite • Campus Operating System</span>
+        <span>{td("UNISPHERE Academic Suite • Campus Operating System")}</span>
       </footer>
     </div>
   );

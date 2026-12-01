@@ -4676,3 +4676,67 @@ body.modal-open {
   background-color: #352932;
   color: #F2E8EB;
 }
+
+/* Phase 2 Hero Login Portal & Campus View Dark Theme */
+[data-theme="dark"] .hero-half-login-bottom {
+  background: #201B20;
+  color: #F2E8EB;
+}
+
+[data-theme="dark"] .hero-half-campus-badge,
+[data-theme="dark"] .hero-half-action-btn {
+  background: rgba(48, 37, 45, 0.92);
+  color: #F2E8EB;
+  border-color: #41343D;
+}
+
+[data-theme="dark"] .hero-half-action-btn:hover {
+  background: #3D2D37;
+  border-color: #A45E77;
+}
+
+[data-theme="dark"] .hero-login-card {
+  background: #30252D;
+  border-color: #41343D;
+  color: #F2E8EB;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+[data-theme="dark"] .hero-login-card:hover {
+  background: #382B35;
+  border-color: #A45E77;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.6);
+}
+
+[data-theme="dark"] .login-card-badge,
+[data-theme="dark"] .login-card-badge.badge-faculty,
+[data-theme="dark"] .login-card-badge.badge-new {
+  background-color: #3D2B35;
+  color: #D4A3B2;
+}
+
+[data-theme="dark"] .login-card-action,
+[data-theme="dark"] .card-faculty .login-card-action,
+[data-theme="dark"] .card-new .login-card-action {
+  color: #D4A3B2;
+}
+
+[data-theme="dark"] .hero-replay-btn {
+  background: #30252D;
+  border-color: #41343D;
+  color: #F2E8EB;
+}
+
+[data-theme="dark"] .hero-replay-btn:hover {
+  background: #A45E77;
+  border-color: #A45E77;
+  color: #FFFFFF;
+}
+
+[data-theme="dark"] .hero-ghost-link-btn {
+  color: #D4A3B2;
+}
+
+[data-theme="dark"] .hero-ghost-link-btn:hover {
+  color: #F2E8EB;
+}

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { BookOpen, Check, Share2, Star, FileText } from "lucide-react";
+import { useLanguage } from "../../context/LanguageContext";
 
 /**
  * NoteCard Component
@@ -18,6 +19,7 @@ export default function NoteCard({
   onDownload,
   onShare
 }) {
+  const { td } = useLanguage();
   const [copied, setCopied] = useState(false);
 
   const handleShareClick = (e) => {
@@ -38,21 +40,21 @@ export default function NoteCard({
       {/* Top Banner with Subject, Format, and Badges */}
       <div className="note-card-banner">
         <div className="card-top-tags">
-          <span className="subj-tag">{note.subject}</span>
-          <span className="spec-tag">📄 PDF · {note.semester || "4th Sem"}</span>
+          <span className="subj-tag">{td(note.subject)}</span>
+          <span className="spec-tag">📄 PDF · {td(note.semester || "4th Sem")}</span>
           {note.badge && (
-            <span className="bestseller-tag">★ {note.badge}</span>
+            <span className="bestseller-tag">★ {td(note.badge)}</span>
           )}
         </div>
 
-        <h3 className="note-title">{note.title}</h3>
+        <h3 className="note-title">{td(note.title)}</h3>
         {note.topic && (
           <p className="note-topic">
-            <strong>🎯 Focus:</strong> {note.topic}
+            <strong>🎯 {td("Focus:")}</strong> {td(note.topic)}
           </p>
         )}
         {note.description && (
-          <p className="note-description">{note.description}</p>
+          <p className="note-description">{td(note.description)}</p>
         )}
 
         {/* High-yield quick-scan metadata pills */}
@@ -60,7 +62,7 @@ export default function NoteCard({
           {note.pages && (
             <span className="spec-tag">
               <FileText size={11} style={{ display: "inline", marginRight: "3px" }} />
-              {note.pages} Pages
+              {note.pages} {td("Pages")}
             </span>
           )}
           {note.rating && (
@@ -100,7 +102,7 @@ export default function NoteCard({
             title="Copy note reference link"
           >
             <Share2 size={12} />
-            <span>{copied ? "Copied!" : "Share"}</span>
+            <span>{copied ? td("Copied!") : td("Share")}</span>
           </button>
         </div>
       </div>
@@ -115,7 +117,7 @@ export default function NoteCard({
             style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "5px" }}
           >
             <BookOpen size={14} />
-            <span>Preview Sample</span>
+            <span>{td("Preview Sample")}</span>
           </button>
 
           <button
@@ -127,10 +129,10 @@ export default function NoteCard({
             {isDownloaded ? (
               <>
                 <Check size={14} />
-                <span>In Locker</span>
+                <span>{td("In Locker")}</span>
               </>
             ) : (
-              <span>Get Notes</span>
+              <span>{td("Get Notes")}</span>
             )}
           </button>
         </div>

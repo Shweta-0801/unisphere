@@ -35,7 +35,9 @@ import {
   Image as ImageIcon
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../context/LanguageContext";
 import ThemeToggle from "../components/common/ThemeToggle";
+import LanguageSelector from "../components/common/LanguageSelector";
 import "./Home.css";
 
 // Campus imagery assets for editorial hero composition
@@ -46,6 +48,7 @@ import campusColumnsImg from "../assets/campus-columns.jpg";
 function HomePage() {
   const navigate = useNavigate();
   const { user, isAuthenticated, logout } = useAuth();
+  const { t, td } = useLanguage();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeModuleTab, setActiveModuleTab] = useState("attendance");
   const [heroSlideIndex, setHeroSlideIndex] = useState(0);
@@ -303,13 +306,13 @@ function HomePage() {
             <span className="ticker-pulse-dot" />
             <span className="ticker-text-primary">
               {isAuthenticated
-                ? `UNISPHERE ACADEMIC SYSTEM • SIGNED IN: ${user?.name?.toUpperCase() || "STUDENT"} (${user?.role?.toUpperCase() || "STUDENT"})`
-                : "UNISPHERE ACADEMIC SYSTEM • 2026 TERM ACTIVE"}
+                ? `${td("UNISPHERE ACADEMIC SYSTEM")} • ${td("SIGNED IN:")} ${user?.name?.toUpperCase() || "STUDENT"} (${user?.role?.toUpperCase() || "STUDENT"})`
+                : td("UNISPHERE ACADEMIC SYSTEM • 2026 TERM ACTIVE")}
             </span>
           </div>
           <div className="ticker-center">
             <span className="ticker-text-secondary">
-              Mandatory Cutoff Defense: 75.0% • Engineering Syllabus Integrated
+              {td("Mandatory Cutoff Defense: 75.0% • Engineering Syllabus Integrated")}
             </span>
           </div>
           <div className="ticker-right">
@@ -319,7 +322,7 @@ function HomePage() {
                 className="ticker-action-link"
                 title="Go to Campus Dashboard"
               >
-                <span>Go to Dashboard</span>
+                <span>{td("Go to Dashboard")}</span>
                 <ArrowRight size={12} />
               </button>
             ) : (
@@ -327,7 +330,7 @@ function HomePage() {
                 onClick={() => setIsRoleModalOpen(true)}
                 className="ticker-action-link"
               >
-                <span>Choose Role</span>
+                <span>{td("Choose Role")}</span>
                 <ArrowRight size={12} />
               </button>
             )}
@@ -362,23 +365,24 @@ function HomePage() {
               <span className="brand-name">
                 UNI<span className="brand-name-serif">SPHERE</span>
               </span>
-              <span className="brand-sub">University Academic System</span>
+              <span className="brand-sub">{td("University Academic System")}</span>
             </div>
           </div>
 
           {/* Desktop Navigation Links */}
           <nav className="unisphere-desktop-nav" aria-label="Main Navigation">
             <a href="#hero" className="nav-item-link active">
-              Home
+              {t("nav.home", "Home")}
             </a>
-            <a href="#campus" className="nav-item-link">Programs</a>
-            <a href="#workflow" className="nav-item-link">How It Works</a>
-            <a href="#value" className="nav-item-link">Campus</a>
-            <a href="#glance" className="nav-item-link">About</a>
+            <a href="#campus" className="nav-item-link">{td("Programs")}</a>
+            <a href="#workflow" className="nav-item-link">{td("How It Works")}</a>
+            <a href="#value" className="nav-item-link">{td("Campus")}</a>
+            <a href="#glance" className="nav-item-link">{td("About")}</a>
           </nav>
 
           {/* Navigation CTAs */}
           <div className="unisphere-nav-cta-group">
+            <LanguageSelector />
             <ThemeToggle />
             {isAuthenticated ? (
               <>
@@ -402,7 +406,7 @@ function HomePage() {
                   onClick={() => navigate("/dashboard")}
                   className="btn-nav-primary btn-nav-dashboard"
                 >
-                  <span>Dashboard</span>
+                  <span>{t("nav.dashboard", "Dashboard")}</span>
                   <ArrowRight size={13} />
                 </button>
 
@@ -412,7 +416,7 @@ function HomePage() {
                   title="Sign out of UniSphere"
                 >
                   <LogOut size={13} />
-                  <span>Sign Out</span>
+                  <span>{t("nav.logOut", "Sign Out")}</span>
                 </button>
               </>
             ) : (
@@ -422,14 +426,14 @@ function HomePage() {
                   className="btn-nav-login"
                 >
                   <Lock size={13} />
-                  <span>Log In</span>
+                  <span>{t("nav.signIn", "Log In")}</span>
                 </button>
 
                 <button
                   onClick={() => setIsRoleModalOpen(true)}
                   className="btn-nav-primary btn-nav-choose-role"
                 >
-                  <span>Choose Role</span>
+                  <span>{td("Choose Role")}</span>
                   <ArrowRight size={13} />
                 </button>
               </>
@@ -563,9 +567,9 @@ function HomePage() {
         <img className="reference-hero-image" src={campusReferenceImg} alt="Classical university campus framed by grand columns" />
         <div className="reference-hero-shade" />
         <div className="reference-hero-content">
-          <span className="reference-hero-kicker"><span /> YOUR CAMPUS. ONE CONNECTED WORLD.</span>
+          <span className="reference-hero-kicker"><span /> {td("YOUR CAMPUS. ONE CONNECTED WORLD.")}</span>
           <h1 className="reference-hero-title">UniSphere<span>.</span></h1>
-          <p className="reference-hero-subtitle">A smarter way to experience university life.</p>
+          <p className="reference-hero-subtitle">{td("A smarter way to experience university life.")}</p>
           {isAuthenticated ? (
             <button
               type="button"
@@ -573,7 +577,7 @@ function HomePage() {
               className="reference-hero-cta"
               aria-label="Continue to your campus dashboard"
             >
-              <span>Go to Dashboard</span>
+              <span>{td("Go to Dashboard")}</span>
               <span className="reference-hero-arrow"><ArrowRight size={17} /></span>
             </button>
           ) : (
@@ -583,7 +587,7 @@ function HomePage() {
               className="reference-hero-cta"
               aria-label="Choose whether you are a student or teacher"
             >
-              <span>Choose Role</span>
+              <span>{td("Choose Role")}</span>
               <span className="reference-hero-arrow"><ArrowRight size={17} /></span>
             </button>
           )}
@@ -593,14 +597,14 @@ function HomePage() {
           className="reference-hero-scroll"
           onClick={() => document.getElementById("glance")?.scrollIntoView({ behavior: "smooth" })}
         >
-          <span>SCROLL TO EXPLORE</span><ChevronDown size={16} />
+          <span>{td("SCROLL TO EXPLORE")}</span><ChevronDown size={16} />
         </button>
         <div className="reference-hero-stats">
-          <div><strong>6</strong><span>Campus tools</span></div>
+          <div><strong>6</strong><span>{td("Campus tools")}</span></div>
           <i />
-          <div><strong>One</strong><span>Connected platform</span></div>
+          <div><strong>{td("One")}</strong><span>{td("Connected platform")}</span></div>
           <i />
-          <div><strong>Every day</strong><span>Made simpler</span></div>
+          <div><strong>{td("Every day")}</strong><span>{td("Made simpler")}</span></div>
         </div>
       </section>
 
@@ -612,24 +616,24 @@ function HomePage() {
           <div className="glance-intro-grid">
             {/* Left Column */}
             <div className="glance-left-col">
-              <span className="section-eyebrow-label">2026 RECAP</span>
+              <span className="section-eyebrow-label">{td("2026 RECAP")}</span>
               <h2 className="glance-main-title">
-                UNISPHERE at a Glance
+                {td("UNISPHERE at a Glance")}
               </h2>
               <div className="editorial-divider-line" />
               <p className="glance-sub-note">
-                An integrated platform uniting academic governance, curriculum engineering, and student campus welfare.
+                {td("An integrated platform uniting academic governance, curriculum engineering, and student campus welfare.")}
               </p>
             </div>
 
             {/* Right Column */}
             <div className="glance-right-col">
-              <span className="section-mini-tag">About UNISPHERE</span>
+              <span className="section-mini-tag">{td("About UNISPHERE")}</span>
               <h3 className="glance-editorial-quote">
-                Our numbers reflect a tradition of academic distinction and forward-thinking impact in education, research, and campus innovation.
+                {td("Our numbers reflect a tradition of academic distinction and forward-thinking impact in education, research, and campus innovation.")}
               </h3>
               <p className="glance-editorial-paragraph">
-                University life should not be fragmented between informal group chats, forgotten paper complaint books, unverified notes, and unexpected attendance shortages. UNISPHERE bridges classroom pedagogy, real-time analytics, and campus life into a cohesive, high-performance ecosystem.
+                {td("University life should not be fragmented between informal group chats, forgotten paper complaint books, unverified notes, and unexpected attendance shortages. UNISPHERE bridges classroom pedagogy, real-time analytics, and campus life into a cohesive, high-performance ecosystem.")}
               </p>
             </div>
           </div>
@@ -639,64 +643,64 @@ function HomePage() {
             {/* Card 1: Students */}
             <div className="glance-stat-card card-cream">
               <div className="stat-card-header">
-                <span className="stat-card-category">Students</span>
+                <span className="stat-card-category">{td("Students")}</span>
                 <Users size={20} className="stat-icon-taupe" />
               </div>
               <div className="stat-card-number">40,000+</div>
               <p className="stat-card-caption">
-                Undergraduate, graduate, and engineering scholars thriving across connected digital campuses.
+                {td("Undergraduate, graduate, and engineering scholars thriving across connected digital campuses.")}
               </p>
               <div className="stat-card-footer-pill">
                 <CheckCircle2 size={13} className="footer-pill-check" />
-                <span>Verified Enrollment</span>
+                <span>{td("Verified Enrollment")}</span>
               </div>
             </div>
 
             {/* Card 2: Research Centers */}
             <div className="glance-stat-card card-dark-chocolate">
               <div className="stat-card-header">
-                <span className="stat-card-category text-light-beige">Research Centers</span>
+                <span className="stat-card-category text-light-beige">{td("Research Centers")}</span>
                 <Cpu size={20} className="stat-icon-gold" />
               </div>
               <div className="stat-card-number text-cream">100+</div>
               <p className="stat-card-caption text-light-taupe">
-                World-leading innovation laboratories, developer study pods, and specialized computational research units.
+                {td("World-leading innovation laboratories, developer study pods, and specialized computational research units.")}
               </p>
               <div className="stat-card-footer-pill pill-dark-mode">
                 <Sparkles size={13} className="footer-pill-gold" />
-                <span>Interdisciplinary Hubs</span>
+                <span>{td("Interdisciplinary Hubs")}</span>
               </div>
             </div>
 
             {/* Card 3: Attendance Defense */}
             <div className="glance-stat-card card-offwhite">
               <div className="stat-card-header">
-                <span className="stat-card-category">Cutoff Defense</span>
+                <span className="stat-card-category">{td("Cutoff Defense")}</span>
                 <CalendarCheck size={20} className="stat-icon-taupe" />
               </div>
               <div className="stat-card-number">75.0%</div>
               <p className="stat-card-caption">
-                Rigorous mathematical safe-bunk formula safeguarding students from semester condonation penalties.
+                {td("Rigorous mathematical safe-bunk formula safeguarding students from semester condonation penalties.")}
               </p>
               <div className="stat-card-footer-pill">
                 <ShieldCheck size={13} className="footer-pill-check" />
-                <span>Zero Shortage Surprises</span>
+                <span>{td("Zero Shortage Surprises")}</span>
               </div>
             </div>
 
             {/* Card 4: Curated Resources */}
             <div className="glance-stat-card card-warm-taupe">
               <div className="stat-card-header">
-                <span className="stat-card-category">Academic Notes</span>
+                <span className="stat-card-category">{td("Academic Notes")}</span>
                 <BookCheck size={20} className="stat-icon-taupe" />
               </div>
               <div className="stat-card-number">450+</div>
               <p className="stat-card-caption">
-                Verified lecture repositories, unit-wise question banks, and collaborative cheatsheets shared campus-wide.
+                {td("Verified lecture repositories, unit-wise question banks, and collaborative cheatsheets shared campus-wide.")}
               </p>
               <div className="stat-card-footer-pill">
                 <CheckCircle2 size={13} className="footer-pill-check" />
-                <span>Peer-Reviewed Archives</span>
+                <span>{td("Peer-Reviewed Archives")}</span>
               </div>
             </div>
           </div>
@@ -709,12 +713,12 @@ function HomePage() {
       <section id="campus" className="unisphere-pillars-section">
         <div className="unisphere-container">
           <div className="pillars-section-header">
-            <span className="section-eyebrow-label">INTEGRATED PLATFORM</span>
+            <span className="section-eyebrow-label">{td("INTEGRATED PLATFORM")}</span>
             <h2 className="section-main-title">
-              The 6 Operating Pillars of UniSphere
+              {td("The 6 Operating Pillars of UniSphere")}
             </h2>
             <p className="section-main-description">
-              Browse any foundational module below to inspect live metrics, architectural capabilities, and launch its dedicated student workspace.
+              {td("Browse any foundational module below to inspect live metrics, architectural capabilities, and launch its dedicated student workspace.")}
             </p>
           </div>
 
@@ -754,7 +758,7 @@ function HomePage() {
                     className={`pillar-nav-btn ${isCurrent ? "active" : ""}`}
                   >
                     <Icon size={16} className="pillar-nav-icon" />
-                    <span>{mod.title.split(" ")[0]}</span>
+                    <span>{td(mod.title.split(" ")[0])}</span>
                     {isCurrent && <span className="pillar-active-indicator" />}
                   </button>
                 );
@@ -768,16 +772,16 @@ function HomePage() {
               {/* Pillar Details */}
               <div className="pillar-details-pane">
                 <div className="pillar-tag-row">
-                  <span className="pillar-meta-tag">{activeModule.tag}</span>
+                  <span className="pillar-meta-tag">{td(activeModule.tag)}</span>
                   <span className="pillar-status-chip">
                     <CheckCircle2 size={12} className="status-chip-icon" />
-                    <span>Active in Term 2026</span>
+                    <span>{td("Active in Term 2026")}</span>
                   </span>
                 </div>
 
-                <h3 className="pillar-display-title">{activeModule.title}</h3>
-                <p className="pillar-display-subtitle">{activeModule.subtitle}</p>
-                <p className="pillar-display-desc">{activeModule.description}</p>
+                <h3 className="pillar-display-title">{td(activeModule.title)}</h3>
+                <p className="pillar-display-subtitle">{td(activeModule.subtitle)}</p>
+                <p className="pillar-display-desc">{td(activeModule.description)}</p>
 
                 {/* Highlights */}
                 <div className="pillar-highlights-group">
@@ -786,7 +790,7 @@ function HomePage() {
                       <div className="highlight-check-bullet">
                         <Check size={12} />
                       </div>
-                      <span className="highlight-point-text">{point}</span>
+                      <span className="highlight-point-text">{td(point)}</span>
                     </div>
                   ))}
                 </div>
@@ -797,14 +801,14 @@ function HomePage() {
                     onClick={() => navigate("/role-selection")}
                     className="pillar-launch-btn"
                   >
-                    <span>Launch {activeModule.title}</span>
+                    <span>{td("Launch")} {td(activeModule.title)}</span>
                     <ArrowRight size={14} />
                   </button>
                   <button
                     onClick={() => navigate("/role-selection")}
                     className="pillar-secondary-btn"
                   >
-                    <span>Access via Student Suite</span>
+                    <span>{td("Access via Student Suite")}</span>
                   </button>
                 </div>
               </div>
@@ -815,7 +819,7 @@ function HomePage() {
                   <span className="metric-pane-route">
                     unisphere://workspace{activeModule.route}
                   </span>
-                  <span className="metric-pane-live-badge">Live System</span>
+                  <span className="metric-pane-live-badge">{td("Live System")}</span>
                 </div>
 
                 <div className="metric-pane-center">
@@ -824,17 +828,17 @@ function HomePage() {
                   </div>
 
                   <div className="metric-pane-big-number">{activeModule.metric}</div>
-                  <div className="metric-pane-label">{activeModule.metricLabel}</div>
+                  <div className="metric-pane-label">{td(activeModule.metricLabel)}</div>
 
                   <div className="metric-pane-standing-pill">
                     <ShieldCheck size={14} className="standing-shield-icon" />
-                    <span>{activeModule.status}</span>
+                    <span>{td(activeModule.status)}</span>
                   </div>
                 </div>
 
                 <div className="metric-pane-footer">
                   <span className="metric-footer-note">
-                    Integrated with UniSphere Client-Side Persistence
+                    {td("Integrated with UniSphere Client-Side Persistence")}
                   </span>
                 </div>
               </div>
@@ -849,12 +853,12 @@ function HomePage() {
       <section id="workflow" className="unisphere-workflow-section">
         <div className="unisphere-container">
           <div className="workflow-section-header">
-            <span className="section-eyebrow-label">STREAMLINED ONBOARDING</span>
+            <span className="section-eyebrow-label">{td("STREAMLINED ONBOARDING")}</span>
             <h2 className="section-main-title">
-              How Students &amp; Teachers Use UniSphere
+              {td("How Students & Teachers Use UniSphere")}
             </h2>
             <p className="section-main-description">
-              A frictionless three-stage onboarding journey designed to eliminate administrative friction, protect academic standing, and foster collaborative learning.
+              {td("A frictionless three-stage onboarding journey designed to eliminate administrative friction, protect academic standing, and foster collaborative learning.")}
             </p>
           </div>
 
@@ -862,12 +866,12 @@ function HomePage() {
             {/* Step 1: Choose Role */}
             <div className="workflow-step-card">
               <div className="step-num-watermark">01</div>
-              <span className="step-tag-pill">Stage 01 • Identification</span>
+              <span className="step-tag-pill">{td("Stage 01 • Identification")}</span>
               <h3 className="step-card-title">
-                Choose Your Affiliation
+                {td("Choose Your Affiliation")}
               </h3>
               <p className="step-card-desc">
-                Select your university profile as a Student or Teacher. Seamlessly enter the dedicated portal tailored to your daily academic workflows.
+                {td("Select your university profile as a Student or Teacher. Seamlessly enter the dedicated portal tailored to your daily academic workflows.")}
               </p>
               <div className="step-card-footer">
                 <button
@@ -875,7 +879,7 @@ function HomePage() {
                   onClick={() => setIsRoleModalOpen(true)}
                   className="step-footer-action-link"
                 >
-                  <span>Choose Role Now</span>
+                  <span>{td("Choose Role Now")}</span>
                   <ArrowRight size={13} />
                 </button>
               </div>
@@ -884,12 +888,12 @@ function HomePage() {
             {/* Step 2: Access Modules */}
             <div className="workflow-step-card">
               <div className="step-num-watermark">02</div>
-              <span className="step-tag-pill">Stage 02 • Digital Ecosystem</span>
+              <span className="step-tag-pill">{td("Stage 02 • Digital Ecosystem")}</span>
               <h3 className="step-card-title">
-                Access Unified Modules
+                {td("Access Unified Modules")}
               </h3>
               <p className="step-card-desc">
-                Log roll call records, browse verified 6-page note previews, join synchronous study lounges with Pomodoro timers, and view the 36-seat live library map.
+                {td("Log roll call records, browse verified 6-page note previews, join synchronous study lounges with Pomodoro timers, and view the 36-seat live library map.")}
               </p>
               <div className="step-card-footer">
                 <button
@@ -900,7 +904,7 @@ function HomePage() {
                   }}
                   className="step-footer-action-link"
                 >
-                  <span>Explore All 6 Modules</span>
+                  <span>{td("Explore All 6 Modules")}</span>
                   <ArrowRight size={13} />
                 </button>
               </div>
@@ -909,12 +913,12 @@ function HomePage() {
             {/* Step 3: Excel with Safeguards */}
             <div className="workflow-step-card">
               <div className="step-num-watermark">03</div>
-              <span className="step-tag-pill">Stage 03 • Academic Mastery</span>
+              <span className="step-tag-pill">{td("Stage 03 • Academic Mastery")}</span>
               <h3 className="step-card-title">
-                Defend Cutoffs &amp; Collaborate
+                {td("Defend Cutoffs & Collaborate")}
               </h3>
               <p className="step-card-desc">
-                Receive proactive attendance shortage warnings before condonation deadlines, resolve grievances with photo tracking, and earn campus cafe vouchers.
+                {td("Receive proactive attendance shortage warnings before condonation deadlines, resolve grievances with photo tracking, and earn campus cafe vouchers.")}
               </p>
               <div className="step-card-footer">
                 <button
@@ -922,7 +926,7 @@ function HomePage() {
                   onClick={() => setIsRoleModalOpen(true)}
                   className="step-footer-action-link"
                 >
-                  <span>Launch Campus Hub</span>
+                  <span>{td("Launch Campus Hub")}</span>
                   <ArrowRight size={13} />
                 </button>
               </div>
@@ -937,12 +941,12 @@ function HomePage() {
       <section id="value" className="unisphere-value-section">
         <div className="unisphere-container">
           <div className="value-section-header">
-            <span className="section-eyebrow-label">TAILORED IMPACT</span>
+            <span className="section-eyebrow-label">{td("TAILORED IMPACT")}</span>
             <h2 className="section-main-title">
-              Designed for Both Students &amp; Teachers
+              {td("Designed for Both Students & Teachers")}
             </h2>
             <p className="section-main-description">
-              UniSphere provides distinct, purpose-built toolsets for every member of the university community.
+              {td("UniSphere provides distinct, purpose-built toolsets for every member of the university community.")}
             </p>
           </div>
 
@@ -952,45 +956,45 @@ function HomePage() {
               <div className="value-card-header">
                 <div className="value-role-badge badge-student-luxe">
                   <GraduationCap size={16} />
-                  <span>FOR STUDENTS</span>
+                  <span>{td("FOR STUDENTS")}</span>
                 </div>
-                <span className="value-card-tag">Academic Excellence &amp; Welfare</span>
+                <span className="value-card-tag">{td("Academic Excellence & Welfare")}</span>
               </div>
 
               <h3 className="value-card-title">
-                Master Your Studies &amp; Campus Life
+                {td("Master Your Studies & Campus Life")}
               </h3>
 
               <p className="value-card-desc">
-                Everything you need to safeguard your attendance, collaborate with classmates, and navigate university facilities with confidence.
+                {td("Everything you need to safeguard your attendance, collaborate with classmates, and navigate university facilities with confidence.")}
               </p>
 
               <div className="value-features-list">
                 <div className="value-feature-item">
                   <div className="value-check-icon"><Check size={13} /></div>
                   <div className="value-feature-text">
-                    <strong>Mandatory 75% Cutoff Defense:</strong> Mathematical safe-bunk formula and consecutive recovery calculator.
+                    <strong>{td("Mandatory 75% Cutoff Defense:")}</strong> {td("Mathematical safe-bunk formula and consecutive recovery calculator.")}
                   </div>
                 </div>
 
                 <div className="value-feature-item">
                   <div className="value-check-icon"><Check size={13} /></div>
                   <div className="value-feature-text">
-                    <strong>Verified Notes Marketplace:</strong> Unit-wise cheat sheets with interactive 6-page previews before downloading.
+                    <strong>{td("Verified Notes Marketplace:")}</strong> {td("Unit-wise cheat sheets with interactive 6-page previews before downloading.")}
                   </div>
                 </div>
 
                 <div className="value-feature-item">
                   <div className="value-check-icon"><Check size={13} /></div>
                   <div className="value-feature-text">
-                    <strong>Synchronous Virtual Study Lounge:</strong> Live peer presence, simulated cursors, and 25-minute Pomodoro timers.
+                    <strong>{td("Synchronous Virtual Study Lounge:")}</strong> {td("Live peer presence, simulated cursors, and 25-minute Pomodoro timers.")}
                   </div>
                 </div>
 
                 <div className="value-feature-item">
                   <div className="value-check-icon"><Check size={13} /></div>
                   <div className="value-feature-text">
-                    <strong>36-Seat Smart Library &amp; Lost Map:</strong> Real-time desk booking and coordinate-mapped recovery with cafe vouchers.
+                    <strong>{td("36-Seat Smart Library & Lost Map:")}</strong> {td("Real-time desk booking and coordinate-mapped recovery with cafe vouchers.")}
                   </div>
                 </div>
               </div>
@@ -1001,7 +1005,7 @@ function HomePage() {
                   onClick={() => navigate("/login?role=student")}
                   className="value-btn-primary btn-student"
                 >
-                  <span>Enter Student Portal</span>
+                  <span>{td("Enter Student Portal")}</span>
                   <ArrowRight size={14} />
                 </button>
               </div>
@@ -1012,45 +1016,45 @@ function HomePage() {
               <div className="value-card-header">
                 <div className="value-role-badge badge-faculty-luxe">
                   <BookOpen size={16} />
-                  <span>FOR TEACHERS &amp; FACULTY</span>
+                  <span>{td("FOR TEACHERS & FACULTY")}</span>
                 </div>
-                <span className="value-card-tag">Curriculum Governance &amp; Mentorship</span>
+                <span className="value-card-tag">{td("Curriculum Governance & Mentorship")}</span>
               </div>
 
               <h3 className="value-card-title">
-                Streamline Academic Administration
+                {td("Streamline Academic Administration")}
               </h3>
 
               <p className="value-card-desc">
-                Empower your lectures with instant cohort attendance tracking, syllabus material distribution, and transparent grievance redressal.
+                {td("Empower your lectures with instant cohort attendance tracking, syllabus material distribution, and transparent grievance redressal.")}
               </p>
 
               <div className="value-features-list">
                 <div className="value-feature-item">
                   <div className="value-check-icon check-faculty"><Check size={13} /></div>
                   <div className="value-feature-text">
-                    <strong>Cohort Attendance Insights:</strong> Automated condonation risk alerts and instant roll call administration.
+                    <strong>{td("Cohort Attendance Insights:")}</strong> {td("Automated condonation risk alerts and instant roll call administration.")}
                   </div>
                 </div>
 
                 <div className="value-feature-item">
                   <div className="value-check-icon check-faculty"><Check size={13} /></div>
                   <div className="value-feature-text">
-                    <strong>Curriculum &amp; Notes Distribution:</strong> Upload verified lecture summaries, course schemes, and question banks.
+                    <strong>{td("Curriculum & Notes Distribution:")}</strong> {td("Upload verified lecture summaries, course schemes, and question banks.")}
                   </div>
                 </div>
 
                 <div className="value-feature-item">
                   <div className="value-check-icon check-faculty"><Check size={13} /></div>
                   <div className="value-feature-text">
-                    <strong>Department Grievance Resolution:</strong> Review assigned laboratory, classroom, or infrastructure maintenance tickets.
+                    <strong>{td("Department Grievance Resolution:")}</strong> {td("Review assigned laboratory, classroom, or infrastructure maintenance tickets.")}
                   </div>
                 </div>
 
                 <div className="value-feature-item">
                   <div className="value-check-icon check-faculty"><Check size={13} /></div>
                   <div className="value-feature-text">
-                    <strong>Campus Announcements &amp; Office Hours:</strong> Broadcast critical academic notices and schedule mentorship sessions.
+                    <strong>{td("Campus Announcements & Office Hours:")}</strong> {td("Broadcast critical academic notices and schedule mentorship sessions.")}
                   </div>
                 </div>
               </div>
@@ -1061,7 +1065,7 @@ function HomePage() {
                   onClick={() => navigate("/login?role=faculty")}
                   className="value-btn-primary btn-faculty"
                 >
-                  <span>Enter Faculty Portal</span>
+                  <span>{td("Enter Faculty Portal")}</span>
                   <ArrowRight size={14} />
                 </button>
               </div>
@@ -1076,12 +1080,12 @@ function HomePage() {
       <section id="faq" className="unisphere-faq-section">
         <div className="unisphere-container">
           <div className="faq-section-header">
-            <span className="section-eyebrow-label">STUDENT GUIDANCE &amp; SYLLABUS FAQ</span>
+            <span className="section-eyebrow-label">{td("STUDENT GUIDANCE & SYLLABUS FAQ")}</span>
             <h2 className="section-main-title">
-              Frequently Asked Questions
+              {td("Frequently Asked Questions")}
             </h2>
             <p className="section-main-description">
-              Detailed answers explaining how UniSphere calculates safe bunks, handles campus recoveries, verifies lecture notes, synchronizes study lounges, and coordinates library seats.
+              {td("Detailed answers explaining how UniSphere calculates safe bunks, handles campus recoveries, verifies lecture notes, synchronizes study lounges, and coordinates library seats.")}
             </p>
           </div>
 
@@ -1100,8 +1104,8 @@ function HomePage() {
                     aria-expanded={isOpen}
                   >
                     <div className="faq-question-text-wrap">
-                      <span className="faq-category-tag">{faq.category}</span>
-                      <span className="faq-question-heading">{faq.question}</span>
+                      <span className="faq-category-tag">{td(faq.category)}</span>
+                      <span className="faq-question-heading">{td(faq.question)}</span>
                     </div>
                     <div className="faq-toggle-icon">
                       <ChevronDown
@@ -1114,7 +1118,7 @@ function HomePage() {
                   {isOpen && (
                     <div className="faq-answer-panel">
                       <div className="faq-answer-inner">
-                        <p>{faq.answer}</p>
+                        <p>{td(faq.answer)}</p>
                       </div>
                     </div>
                   )}
@@ -1134,15 +1138,15 @@ function HomePage() {
             <div className="cta-card-content">
               <div className="cta-pill-badge">
                 <Sparkles size={13} className="cta-sparkle-icon" />
-                <span>Begin Your Academic &amp; Engineering Journey</span>
+                <span>{td("Begin Your Academic & Engineering Journey")}</span>
               </div>
 
               <h2 className="cta-banner-title">
-                Elevate Your University Experience Today
+                {td("Elevate Your University Experience Today")}
               </h2>
 
               <p className="cta-banner-subtitle">
-                Join over 40,000 students defending their attendance cutoffs, resolving campus tickets, accessing verified notes, collaborating in virtual study lounges, and checking library seats.
+                {td("Join over 40,000 students defending their attendance cutoffs, resolving campus tickets, accessing verified notes, collaborating in virtual study lounges, and checking library seats.")}
               </p>
 
               <div className="cta-buttons-cluster">
@@ -1150,7 +1154,7 @@ function HomePage() {
                   onClick={() => setIsRoleModalOpen(true)}
                   className="btn-cta-primary"
                 >
-                  <span>Choose Role</span>
+                  <span>{td("Choose Role")}</span>
                   <ArrowRight size={15} />
                 </button>
 
@@ -1159,14 +1163,14 @@ function HomePage() {
                   className="btn-cta-secondary"
                 >
                   <Lock size={14} />
-                  <span>Student Portal Login</span>
+                  <span>{td("Student Portal Login")}</span>
                 </button>
 
                 <button
                   onClick={() => navigate("/login?role=faculty")}
                   className="btn-cta-ghost"
                 >
-                  <span>Faculty Access</span>
+                  <span>{td("Faculty Access")}</span>
                   <ChevronRight size={15} />
                 </button>
               </div>
@@ -1206,61 +1210,61 @@ function HomePage() {
                 </span>
               </div>
               <p className="footer-brand-bio">
-                The premier university operating system uniting academic governance, curriculum engineering, attendance defense, peer knowledge, study lounges, and campus student welfare.
+                {td("The premier university operating system uniting academic governance, curriculum engineering, attendance defense, peer knowledge, study lounges, and campus student welfare.")}
               </p>
               <div className="footer-status-indicator">
                 <span className="ticker-pulse-dot" />
                 <span className="status-indicator-text">
-                  All 6 Campus Systems Operational • 2026 Academic Term
+                  {td("All 6 Campus Systems Operational • 2026 Academic Term")}
                 </span>
               </div>
             </div>
 
             {/* Navigation Column */}
             <div className="footer-col-nav">
-              <h4 className="footer-heading">Navigation</h4>
+              <h4 className="footer-heading">{td("Navigation")}</h4>
               <ul className="footer-links-list">
-                <li><a href="#hero" className="footer-nav-link">Home</a></li>
-                <li><a href="#glance" className="footer-nav-link">UNISPHERE at a Glance</a></li>
-                <li><a href="#campus" className="footer-nav-link">Campus Operating Pillars</a></li>
-                <li><a href="#workflow" className="footer-nav-link">How It Works</a></li>
-                <li><a href="#value" className="footer-nav-link">Student &amp; Faculty Value</a></li>
-                <li><a href="#faq" className="footer-nav-link">Module FAQ</a></li>
+                <li><a href="#hero" className="footer-nav-link">{t("nav.home", "Home")}</a></li>
+                <li><a href="#glance" className="footer-nav-link">{td("UNISPHERE at a Glance")}</a></li>
+                <li><a href="#campus" className="footer-nav-link">{td("Campus Operating Pillars")}</a></li>
+                <li><a href="#workflow" className="footer-nav-link">{td("How It Works")}</a></li>
+                <li><a href="#value" className="footer-nav-link">{td("Student & Faculty Value")}</a></li>
+                <li><a href="#faq" className="footer-nav-link">{td("Module FAQ")}</a></li>
               </ul>
             </div>
 
             {/* Core 6 Modules Column */}
             <div className="footer-col-nav">
-              <h4 className="footer-heading">Campus Modules</h4>
+              <h4 className="footer-heading">{td("Campus Modules")}</h4>
               <ul className="footer-links-list">
                 <li>
                   <button onClick={() => navigate("/dashboard")} className="footer-btn-link">
-                    Student Dashboard &amp; Attendance
+                    {td("Student Dashboard & Attendance")}
                   </button>
                 </li>
                 <li>
                   <button onClick={() => navigate("/complaints")} className="footer-btn-link">
-                    Complaints &amp; Grievances
+                    {td("Complaints & Grievances")}
                   </button>
                 </li>
                 <li>
                   <button onClick={() => navigate("/lost-found")} className="footer-btn-link">
-                    Lost &amp; Found Campus Map
+                    {td("Lost & Found Campus Map")}
                   </button>
                 </li>
                 <li>
                   <button onClick={() => navigate("/notes")} className="footer-btn-link">
-                    Notes Marketplace (6-Pg Preview)
+                    {td("Notes Marketplace (6-Pg Preview)")}
                   </button>
                 </li>
                 <li>
                   <button onClick={() => navigate("/group-study")} className="footer-btn-link">
-                    Virtual Study Lounge
+                    {td("Virtual Study Lounge")}
                   </button>
                 </li>
                 <li>
                   <button onClick={() => navigate("/library")} className="footer-btn-link">
-                    Smart Library (36 Seats)
+                    {td("Smart Library (36 Seats)")}
                   </button>
                 </li>
               </ul>
@@ -1268,26 +1272,26 @@ function HomePage() {
 
             {/* Access & Authentication Column */}
             <div className="footer-col-nav">
-              <h4 className="footer-heading">University Access</h4>
+              <h4 className="footer-heading">{td("University Access")}</h4>
               <ul className="footer-links-list">
                 <li>
                   <button onClick={() => setIsRoleModalOpen(true)} className="footer-btn-link">
-                    Choose Role
+                    {td("Choose Role")}
                   </button>
                 </li>
                 <li>
                   <button onClick={() => navigate("/login?role=student")} className="footer-btn-link">
-                    Student Portal Login
+                    {td("Student Portal Login")}
                   </button>
                 </li>
                 <li>
                   <button onClick={() => navigate("/login?role=faculty")} className="footer-btn-link">
-                    Faculty Portal Login
+                    {td("Faculty Portal Login")}
                   </button>
                 </li>
                 <li>
                   <button onClick={() => navigate("/register")} className="footer-btn-link">
-                    Register Verified Account
+                    {td("Register Verified Account")}
                   </button>
                 </li>
               </ul>
@@ -1296,10 +1300,10 @@ function HomePage() {
 
           <div className="footer-bottom-bar">
             <p className="footer-copyright-text">
-              © 2026 UNISPHERE Academic Operating System. Engineered with academic distinction.
+              {td("© 2026 UNISPHERE Academic Operating System. Engineered with academic distinction.")}
             </p>
             <div className="footer-bottom-meta">
-              <span>Warm Neutral Editorial Edition</span>
+              <span>{td("Warm Neutral Editorial Edition")}</span>
               <span>•</span>
               <span>React 19 &amp; Pure CSS3</span>
             </div>
@@ -1328,13 +1332,13 @@ function HomePage() {
               <div className="role-modal-title-group">
                 <div className="role-modal-eyebrow">
                   <Sparkles size={13} />
-                  <span>UNISPHERE ACADEMIC SYSTEM</span>
+                  <span>{td("UNISPHERE ACADEMIC SYSTEM")}</span>
                 </div>
                 <h2 id="role-modal-title" className="role-modal-title">
-                  Choose Your Role
+                  {td("Choose Your Role")}
                 </h2>
                 <p className="role-modal-subtitle">
-                  Select your university affiliation to enter the UniSphere portal and access your personalized academic tools.
+                  {td("Select your university affiliation to enter the UniSphere portal and access your personalized academic tools.")}
                 </p>
                 {isAuthenticated && (
                   <div style={{
@@ -1342,15 +1346,15 @@ function HomePage() {
                     alignItems: "center",
                     justifyContent: "space-between",
                     gap: "10px",
-                    background: "#EFEAE4",
-                    border: "1px solid #D6D0C8",
+                    background: "var(--bg-card-subtle, #EFEAE4)",
+                    border: "1px solid var(--border-color, #D6D0C8)",
                     borderRadius: "10px",
                     padding: "10px 14px",
                     margin: "12px 0 4px",
                     fontSize: "12.5px",
-                    color: "#3B302A"
+                    color: "var(--text-main, #3B302A)"
                   }}>
-                    <span>Active session: <strong>{user?.name}</strong> ({user?.role || "Student"})</span>
+                    <span>{td("Active session:")} <strong>{user?.name}</strong> ({user?.role || "Student"})</span>
                     <button
                       type="button"
                       onClick={() => {
@@ -1358,7 +1362,7 @@ function HomePage() {
                         navigate("/dashboard");
                       }}
                       style={{
-                        background: "#3B302A",
+                        background: "var(--color-primary, #3B302A)",
                         color: "#FAF9F6",
                         border: "none",
                         borderRadius: "9999px",
@@ -1368,7 +1372,7 @@ function HomePage() {
                         cursor: "pointer"
                       }}
                     >
-                      Go to Dashboard →
+                      {td("Go to Dashboard →")}
                     </button>
                   </div>
                 )}
@@ -1406,32 +1410,32 @@ function HomePage() {
                   <div className="role-choice-icon-wrap icon-student">
                     <GraduationCap size={28} />
                   </div>
-                  <span className="role-choice-chip chip-student">Student</span>
+                  <span className="role-choice-chip chip-student">{td("Student")}</span>
                 </div>
 
-                <h3 className="role-choice-title">Student</h3>
+                <h3 className="role-choice-title">{td("Student")}</h3>
 
                 <p className="role-choice-desc">
-                  Explore campus life, discover resources, and connect with your university community.
+                  {td("Explore campus life, discover resources, and connect with your university community.")}
                 </p>
 
                 <div className="role-choice-features">
                   <div className="role-feature-bullet">
                     <Check size={12} className="bullet-check" />
-                    <span>75% Cutoff Defense &amp; Safe Bunks</span>
+                    <span>{td("75% Cutoff Defense & Safe Bunks")}</span>
                   </div>
                   <div className="role-feature-bullet">
                     <Check size={12} className="bullet-check" />
-                    <span>6-Page Notes Preview &amp; Cheat Sheets</span>
+                    <span>{td("6-Page Notes Preview & Cheat Sheets")}</span>
                   </div>
                   <div className="role-feature-bullet">
                     <Check size={12} className="bullet-check" />
-                    <span>Synchronous Study Lounge &amp; 36-Seat Library</span>
+                    <span>{td("Synchronous Study Lounge & 36-Seat Library")}</span>
                   </div>
                 </div>
 
                 <div className="role-choice-action-btn btn-action-student">
-                  <span>Continue as Student</span>
+                  <span>{td("Continue as Student")}</span>
                   <ArrowRight size={14} />
                 </div>
               </div>
@@ -1456,32 +1460,32 @@ function HomePage() {
                   <div className="role-choice-icon-wrap icon-teacher">
                     <BookOpen size={28} />
                   </div>
-                  <span className="role-choice-chip chip-teacher">Teacher / Faculty</span>
+                  <span className="role-choice-chip chip-teacher">{td("Teacher / Faculty")}</span>
                 </div>
 
-                <h3 className="role-choice-title">Teacher</h3>
+                <h3 className="role-choice-title">{td("Teacher")}</h3>
 
                 <p className="role-choice-desc">
-                  Access your teaching resources and connect with your university community.
+                  {td("Access your teaching resources and connect with your university community.")}
                 </p>
 
                 <div className="role-choice-features">
                   <div className="role-feature-bullet">
                     <Check size={12} className="bullet-check" />
-                    <span>Cohort Attendance Insights &amp; Cutoff Alerts</span>
+                    <span>{td("Cohort Attendance Insights & Cutoff Alerts")}</span>
                   </div>
                   <div className="role-feature-bullet">
                     <Check size={12} className="bullet-check" />
-                    <span>Curriculum &amp; Verified Lecture Notes</span>
+                    <span>{td("Curriculum & Verified Lecture Notes")}</span>
                   </div>
                   <div className="role-feature-bullet">
                     <Check size={12} className="bullet-check" />
-                    <span>Department Grievance Escalations</span>
+                    <span>{td("Department Grievance Escalations")}</span>
                   </div>
                 </div>
 
                 <div className="role-choice-action-btn btn-action-teacher">
-                  <span>Continue as Teacher</span>
+                  <span>{td("Continue as Teacher")}</span>
                   <ArrowRight size={14} />
                 </div>
               </div>
@@ -1490,7 +1494,7 @@ function HomePage() {
             {/* Modal Footer Note */}
             <div className="role-modal-footer">
               <span className="modal-footer-note">
-                Need an account? New students can register via the student portal.
+                {td("Need an account? New students can register via the student portal.")}
               </span>
             </div>
           </div>

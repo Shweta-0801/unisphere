@@ -24,7 +24,7 @@ import "./Dashboard.css";
 export default function DashboardPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { t } = useLanguage();
+  const { t, td } = useLanguage();
   const [notificationsOpen, setNotificationsOpen] = useState(false);
 
   const isFaculty = user?.role === "Faculty" || user?.role === "Teacher";
@@ -56,30 +56,30 @@ export default function DashboardPage() {
       title: t("dashboard.grievanceTitle", "Grievances & Redressal"),
       description: t("dashboard.grievanceDesc", "Report hostel, lab, cafeteria, or academic infrastructure issues with 9-stage transparent tracking."),
       icon: MessageSquare,
-      stat: "0 Pending Tickets",
-      tag: "Direct Escalation",
+      stat: td("0 Pending Tickets"),
+      tag: td("Direct Escalation"),
       route: "/complaints",
-      btnText: "Open Grievances"
+      btnText: td("Open Grievances")
     },
     {
       id: "lostfound",
       title: t("dashboard.lostFoundTitle", "Lost & Found Network"),
       description: t("dashboard.lostFoundDesc", "Locate misplaced belongings plotted on the interactive campus map and earn voucher points."),
       icon: Search,
-      stat: "120+ Recovered",
-      tag: "Campus Grid",
+      stat: td("120+ Recovered"),
+      tag: td("Campus Grid"),
       route: "/lost-found",
-      btnText: "Open Lost & Found"
+      btnText: td("Open Lost & Found")
     },
     {
       id: "notes",
       title: t("dashboard.notesTitle", "Notes Marketplace"),
       description: t("dashboard.notesDesc", "Access verified semester lecture notes, handwritten cheatsheets, and sample 6-page previews."),
       icon: BookOpen,
-      stat: "450+ Verified",
-      tag: "Peer Knowledge",
+      stat: td("450+ Verified"),
+      tag: td("Peer Knowledge"),
       route: "/notes",
-      btnText: "Open Notes Market"
+      btnText: td("Open Notes Market")
     },
     {
       id: "group-study",
@@ -87,19 +87,19 @@ export default function DashboardPage() {
       description: t("dashboard.studyDesc", "Collaborate in synchronous study rooms with live peer presence, shared notes, and Pomodoro focus timer."),
       icon: Users,
       stat: t("dashboard.activePeers", "24 Active Peers"),
-      tag: "Live Sync",
+      tag: td("Live Sync"),
       route: "/group-study",
-      btnText: "Enter Study Lounge"
+      btnText: td("Enter Study Lounge")
     },
     {
       id: "library",
       title: t("dashboard.libraryTitle", "Smart Library System"),
       description: t("dashboard.libraryDesc", "Check 36-seat live floor layout availability, reserve study desks, and search catalog return dates."),
       icon: Library,
-      stat: "17 Seats Available",
-      tag: "Seat Map",
+      stat: td("17 Seats Available"),
+      tag: td("Seat Map"),
       route: "/library",
-      btnText: "Open Smart Library"
+      btnText: td("Open Smart Library")
     }
   ];
 
@@ -154,9 +154,9 @@ export default function DashboardPage() {
         {/* Top Header Bar */}
         <header className="dash-top-header">
           <div>
-            <h1 className="dash-header-title">Academic Dashboard</h1>
+            <h1 className="dash-header-title">{td("Academic Dashboard")}</h1>
             <p className="dash-header-subtitle">
-              {semText} • {deptText}
+              {td(semText)} • {td(deptText)}
             </p>
           </div>
 
@@ -180,15 +180,15 @@ export default function DashboardPage() {
                   />
                   <div className="dash-notif-dropdown">
                     <div className="dash-notif-head">
-                      <span className="dash-notif-title">Campus Alerts</span>
-                      <span className="dash-notif-badge">3 Unread</span>
+                      <span className="dash-notif-title">{td("Campus Alerts")}</span>
+                      <span className="dash-notif-badge">{td("3 Unread")}</span>
                     </div>
                     <div className="dash-notif-list">
                       {notices.map((n, i) => (
                         <div key={i} className="dash-notif-item">
-                          <span className="dash-notif-tag">{n.tag}</span>
-                          <span className="dash-notif-item-title">{n.title}</span>
-                          <span className="dash-notif-date">{n.date}</span>
+                          <span className="dash-notif-tag">{td(n.tag)}</span>
+                          <span className="dash-notif-item-title">{td(n.title)}</span>
+                          <span className="dash-notif-date">{td(n.date)}</span>
                         </div>
                       ))}
                     </div>
@@ -203,7 +203,7 @@ export default function DashboardPage() {
               className="unisphere-btn unisphere-btn-primary"
             >
               <BookOpen size={14} />
-              <span>Notes Marketplace</span>
+              <span>{t("nav.notes", "Notes Marketplace")}</span>
             </button>
           </div>
         </header>
@@ -266,7 +266,7 @@ export default function DashboardPage() {
                       className="dash-welcome-pill-btn"
                     >
                       <Search size={14} />
-                      <span>Lost &amp; Found Grid</span>
+                      <span>{td("Lost & Found Grid")}</span>
                     </button>
                     <button
                       type="button"
@@ -274,7 +274,7 @@ export default function DashboardPage() {
                       className="dash-welcome-ghost-btn"
                     >
                       <Users size={14} />
-                      <span>Join Study Room</span>
+                      <span>{td("Join Study Room")}</span>
                     </button>
                     <button
                       type="button"
@@ -282,7 +282,7 @@ export default function DashboardPage() {
                       className="dash-welcome-ghost-btn"
                     >
                       <Library size={14} />
-                      <span>View Seat Map</span>
+                      <span>{td("View Seat Map")}</span>
                     </button>
                   </>
                 )}
@@ -292,8 +292,8 @@ export default function DashboardPage() {
             <div className="dash-standing-box">
               <span className="dash-standing-val">{isFaculty ? "Data Structures" : "88.4%"}</span>
               <div className="dash-standing-meta">
-                <span className="dash-standing-label">{isFaculty ? "CSE-A • B • C • D" : "Cohort Standing"}</span>
-                <span className="dash-standing-status">{isFaculty ? "80 Enrolled Students" : "Exam Admittance Safe"}</span>
+                <span className="dash-standing-label">{isFaculty ? "CSE-A • B • C • D" : td("Cohort Standing")}</span>
+                <span className="dash-standing-status">{isFaculty ? td("80 Enrolled Students") : td("Exam Admittance Safe")}</span>
               </div>
             </div>
           </div>
@@ -303,58 +303,58 @@ export default function DashboardPage() {
         {isFaculty && (
           <section className="dash-faculty-modules" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "1rem", margin: "1.5rem 0" }}>
             {/* Card 1: Attendance Management */}
-            <div style={{ background: "#FAF9F6", border: "1px solid #D6D0C8", borderRadius: "16px", padding: "1.5rem", display: "flex", flexDirection: "column", justifyContent: "space-between", gap: "1rem", boxShadow: "0 2px 5px rgba(36, 26, 28, 0.06)" }}>
+            <div style={{ background: "var(--bg-card, #FAF9F6)", border: "1px solid var(--border-color, #D6D0C8)", borderRadius: "16px", padding: "1.5rem", display: "flex", flexDirection: "column", justifyContent: "space-between", gap: "1rem", boxShadow: "0 2px 5px rgba(36, 26, 28, 0.06)" }}>
               <div>
-                <div style={{ display: "inline-flex", alignItems: "center", gap: "6px", background: "#EBF3ED", color: "#4F7A5A", border: "1px solid #C8DACD", borderRadius: "9999px", padding: "4px 10px", fontSize: "11px", fontWeight: "700", marginBottom: "10px" }}>
+                <div style={{ display: "inline-flex", alignItems: "center", gap: "6px", background: "var(--color-success-light, #EBF3ED)", color: "var(--color-success, #4F7A5A)", border: "1px solid var(--border-color, #C8DACD)", borderRadius: "9999px", padding: "4px 10px", fontSize: "11px", fontWeight: "700", marginBottom: "10px" }}>
                   <CheckCircle2 size={12} />
-                  <span>Attendance Management</span>
+                  <span>{t("nav.attendanceMgmt", "Attendance Management")}</span>
                 </div>
-                <h3 style={{ fontSize: "1.25rem", fontWeight: "800", color: "#211D1A", margin: "0 0 6px 0", fontFamily: "var(--font-serif, serif)" }}>
-                  Attendance Management
+                <h3 style={{ fontSize: "1.25rem", fontWeight: "800", color: "var(--text-main, #211D1A)", margin: "0 0 6px 0", fontFamily: "var(--font-serif, serif)" }}>
+                  {t("nav.attendanceMgmt", "Attendance Management")}
                 </h3>
-                <p style={{ fontSize: "13px", color: "#8D857D", margin: 0, lineHeight: 1.5 }}>
-                  Manage attendance across CSE-A, CSE-B, CSE-C, and CSE-D for Data Structures. Conduct daily roll calls, view calendar lecture history, and monitor condonation alerts (&lt;75%).
+                <p style={{ fontSize: "13px", color: "var(--text-muted, #8D857D)", margin: 0, lineHeight: 1.5 }}>
+                  {t("dashboard.attendanceMgmtDesc", "Manage attendance across CSE-A, CSE-B, CSE-C, and CSE-D for Data Structures. Conduct daily roll calls, view calendar lecture history, and monitor condonation alerts (<75%).")}
                 </p>
               </div>
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingTop: "12px", borderTop: "1px solid #E5E0D8" }}>
-                <span style={{ fontSize: "12px", fontWeight: "700", color: "#4F7A5A" }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingTop: "12px", borderTop: "1px solid var(--border-color, #E5E0D8)" }}>
+                <span style={{ fontSize: "12px", fontWeight: "700", color: "var(--color-success, #4F7A5A)" }}>
                   4 Sections • 18 Lectures Each
                 </span>
                 <button
                   type="button"
                   onClick={() => navigate("/attendance-management")}
-                  style={{ display: "inline-flex", alignItems: "center", gap: "6px", background: "#3B302A", color: "#FAF9F6", border: "none", borderRadius: "9999px", padding: "8px 16px", fontSize: "12px", fontWeight: "700", cursor: "pointer" }}
+                  style={{ display: "inline-flex", alignItems: "center", gap: "6px", background: "var(--color-primary, #3B302A)", color: "#FAF9F6", border: "none", borderRadius: "9999px", padding: "8px 16px", fontSize: "12px", fontWeight: "700", cursor: "pointer" }}
                 >
-                  <span>Open Attendance</span>
+                  <span>{t("dashboard.openAttendance", "Open Attendance")}</span>
                   <ArrowRight size={13} />
                 </button>
               </div>
             </div>
 
             {/* Card 2: Academic Performance */}
-            <div style={{ background: "#FAF9F6", border: "1px solid #D6D0C8", borderRadius: "16px", padding: "1.5rem", display: "flex", flexDirection: "column", justifyContent: "space-between", gap: "1rem", boxShadow: "0 2px 5px rgba(36, 26, 28, 0.06)" }}>
+            <div style={{ background: "var(--bg-card, #FAF9F6)", border: "1px solid var(--border-color, #D6D0C8)", borderRadius: "16px", padding: "1.5rem", display: "flex", flexDirection: "column", justifyContent: "space-between", gap: "1rem", boxShadow: "0 2px 5px rgba(36, 26, 28, 0.06)" }}>
               <div>
-                <div style={{ display: "inline-flex", alignItems: "center", gap: "6px", background: "#EFEAE4", color: "#7A4B3A", border: "1px solid #D6D0C8", borderRadius: "9999px", padding: "4px 10px", fontSize: "11px", fontWeight: "700", marginBottom: "10px" }}>
+                <div style={{ display: "inline-flex", alignItems: "center", gap: "6px", background: "var(--bg-card-subtle, #EFEAE4)", color: "var(--color-primary, #7A4B3A)", border: "1px solid var(--border-color, #D6D0C8)", borderRadius: "9999px", padding: "4px 10px", fontSize: "11px", fontWeight: "700", marginBottom: "10px" }}>
                   <Sparkles size={12} />
-                  <span>Academic Performance</span>
+                  <span>{t("nav.performance", "Academic Performance")}</span>
                 </div>
-                <h3 style={{ fontSize: "1.25rem", fontWeight: "800", color: "#211D1A", margin: "0 0 6px 0", fontFamily: "var(--font-serif, serif)" }}>
-                  Academic Performance
+                <h3 style={{ fontSize: "1.25rem", fontWeight: "800", color: "var(--text-main, #211D1A)", margin: "0 0 6px 0", fontFamily: "var(--font-serif, serif)" }}>
+                  {t("nav.performance", "Academic Performance")}
                 </h3>
-                <p style={{ fontSize: "13px", color: "#8D857D", margin: 0, lineHeight: 1.5 }}>
-                  Review section averages, evaluate student marks (Internal, Mid-Term, End-Term), track grade distribution (A+, A, B, C, F), and identify students needing academic support.
+                <p style={{ fontSize: "13px", color: "var(--text-muted, #8D857D)", margin: 0, lineHeight: 1.5 }}>
+                  {t("dashboard.performanceDesc", "Review section averages, evaluate student marks (Internal, Mid-Term, End-Term), track grade distribution (A+, A, B, C, F), and identify students needing academic support.")}
                 </p>
               </div>
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingTop: "12px", borderTop: "1px solid #E5E0D8" }}>
-                <span style={{ fontSize: "12px", fontWeight: "700", color: "#7A4B3A" }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingTop: "12px", borderTop: "1px solid var(--border-color, #E5E0D8)" }}>
+                <span style={{ fontSize: "12px", fontWeight: "700", color: "var(--color-primary, #7A4B3A)" }}>
                   80 Students • 78.4% Average
                 </span>
                 <button
                   type="button"
                   onClick={() => navigate("/academic-performance")}
-                  style={{ display: "inline-flex", alignItems: "center", gap: "6px", background: "#3B302A", color: "#FAF9F6", border: "none", borderRadius: "9999px", padding: "8px 16px", fontSize: "12px", fontWeight: "700", cursor: "pointer" }}
+                  style={{ display: "inline-flex", alignItems: "center", gap: "6px", background: "var(--color-primary, #3B302A)", color: "#FAF9F6", border: "none", borderRadius: "9999px", padding: "8px 16px", fontSize: "12px", fontWeight: "700", cursor: "pointer" }}
                 >
-                  <span>Open Performance</span>
+                  <span>{t("dashboard.openPerformance", "Open Performance")}</span>
                   <ArrowRight size={13} />
                 </button>
               </div>
@@ -369,38 +369,38 @@ export default function DashboardPage() {
         <section className="dash-metrics-grid">
           <div className="dash-metric-card">
             <div className="dash-metric-head">
-              <span className="dash-metric-label">Safe Bunks</span>
+              <span className="dash-metric-label">{td("Safe Bunks")}</span>
               <ShieldCheck size={18} className="dash-metric-icon" />
             </div>
-            <span className="dash-metric-number">4 Classes</span>
-            <span className="dash-metric-sub">Without violating 75%</span>
+            <span className="dash-metric-number">{td("4 Classes")}</span>
+            <span className="dash-metric-sub">{td("Without violating 75%")}</span>
           </div>
 
           <div className="dash-metric-card">
             <div className="dash-metric-head">
-              <span className="dash-metric-label">Library Seats</span>
+              <span className="dash-metric-label">{td("Library Seats")}</span>
               <Library size={18} className="dash-metric-icon" />
             </div>
             <span className="dash-metric-number">17 / 36</span>
-            <span className="dash-metric-sub">Seats currently available</span>
+            <span className="dash-metric-sub">{td("Seats currently available")}</span>
           </div>
 
           <div className="dash-metric-card">
             <div className="dash-metric-head">
-              <span className="dash-metric-label">Voucher Rewards</span>
+              <span className="dash-metric-label">{td("Voucher Rewards")}</span>
               <Compass size={18} className="dash-metric-icon" />
             </div>
-            <span className="dash-metric-number">200 Pts</span>
-            <span className="dash-metric-sub">1,000 pts = Cafe voucher</span>
+            <span className="dash-metric-number">200 {td("Pts")}</span>
+            <span className="dash-metric-sub">{td("1,000 pts = Cafe voucher")}</span>
           </div>
 
           <div className="dash-metric-card">
             <div className="dash-metric-head">
-              <span className="dash-metric-label">Study Rooms</span>
+              <span className="dash-metric-label">{td("Study Rooms")}</span>
               <Users size={18} className="dash-metric-icon" />
             </div>
-            <span className="dash-metric-number">3 Active</span>
-            <span className="dash-metric-sub">Synced live peer rooms</span>
+            <span className="dash-metric-number">{td("3 Active")}</span>
+            <span className="dash-metric-sub">{td("Synced live peer rooms")}</span>
           </div>
         </section>
 
@@ -408,9 +408,9 @@ export default function DashboardPage() {
         <section>
           <div className="dash-section-head">
             <div>
-              <h2 className="dash-section-title">Campus Operating Pillars</h2>
+              <h2 className="dash-section-title">{td("Campus Operating Pillars")}</h2>
               <p className="dash-section-desc">
-                Integrated modules providing full control over your academic journey.
+                {td("Integrated modules providing full control over your academic journey.")}
               </p>
             </div>
           </div>
@@ -458,8 +458,8 @@ export default function DashboardPage() {
           {/* Today's Timetable */}
           <div className="dash-panel-card">
             <div className="dash-panel-head">
-              <h3 className="dash-panel-title">Today's Class Schedule</h3>
-              <span className="dash-panel-pill">Tuesday • Term 2026</span>
+              <h3 className="dash-panel-title">{t("dashboard.todaySchedule", "Today's Class Schedule")}</h3>
+              <span className="dash-panel-pill">{t("dashboard.termSchedulePill", "Tuesday • Term 2026")}</span>
             </div>
 
             <div className="dash-schedule-list">
@@ -472,10 +472,10 @@ export default function DashboardPage() {
                     </div>
                     <div className="dash-schedule-info">
                       <span className="dash-schedule-subject">
-                        {cls.subject} ({cls.code})
+                        {td(cls.subject)} ({cls.code})
                       </span>
                       <span className="dash-schedule-details">
-                        {cls.faculty} • {cls.room}
+                        {cls.faculty} • {td(cls.room)}
                       </span>
                     </div>
                   </div>
@@ -487,7 +487,9 @@ export default function DashboardPage() {
                         : "status-upcoming"
                     }`}
                   >
-                    {cls.status}
+                    {cls.status === "Attended"
+                      ? t("common.present", "Attended")
+                      : t("common.upcoming", "Upcoming")}
                   </span>
                 </div>
               ))}
@@ -497,16 +499,16 @@ export default function DashboardPage() {
           {/* Institutional Bulletins */}
           <div className="dash-panel-card">
             <div className="dash-panel-head">
-              <h3 className="dash-panel-title">Campus Bulletins</h3>
-              <span className="dash-panel-pill">Verified</span>
+              <h3 className="dash-panel-title">{t("dashboard.campusBulletins", "Campus Bulletins")}</h3>
+              <span className="dash-panel-pill">{t("dashboard.verifiedPill", "Verified")}</span>
             </div>
 
             <div className="dash-schedule-list">
               {notices.map((n, idx) => (
                 <div key={idx} className="dash-notif-item">
-                  <span className="dash-notif-tag">{n.tag}</span>
-                  <span className="dash-notif-item-title">{n.title}</span>
-                  <span className="dash-notif-date">{n.date}</span>
+                  <span className="dash-notif-tag">{td(n.tag)}</span>
+                  <span className="dash-notif-item-title">{td(n.title)}</span>
+                  <span className="dash-notif-date">{td(n.date)}</span>
                 </div>
               ))}
             </div>

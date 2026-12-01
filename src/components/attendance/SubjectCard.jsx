@@ -10,6 +10,7 @@ import {
   ShieldCheck,
   AlertCircle
 } from "lucide-react";
+import { useLanguage } from "../../context/LanguageContext";
 import "./Attendance.css";
 
 function SubjectCard({
@@ -20,6 +21,7 @@ function SubjectCard({
   onDelete,
   onViewDetails
 }) {
+  const { td } = useLanguage();
   const [showMenu, setShowMenu] = useState(false);
   const [justMarked, setJustMarked] = useState(null); // 'present' | 'absent' | null
 
@@ -111,7 +113,7 @@ function SubjectCard({
                     className="att-dropdown-item"
                   >
                     <TrendingUp style={{ width: "0.875rem", height: "0.875rem", color: "var(--att-primary)" }} />
-                    Full Analytics
+                    {td("Full Analytics")}
                   </button>
                   <button
                     onClick={() => {
@@ -121,7 +123,7 @@ function SubjectCard({
                     className="att-dropdown-item"
                   >
                     <Edit2 style={{ width: "0.875rem", height: "0.875rem", color: "var(--att-accent)" }} />
-                    Edit Subject
+                    {td("Edit Subject")}
                   </button>
                   <div style={{ margin: "0.25rem 0", borderTop: "1px solid var(--att-border)" }} />
                   <button
@@ -132,7 +134,7 @@ function SubjectCard({
                     className="att-dropdown-item delete"
                   >
                     <Trash2 style={{ width: "0.875rem", height: "0.875rem" }} />
-                    Delete Subject
+                    {td("Delete Subject")}
                   </button>
                 </div>
               </>
@@ -149,11 +151,11 @@ function SubjectCard({
               title={subject.name}
               style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
             >
-              {subject.name}
+              {td(subject.name)}
             </h3>
             <div className="att-card-faculty">
               <User style={{ width: "0.875rem", height: "0.875rem", color: "var(--att-accent)", flexShrink: 0 }} />
-              <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{subject.faculty || "Course Faculty"}</span>
+              <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{subject.faculty || td("Course Faculty")}</span>
             </div>
           </div>
 
@@ -191,10 +193,10 @@ function SubjectCard({
         <div style={{ marginTop: "1rem" }}>
           <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.75rem" }}>
             <span style={{ fontWeight: 600, color: "var(--att-text-muted)" }}>
-              Attendance Progress
+              {td("Attendance Progress")}
             </span>
             <span style={{ fontWeight: 700, color: "var(--att-text-main)" }}>
-              {attended} <span style={{ color: "var(--att-text-muted)", fontWeight: "normal" }}>/ {total} sessions</span>
+              {attended} <span style={{ color: "var(--att-text-muted)", fontWeight: "normal" }}>/ {total} {td("sessions")}</span>
             </span>
           </div>
 
@@ -226,7 +228,7 @@ function SubjectCard({
 
           <div className="att-progress-labels">
             <span>0%</span>
-            <span style={{ color: "var(--att-primary)", fontWeight: 700 }}>Goal: {targetPercentage}%</span>
+            <span style={{ color: "var(--att-primary)", fontWeight: 700 }}>{td("Goal:")} {targetPercentage}%</span>
             <span>100%</span>
           </div>
         </div>
@@ -234,20 +236,20 @@ function SubjectCard({
         {/* Attended & Missed Chips */}
         <div className="att-stat-chips-row">
           <div className="att-stat-chip attended" style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            <span className="att-stat-chip-label">Present</span>
+            <span className="att-stat-chip-label">{td("Present")}</span>
             <span className="att-stat-chip-val" style={{ fontSize: "0.875rem" }}>{attended}</span>
           </div>
           <div className="att-stat-chip missed" style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            <span className="att-stat-chip-label">Missed</span>
+            <span className="att-stat-chip-label">{td("Missed")}</span>
             <span className="att-stat-chip-val" style={{ fontSize: "0.875rem" }}>{missed}</span>
           </div>
         </div>
 
         {/* Smart Bunk / Catch-Up Advice Tag */}
         <div className={`att-bunk-chip ${adviceType}`}>
-          <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{adviceText}</span>
+          <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{td(adviceText)}</span>
           <span className="att-advice-status-tag">
-            {adviceType === "safe" ? "Relax" : adviceType === "warning" ? "Caution" : "At Risk"}
+            {adviceType === "safe" ? td("Relax") : adviceType === "warning" ? td("Caution") : td("At Risk")}
           </span>
         </div>
       </div>
@@ -259,7 +261,7 @@ function SubjectCard({
           className={`att-btn-quick present ${justMarked === "present" ? "marked" : ""}`}
         >
           <Check style={{ width: "0.875rem", height: "0.875rem", strokeWidth: 2.5 }} />
-          <span>{justMarked === "present" ? "Marked!" : "+ Present"}</span>
+          <span>{justMarked === "present" ? td("Marked!") : `+ ${td("Present")}`}</span>
         </button>
 
         <button
@@ -267,7 +269,7 @@ function SubjectCard({
           className={`att-btn-quick absent ${justMarked === "absent" ? "marked" : ""}`}
         >
           <X style={{ width: "0.875rem", height: "0.875rem", strokeWidth: 2.5 }} />
-          <span>{justMarked === "absent" ? "Marked!" : "+ Absent"}</span>
+          <span>{justMarked === "absent" ? td("Marked!") : `+ ${td("Absent")}`}</span>
         </button>
       </div>
 

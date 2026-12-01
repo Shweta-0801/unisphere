@@ -8,6 +8,7 @@ import {
   BookMarked
 } from "lucide-react";
 import { formatDisplayDate } from "../../data/libraryData";
+import { useLanguage } from "../../context/LanguageContext";
 
 /**
  * IssuedBookCard Component
@@ -19,6 +20,7 @@ import { formatDisplayDate } from "../../data/libraryData";
  * - Pure JavaScript Date Formatting: displays human-readable calendar dates
  */
 export default function IssuedBookCard({ book, statusInfo, onReturn }) {
+  const { td } = useLanguage();
   // Determine badge CSS class based on dynamically calculated status
   const getBadgeClass = (status) => {
     switch (status) {
@@ -46,7 +48,7 @@ export default function IssuedBookCard({ book, statusInfo, onReturn }) {
           {statusInfo.status === "Due Tomorrow" && <Clock size={12} />}
           {statusInfo.status === "Overdue" && <AlertTriangle size={12} />}
           {statusInfo.status === "Issued" && <CheckCircle size={12} />}
-          <span>{statusInfo.status}</span>
+          <span>{td(statusInfo.status)}</span>
         </span>
 
         {book.callNumber && (
@@ -58,23 +60,23 @@ export default function IssuedBookCard({ book, statusInfo, onReturn }) {
       </div>
 
       {/* Book Title & Author */}
-      <h3 className="issued-book-title">{book.title}</h3>
-      <p className="issued-book-author">By {book.author}</p>
+      <h3 className="issued-book-title">{td(book.title)}</h3>
+      <p className="issued-book-author">{td("By")} {book.author}</p>
 
       {/* Short Description */}
-      <p className="issued-book-desc">{book.description}</p>
+      <p className="issued-book-desc">{td(book.description)}</p>
 
       {/* Dates Information Container */}
       <div className="issued-dates-box">
         <div className="date-field">
-          <span className="date-label">Issue Date</span>
+          <span className="date-label">{td("Issue Date")}</span>
           <span className="date-value">{formattedIssueDate}</span>
         </div>
 
         <div className="date-divider" />
 
         <div className="date-field">
-          <span className="date-label">Last Date to Return</span>
+          <span className="date-label">{td("Last Date to Return")}</span>
           <span
             className={`date-value ${
               statusInfo.alertType === "overdue" || statusInfo.alertType === "today"
@@ -90,7 +92,7 @@ export default function IssuedBookCard({ book, statusInfo, onReturn }) {
       {/* Contextual Status Message / Due Timeline */}
       <div className={`status-hint-row hint-${statusInfo.alertType || "normal"}`}>
         <Calendar size={13} />
-        <span>{statusInfo.message}</span>
+        <span>{td(statusInfo.message)}</span>
       </div>
 
       {/* Demonstration Action: Return Book */}
@@ -103,7 +105,7 @@ export default function IssuedBookCard({ book, statusInfo, onReturn }) {
             title="Demonstrate returning this book to the circulation desk"
           >
             <RotateCcw size={12} />
-            <span>Mark as Returned</span>
+            <span>{td("Mark as Returned")}</span>
           </button>
         </div>
       )}

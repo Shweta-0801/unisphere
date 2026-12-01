@@ -28,7 +28,7 @@ import "./TeacherDashboard.css";
 export default function TeacherDashboard() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { t } = useLanguage();
+  const { t, td } = useLanguage();
 
   // Dynamic logged-in teacher details
   const teacherName = user?.name || "Dr. Evelyn Reed";
@@ -140,9 +140,9 @@ export default function TeacherDashboard() {
         <div className="td-standing-metric-box">
           <div className="td-standing-circle">
             <span className="td-standing-val">{avgAttendance}%</span>
-            <span className="td-standing-lbl">Cohort Attendance</span>
+            <span className="td-standing-lbl">{td("Cohort Attendance")}</span>
           </div>
-          <span className="td-standing-sub">Above 75% University Threshold</span>
+          <span className="td-standing-sub">{td("Above 75% University Threshold")}</span>
         </div>
       </section>
 
@@ -155,10 +155,10 @@ export default function TeacherDashboard() {
               <Users size={18} />
             </div>
           </div>
-          <div className="td-card-stat-val">{totalClassesCount} Sections</div>
+          <div className="td-card-stat-val">{totalClassesCount} {td("Sections")}</div>
           <div className="td-card-stat-meta">
             <span>CS-301, CS-303, CS-402</span>
-            <span className="td-stat-tag">Active</span>
+            <span className="td-stat-tag">{td("Active")}</span>
           </div>
         </div>
 
@@ -171,8 +171,8 @@ export default function TeacherDashboard() {
           </div>
           <div className="td-card-stat-val">{totalStudentsCount}</div>
           <div className="td-card-stat-meta">
-            <span>Across 4 Academic Sections</span>
-            <span className="td-stat-tag tag-success">Enrolled</span>
+            <span>{td("Across 4 Academic Sections")}</span>
+            <span className="td-stat-tag tag-success">{td("Enrolled")}</span>
           </div>
         </div>
 
@@ -183,10 +183,10 @@ export default function TeacherDashboard() {
               <FileText size={18} />
             </div>
           </div>
-          <div className="td-card-stat-val">{pendingEvaluationsCount} Tasks</div>
+          <div className="td-card-stat-val">{pendingEvaluationsCount} {td("Tasks")}</div>
           <div className="td-card-stat-meta">
-            <span>Awaiting Review in Portal</span>
-            <span className="td-stat-tag tag-amber">Pending</span>
+            <span>{td("Awaiting Review in Portal")}</span>
+            <span className="td-stat-tag tag-amber">{td("Pending")}</span>
           </div>
         </div>
 
@@ -199,8 +199,8 @@ export default function TeacherDashboard() {
           </div>
           <div className="td-card-stat-val">{avgAttendance}%</div>
           <div className="td-card-stat-meta">
-            <span>Mandatory Cutoff: 75%</span>
-            <span className="td-stat-tag tag-success">Compliant</span>
+            <span>{td("Mandatory Cutoff: 75%")}</span>
+            <span className="td-stat-tag tag-success">{td("Compliant")}</span>
           </div>
         </div>
       </section>
@@ -209,9 +209,9 @@ export default function TeacherDashboard() {
       <section className="td-panel-card">
         <div className="td-panel-header">
           <div>
-            <h3 className="td-panel-title">Upcoming Classes &amp; Academic Schedule</h3>
+            <h3 className="td-panel-title">{t("teacherDashboard.scheduleTitle", "Upcoming Classes & Academic Schedule")}</h3>
             <p className="td-panel-subtitle">
-              Today's instructional lecture timetable, laboratory sessions, and scheduled faculty office hours.
+              {td("Today's instructional lecture timetable, laboratory sessions, and scheduled faculty office hours.")}
             </p>
           </div>
           <button
@@ -219,7 +219,7 @@ export default function TeacherDashboard() {
             onClick={() => navigate("/attendance-management")}
             className="td-ghost-link-btn"
           >
-            <span>Attendance Ledger</span>
+            <span>{td("Attendance Ledger")}</span>
             <ArrowRight size={13} />
           </button>
         </div>
@@ -234,32 +234,32 @@ export default function TeacherDashboard() {
 
               <div className="td-schedule-info">
                 <div className="td-schedule-title-row">
-                  <h4 className="td-schedule-subject">{item.subject}</h4>
+                  <h4 className="td-schedule-subject">{td(item.subject)}</h4>
                   <span className="td-schedule-code-badge">{item.code} • {item.section}</span>
                 </div>
                 <div className="td-schedule-meta-row">
                   <span className="td-schedule-meta-item">
-                    <MapPin size={13} /> {item.room}
+                    <MapPin size={13} /> {td(item.room)}
                   </span>
                   <span className="td-schedule-meta-item">
-                    <BookOpen size={13} /> {item.topic}
+                    <BookOpen size={13} /> {td(item.topic)}
                   </span>
                   <span className="td-schedule-meta-item">
-                    <Users size={13} /> {item.totalStudents} Students
+                    <Users size={13} /> {item.totalStudents} {td("Students")}
                   </span>
                 </div>
               </div>
 
               <div className="td-schedule-action">
                 <span className={`td-schedule-status-pill ${item.attendanceStatus.includes("Marked") ? "pill-marked" : "pill-pending"}`}>
-                  {item.attendanceStatus}
+                  {td(item.attendanceStatus)}
                 </span>
                 <button
                   type="button"
                   onClick={() => navigate("/teacher/classes")}
                   className="td-btn-sm td-btn-action"
                 >
-                  View Roster
+                  {td("View Roster")}
                 </button>
               </div>
             </div>
@@ -273,15 +273,15 @@ export default function TeacherDashboard() {
         <div className="td-panel-card">
           <div className="td-panel-header">
             <div>
-              <h3 className="td-panel-title">Academic &amp; Attendance Alerts</h3>
-              <p className="td-panel-subtitle">Students below 75% cutoff or requiring mentorship intervention.</p>
+              <h3 className="td-panel-title">{td("Academic & Attendance Alerts")}</h3>
+              <p className="td-panel-subtitle">{td("Students below 75% cutoff or requiring mentorship intervention.")}</p>
             </div>
             <button
               type="button"
               onClick={() => navigate("/academic-performance")}
               className="td-ghost-link-btn"
             >
-              <span>Performance Ledger</span>
+              <span>{td("Performance Ledger")}</span>
               <ArrowRight size={13} />
             </button>
           </div>

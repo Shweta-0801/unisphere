@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { teacherProfile, classesList, getClassMetrics } from "../../data/teacherDashboardData";
 import { useAuth } from "../../context/AuthContext";
+import { useLanguage } from "../../context/LanguageContext";
 
 export default function PerformanceOverview({
   students,
@@ -22,6 +23,7 @@ export default function PerformanceOverview({
   onTabChange
 }) {
   const { user } = useAuth();
+  const { td } = useLanguage();
   const teacherName = user?.name || teacherProfile.name;
   const passRate = Number(((stats.totalPassed / stats.totalStudents) * 100).toFixed(1));
 
@@ -31,24 +33,24 @@ export default function PerformanceOverview({
       <section className="tchr-hero-card perf-hero">
         <div className="tchr-hero-badge perf-badge">
           <Sparkles size={13} />
-          <span>Faculty Academic Evaluation • Term 2026</span>
+          <span>{td("Faculty Academic Evaluation • Term 2026")}</span>
         </div>
 
         <div className="tchr-hero-main-row">
           <div className="tchr-hero-left">
             <h1 className="tchr-hero-title">{teacherName}</h1>
             <p className="tchr-hero-role">
-              {teacherProfile.title} • {teacherProfile.department}
+              {td(teacherProfile.title)} • {td(teacherProfile.department)}
             </p>
             <div className="tchr-hero-subject-pill perf-pill">
               <BookOpen size={16} />
-              <span>Subject: <strong>{teacherProfile.subject}</strong> ({teacherProfile.subjectCode})</span>
+              <span>{td("Subject:")} <strong>{td(teacherProfile.subject)}</strong> ({teacherProfile.subjectCode})</span>
             </div>
           </div>
 
           <div className="tchr-hero-right">
             <div className="tchr-classes-chip-list">
-              <span className="tchr-chip-label">Teaching Sections:</span>
+              <span className="tchr-chip-label">{td("Teaching Sections:")}</span>
               <div className="tchr-chip-row">
                 {teacherProfile.classes.map((cls) => (
                   <button
@@ -68,7 +70,7 @@ export default function PerformanceOverview({
               </div>
             </div>
             <p className="tchr-hero-meta">
-              Continuous Assessment: Internal (30) + Mid-Term (30) + End-Term (40) = 100 Marks
+              {td("Continuous Assessment: Internal (30) + Mid-Term (30) + End-Term (40) = 100 Marks")}
             </p>
           </div>
         </div>
@@ -82,12 +84,12 @@ export default function PerformanceOverview({
             <Users size={20} />
           </div>
           <div className="tchr-stat-content">
-            <span className="tchr-stat-label">Total Students</span>
+            <span className="tchr-stat-label">{td("Total Students")}</span>
             <div className="tchr-stat-val-row">
               <span className="tchr-stat-value">{stats.totalStudents}</span>
-              <span className="tchr-stat-subtext">Enrolled</span>
+              <span className="tchr-stat-subtext">{td("Enrolled")}</span>
             </div>
-            <p className="tchr-stat-desc">4 sections (20 students each)</p>
+            <p className="tchr-stat-desc">{td("4 sections (20 students each)")}</p>
           </div>
         </div>
 
@@ -97,12 +99,12 @@ export default function PerformanceOverview({
             <Percent size={20} />
           </div>
           <div className="tchr-stat-content">
-            <span className="tchr-stat-label">Average Marks</span>
+            <span className="tchr-stat-label">{td("Average Marks")}</span>
             <div className="tchr-stat-val-row">
               <span className="tchr-stat-value text-indigo">{stats.overallAvgMarks}%</span>
-              <span className="tchr-badge-safe perf-safe">First Class</span>
+              <span className="tchr-badge-safe perf-safe">{td("First Class")}</span>
             </div>
-            <p className="tchr-stat-desc">Weighted cohort average out of 100</p>
+            <p className="tchr-stat-desc">{td("Weighted cohort average out of 100")}</p>
           </div>
         </div>
 
@@ -112,7 +114,7 @@ export default function PerformanceOverview({
             <Award size={20} />
           </div>
           <div className="tchr-stat-content">
-            <span className="tchr-stat-label">Highest Marks</span>
+            <span className="tchr-stat-label">{td("Highest Marks")}</span>
             <div className="tchr-stat-val-row">
               <span className="tchr-stat-value text-success">{stats.overallHighest}</span>
               <span className="tchr-stat-subtext">/ 100</span>
@@ -127,12 +129,12 @@ export default function PerformanceOverview({
             <TrendingUp size={20} />
           </div>
           <div className="tchr-stat-content">
-            <span className="tchr-stat-label">Lowest Marks</span>
+            <span className="tchr-stat-label">{td("Lowest Marks")}</span>
             <div className="tchr-stat-val-row">
               <span className="tchr-stat-value text-amber">{stats.overallLowest}</span>
               <span className="tchr-stat-subtext">/ 100</span>
             </div>
-            <p className="tchr-stat-desc">Section minimum score recorded</p>
+            <p className="tchr-stat-desc">{td("Section minimum score recorded")}</p>
           </div>
         </div>
 
@@ -142,12 +144,12 @@ export default function PerformanceOverview({
             <CheckCircle2 size={20} />
           </div>
           <div className="tchr-stat-content">
-            <span className="tchr-stat-label">Students Passed</span>
+            <span className="tchr-stat-label">{td("Students Passed")}</span>
             <div className="tchr-stat-val-row">
               <span className="tchr-stat-value text-success">{stats.totalPassed}</span>
               <span className="tchr-stat-subtext">({passRate}%)</span>
             </div>
-            <p className="tchr-stat-desc">Cleared minimum pass barrier (&ge;40)</p>
+            <p className="tchr-stat-desc">{td("Cleared minimum pass barrier (≥40)")}</p>
           </div>
         </div>
 
@@ -157,7 +159,7 @@ export default function PerformanceOverview({
             <AlertCircle size={20} />
           </div>
           <div className="tchr-stat-content">
-            <span className="tchr-stat-label">Needing Improvement</span>
+            <span className="tchr-stat-label">{td("Needing Improvement")}</span>
             <div className="tchr-stat-val-row">
               <span className="tchr-stat-value stat-danger">{stats.needingImprovement}</span>
               <span className="tchr-badge-alert">Remedial Support</span>
