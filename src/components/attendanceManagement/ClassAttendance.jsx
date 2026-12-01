@@ -2,6 +2,7 @@ import React from "react";
 import { Users, CalendarCheck, CheckCircle2, AlertTriangle, ArrowRight, BookOpen } from "lucide-react";
 import { teacherProfile, classesList, getClassMetrics } from "../../data/teacherDashboardData";
 import { useAuth } from "../../context/AuthContext";
+import { useLanguage } from "../../context/LanguageContext";
 
 export default function ClassAttendance({
   students,
@@ -9,6 +10,7 @@ export default function ClassAttendance({
   onTabChange
 }) {
   const { user } = useAuth();
+  const { td } = useLanguage();
   const teacherName = user?.name || teacherProfile.name;
 
   return (
@@ -16,11 +18,10 @@ export default function ClassAttendance({
       {/* Header Info */}
       <div className="tchr-section-header-row">
         <div>
-          <span className="tchr-sub-tag">One Teacher • One Subject • Multiple Classes</span>
-          <h2 className="tchr-section-heading">Classes &amp; Sections Taught</h2>
+          <span className="tchr-sub-tag">{td("One Teacher • One Subject • Multiple Classes")}</span>
+          <h2 className="tchr-section-heading">{td("Classes & Sections Taught")}</h2>
           <p className="tchr-section-description">
-            <strong>{teacherName}</strong> teaches <strong>{teacherProfile.subject} ({teacherProfile.subjectCode})</strong> to 4 distinct sections.
-            Select any class below to inspect the complete student roster or conduct daily roll call.
+            <strong>{teacherName}</strong> {td("teaches")} <strong>{td(teacherProfile.subject)} ({teacherProfile.subjectCode})</strong> {td("to 4 distinct sections. Select any class below to inspect the complete student roster or conduct daily roll call.")}
           </p>
         </div>
       </div>
@@ -39,12 +40,12 @@ export default function ClassAttendance({
                     <span className="tchr-deck-class-name">{cls}</span>
                     <span className="tchr-deck-sub-code">CS-301</span>
                   </div>
-                  <h3 className="tchr-deck-subject">{teacherProfile.subject}</h3>
+                  <h3 className="tchr-deck-subject">{td(teacherProfile.subject)}</h3>
                 </div>
 
                 <div className="tchr-deck-score-badge">
                   <span className="tchr-deck-score-val">{metrics.avgAttendance}%</span>
-                  <span className="tchr-deck-score-sub">Avg Attendance</span>
+                  <span className="tchr-deck-score-sub">{td("Avg Attendance")}</span>
                 </div>
               </div>
 
@@ -63,29 +64,29 @@ export default function ClassAttendance({
                   />
                 </div>
                 <div className="tchr-deck-progress-labels">
-                  <span>Minimum Target: 75%</span>
-                  <span>{metrics.avgAttendance}% Achieved</span>
+                  <span>{td("Minimum Target: 75%")}</span>
+                  <span>{metrics.avgAttendance}% {td("Achieved")}</span>
                 </div>
               </div>
 
               {/* Metrics Table inside card */}
               <div className="tchr-deck-stats-list">
                 <div className="tchr-deck-stat-item">
-                  <span className="stat-item-lbl">Total Students:</span>
+                  <span className="stat-item-lbl">{td("Total Students:")}</span>
                   <span className="stat-item-num">{metrics.totalStudents}</span>
                 </div>
                 <div className="tchr-deck-stat-item">
-                  <span className="stat-item-lbl">Lectures Conducted:</span>
+                  <span className="stat-item-lbl">{td("Lectures Conducted:")}</span>
                   <span className="stat-item-num">{metrics.lecturesHeld}</span>
                 </div>
                 <div className="tchr-deck-stat-item">
-                  <span className="stat-item-lbl">Attendance Safe (&gt;=75%):</span>
-                  <span className="stat-item-num text-success">{safeCount} Students</span>
+                  <span className="stat-item-lbl">{td("Attendance Safe (>=75%):")}</span>
+                  <span className="stat-item-num text-success">{safeCount} {td("Students")}</span>
                 </div>
                 <div className="tchr-deck-stat-item">
-                  <span className="stat-item-lbl">Attendance Shortage (&lt;75%):</span>
+                  <span className="stat-item-lbl">{td("Attendance Shortage (<75%):")}</span>
                   <span className={`stat-item-num ${metrics.shortageCount > 0 ? "text-danger" : ""}`}>
-                    {metrics.shortageCount} Students
+                    {metrics.shortageCount} {td("Students")}
                   </span>
                 </div>
               </div>

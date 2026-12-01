@@ -8,6 +8,7 @@ import {
   AlertTriangle,
   BookOpen
 } from "lucide-react";
+import { useLanguage } from "../../context/LanguageContext";
 
 /**
  * DEFAULT SUBJECT ATTENDANCE RECORDS
@@ -59,6 +60,7 @@ const BASELINE_SUBJECTS = [
 const STORAGE_KEY = "unisphere_subjects_attendance_v2";
 
 export default function InteractiveAttendanceCard() {
+  const { td } = useLanguage();
   // Load from localStorage if present, otherwise use initial baseline
   const [subjects, setSubjects] = useState(() => {
     try {
@@ -175,12 +177,12 @@ export default function InteractiveAttendanceCard() {
           </div>
           <div>
             <div className="dash-att-calc-tag">
-              <span>Independent Subject Attendance</span>
-              <span className="dash-att-demo-pill">Live Subject Controls</span>
+              <span>{td("Independent Subject Attendance")}</span>
+              <span className="dash-att-demo-pill">{td("Live Subject Controls")}</span>
             </div>
-            <h3 className="dash-att-calc-title">Subject-Wise Attendance &amp; Overall Cutoff</h3>
+            <h3 className="dash-att-calc-title">{td("Subject-Wise Attendance & Overall Cutoff")}</h3>
             <p className="dash-att-calc-sub">
-              Each semester course has separate <strong>+1</strong> and <strong>−1</strong> buttons. Changes update only that subject and automatically recalculate your true overall percentage.
+              {td("Each semester course has separate +1 and -1 buttons. Changes update only that subject and automatically recalculate your true overall percentage.")}
             </p>
           </div>
         </div>
@@ -192,14 +194,14 @@ export default function InteractiveAttendanceCard() {
           title="Reset all subjects to baseline semester records"
         >
           <RotateCcw size={13} />
-          <span>Reset to Baseline</span>
+          <span>{td("Reset to Baseline")}</span>
         </button>
       </div>
 
       {/* Aggregate Overall Status Banner */}
       <div className="dash-att-overall-banner">
         <div className="dash-att-overall-left">
-          <span className="dash-att-overall-label">Overall Semester Attendance</span>
+          <span className="dash-att-overall-label">{td("Overall Semester Attendance")}</span>
           <div className="dash-att-overall-val-row">
             <span className="dash-att-overall-pct">{overallPercentage}%</span>
             <span
@@ -210,18 +212,18 @@ export default function InteractiveAttendanceCard() {
               {isOverallSafe ? (
                 <>
                   <ShieldCheck size={14} />
-                  <span>Condonation Safe (&ge; 75%)</span>
+                  <span>{td("Condonation Safe (≥ 75%)")}</span>
                 </>
               ) : (
                 <>
                   <AlertTriangle size={14} />
-                  <span>Below Cutoff (&lt; 75%)</span>
+                  <span>{td("Below Cutoff (< 75%)")}</span>
                 </>
               )}
             </span>
           </div>
           <span className="dash-att-overall-counts">
-            <strong>{combinedAttended}</strong> attended out of <strong>{combinedTotal}</strong> total classes across {subjects.length} subjects
+            <strong>{combinedAttended}</strong> {td("attended out of")} <strong>{combinedTotal}</strong> {td("total classes across")} {subjects.length} {td("subjects")}
           </span>
         </div>
 
@@ -235,11 +237,11 @@ export default function InteractiveAttendanceCard() {
               style={{ width: `${Math.min(100, overallPercentage)}%` }}
             />
             <div className="dash-att-bar-marker" style={{ left: "75%" }}>
-              <span className="dash-att-marker-label">75% Cutoff</span>
+              <span className="dash-att-marker-label">{td("75% Cutoff")}</span>
             </div>
           </div>
           <p className="dash-att-calc-formula-note">
-            Calculated as: <code>(Combined Attended / Combined Total) &times; 100</code>
+            {td("Calculated as:")} <code>({td("Combined Attended")} / {td("Combined Total")}) &times; 100</code>
           </p>
         </div>
       </div>
@@ -258,7 +260,7 @@ export default function InteractiveAttendanceCard() {
               <div className="dash-subj-header-row">
                 <div>
                   <span className="dash-subj-code">{subj.code}</span>
-                  <h4 className="dash-subj-name">{subj.name}</h4>
+                  <h4 className="dash-subj-name">{td(subj.name)}</h4>
                   <span className="dash-subj-faculty">{subj.faculty}</span>
                 </div>
                 <div className="dash-subj-pct-wrap">
@@ -284,14 +286,14 @@ export default function InteractiveAttendanceCard() {
 
               <div className="dash-subj-counts-row">
                 <span className="dash-subj-count-text">
-                  Classes: <strong>{subj.attended}</strong> / {subj.total} attended
+                  {td("Classes:")} <strong>{subj.attended}</strong> / {subj.total} {td("attended")}
                 </span>
                 <span
                   className={`dash-subj-cutoff-text ${
                     isSubjSafe ? "text-safe" : "text-risk"
                   }`}
                 >
-                  {isSubjSafe ? "✓ Safe" : "⚠ Low Attendance"}
+                  {isSubjSafe ? `✓ ${td("Safe")}` : `⚠ ${td("Low Attendance")}`}
                 </span>
               </div>
 
@@ -305,7 +307,7 @@ export default function InteractiveAttendanceCard() {
                   title={`Undo 1 attended class for ${subj.name}`}
                 >
                   <Minus size={13} />
-                  <span>−1 Undo</span>
+                  <span>{td("−1 Undo")}</span>
                 </button>
 
                 <button
@@ -315,7 +317,7 @@ export default function InteractiveAttendanceCard() {
                   title={`Record 1 new attended class for ${subj.name}`}
                 >
                   <Plus size={13} />
-                  <span>+1 Attended</span>
+                  <span>{td("+1 Attended")}</span>
                 </button>
               </div>
             </div>

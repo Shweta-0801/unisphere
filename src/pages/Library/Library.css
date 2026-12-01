@@ -2613,3 +2613,218 @@
 [data-theme="dark"] .my-active-seat-release:hover {
   background: #B86E87;
 }
+
+/* =============================================================================
+   LIBRARY OVERVIEW TAB DARK MODE OVERRIDES
+   ============================================================================= */
+[data-theme="dark"] .overview-stat-card {
+  background-color: #30252D;
+  border-color: #41343D;
+  color: #F2E8EB;
+}
+
+[data-theme="dark"] .overview-stat-card:hover {
+  border-color: #A45E77;
+}
+
+[data-theme="dark"] .stat-card-label {
+  color: #C0ADB5;
+}
+
+[data-theme="dark"] .stat-card-value,
+[data-theme="dark"] .stat-card-value-small {
+  color: #F2E8EB;
+}
+
+[data-theme="dark"] .stat-card-total {
+  color: #9E8C94;
+}
+
+[data-theme="dark"] .stat-card-action {
+  color: #D4A3B2;
+}
+
+[data-theme="dark"] .stat-card-hint {
+  color: #C0ADB5;
+}
+
+[data-theme="dark"] .stat-card-hint.hint-urgent {
+  color: #E06C75;
+}
+
+[data-theme="dark"] .icon-burgundy {
+  background-color: #382B35;
+  color: #D4A3B2;
+}
+
+[data-theme="dark"] .icon-green {
+  background-color: #25382B;
+  color: #68A878;
+}
+
+[data-theme="dark"] .icon-taupe {
+  background-color: #2F242C;
+  color: #C0ADB5;
+}
+
+[data-theme="dark"] .stat-card-badge-open {
+  background-color: #25382B;
+  color: #68A878;
+  border-color: #36503E;
+}
+
+[data-theme="dark"] .overview-reminders-banner {
+  background-color: #382329;
+  border-color: #5D2A38;
+  color: #F2E8EB;
+}
+
+[data-theme="dark"] .reminders-alert-icon-wrap {
+  background-color: #4D2633;
+  color: #F2A3B8;
+}
+
+[data-theme="dark"] .reminders-banner-title {
+  color: #F2A3B8;
+}
+
+[data-theme="dark"] .reminders-banner-desc {
+  color: #E2CCD4;
+}
+
+[data-theme="dark"] .btn-reminders-banner-action {
+  background-color: #A45E77;
+  color: #FFFFFF;
+}
+
+[data-theme="dark"] .btn-reminders-banner-action:hover {
+  background-color: #B8728B;
+}
+
+[data-theme="dark"] .overview-module-card {
+  background-color: #30252D;
+  border-color: #41343D;
+  color: #F2E8EB;
+}
+
+[data-theme="dark"] .module-card-header {
+  border-bottom-color: #41343D;
+}
+
+[data-theme="dark"] .module-card-title {
+  color: #F2E8EB;
+}
+
+[data-theme="dark"] .module-card-subtitle {
+  color: #C0ADB5;
+}
+
+[data-theme="dark"] .module-card-link-btn {
+  background-color: #271F25;
+  border-color: #41343D;
+  color: #F2E8EB;
+}
+
+[data-theme="dark"] .module-card-link-btn:hover {
+  background-color: #382B35;
+  border-color: #A45E77;
+  color: #FFFFFF;
+}
+
+[data-theme="dark"] .overview-empty-box {
+  background-color: #271F25;
+  border-color: #41343D;
+}
+
+[data-theme="dark"] .overview-empty-box h5 {
+  color: #F2E8EB;
+}
+
+[data-theme="dark"] .overview-empty-box p {
+  color: #C0ADB5;
+}
+
+[data-theme="dark"] .btn-empty-action {
+  background-color: #A45E77;
+  color: #FFFFFF;
+}
+
+[data-theme="dark"] .overview-more-banner {
+  background-color: #271F25;
+  border-color: #41343D;
+  color: #C0ADB5;
+}
+
+[data-theme="dark"] .overview-more-btn {
+  color: #D4A3B2;
+}
+
+[data-theme="dark"] .zone-breakdown-row {
+  background-color: #271F25;
+  border-color: #41343D;
+}
+
+[data-theme="dark"] .zone-name {
+  color: #F2E8EB;
+}
+
+[data-theme="dark"] .zone-desc {
+  color: #C0ADB5;
+}
+
+[data-theme="dark"] .zone-count-avail {
+  color: #68A878;
+}
+
+[data-theme="dark"] .zone-count-total {
+  color: #9E8C94;
+}
+
+[data-theme="dark"] .overview-floor-cta-box {
+  border-top-color: #41343D;
+}
+
+[data-theme="dark"] .cta-feat-item {
+  color: #C0ADB5;
+}
+
+[data-theme="dark"] .btn-open-floor-plan {
+  background-color: #A45E77;
+  color: #FFFFFF;
+}
+
+[data-theme="dark"] .btn-open-floor-plan:hover {
+  background-color: #B8728B;
+}
+
+[data-theme="dark"] .overview-catalog-preview-section {
+  background-color: #30252D;
+  border-color: #41343D;
+  color: #F2E8EB;
+}
+
+[data-theme="dark"] .catalog-preview-card {
+  background-color: #271F25;
+  border-color: #41343D;
+}
+
+[data-theme="dark"] .preview-book-title {
+  color: #F2E8EB;
+}
+
+[data-theme="dark"] .preview-book-author {
+  color: #C0ADB5;
+}
+
+[data-theme="dark"] .preview-call-no {
+  background-color: #382B35;
+  color: #D4A3B2;
+}
+
+[data-theme="dark"] .btn-preview-find {
+  color: #D4A3B2;
+}
+
+[data-theme="dark"] .preview-card-footer {
+  border-top-color: #41343D;
+}

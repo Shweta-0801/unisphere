@@ -1557,3 +1557,88 @@
 [data-theme="dark"] .group-empty-state p {
   color: #C0ADB5;
 }
+
+/* Group Study Cards & Filter Chips Dark Theme */
+[data-theme="dark"] .group-filter-chip {
+  background-color: #30252D;
+  border-color: #41343D;
+  color: #C0ADB5;
+}
+
+[data-theme="dark"] .group-filter-chip:hover {
+  background-color: #382B35;
+  border-color: #A45E77;
+  color: #F2E8EB;
+}
+
+[data-theme="dark"] .group-filter-chip.active {
+  background-color: #A45E77;
+  color: #FFFFFF;
+  border-color: #B8728B;
+}
+
+[data-theme="dark"] .group-subject-tag {
+  background-color: #382B35;
+  color: #D4A3B2;
+  border-color: #4A3A46;
+}
+
+[data-theme="dark"] .group-code-pill {
+  background: rgba(255, 255, 255, 0.08);
+  color: #C0ADB5;
+}
+
+[data-theme="dark"] .group-status-pill {
+  background-color: #25382B;
+  color: #68A878;
+  border-color: #36503E;
+}
+
+[data-theme="dark"] .group-schedule-tag {
+  background-color: #271F25;
+  border-color: #41343D;
+  color: #C0ADB5;
+}
+
+[data-theme="dark"] .group-resource-pill {
+  background-color: #271F25;
+  border-color: #41343D;
+  color: #C0ADB5;
+}
+
+[data-theme="dark"] .group-card-meta {
+  border-top-color: #41343D;
+  color: #C0ADB5;
+}
+
+[data-theme="dark"] .group-host-info {
+  color: #F2E8EB;
+}
+
+[data-theme="dark"] .group-members-badge {
+  background-color: #382B35;
+  color: #D4A3B2;
+}
+
+[data-theme="dark"] .btn-group-view {
+  background-color: #271F25;
+  border-color: #41343D;
+  color: #F2E8EB;
+}
+
+[data-theme="dark"] .btn-group-view:hover {
+  background-color: #382B35;
+  border-color: #A45E77;
+  color: #FFFFFF;
+}
+
+[data-theme="dark"] .btn-group-join {
+  background-color: #A45E77;
+  color: #FFFFFF;
+  border-color: #A45E77;
+}
+
+[data-theme="dark"] .btn-group-join:hover {
+  background-color: #B8728B;
+  border-color: #B8728B;
+}

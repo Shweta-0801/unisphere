@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import AppLayout from "../components/layout/AppLayout";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../context/LanguageContext";
 import "../components/lostfound/LostFound.css";
 
 import CampusMap from "../components/lostfound/CampusMap";
@@ -166,6 +167,7 @@ function formatDate(timestamp) {
 
 export default function LostFoundPage({ currentUser }) {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const currentStudent = {
     name: currentUser?.name || user?.name || "Student",
     rollNumber: currentUser?.rollNo || user?.rollNo || "2024-CSE-042",
@@ -254,14 +256,14 @@ export default function LostFoundPage({ currentUser }) {
       const newReward = {
         id: "rew-" + Date.now().toString(36),
         outlet: "Campus Food Court & Cafe",
-        discount: "25% OFF Meal Voucher (Max â‚¹100)",
+        discount: "25% OFF Meal Voucher (Max ₹100)",
         voucherCode: "UNIS-FOOD-" + Math.floor(1000 + Math.random() * 9000),
         issuedAt,
         expiresAt: issuedAt + 24 * 60 * 60 * 1000, // Exactly 1-day (24 hours) validity
         validityHours: 24,
       };
       setReward(newReward);
-      showToast("ðŸŽ‰ Congratulations! You reached 1,000 points and unlocked a 1-day Campus Food Voucher!");
+      showToast("🎉 Congratulations! You reached 1,000 points and unlocked a 1-day Campus Food Voucher!");
     }
   }, [points, reward]);
 
@@ -338,7 +340,7 @@ export default function LostFoundPage({ currentUser }) {
 
     if (shouldAward) {
       setPoints((current) => current + 100);
-      showToast(`âœ“ Receiver verified! +100 Points awarded to ${currentStudent.name}.`);
+      showToast(`✓ Receiver verified! +100 Points awarded to ${currentStudent.name}.`);
     } else {
       showToast("Item marked as resolved.");
     }
@@ -392,7 +394,7 @@ export default function LostFoundPage({ currentUser }) {
     setFormPhoto(null);
     setFormError("");
     setActiveSection("map");
-    showToast(`âœ“ ${formType === "lost" ? "Lost" : "Found"} report published! Marker active on campus map.`);
+    showToast(`✓ ${formType === "lost" ? "Lost" : "Found"} report published! Marker active on campus map.`);
   };
 
   return (
@@ -409,12 +411,12 @@ export default function LostFoundPage({ currentUser }) {
       <header className="lostfound-top-bar">
         <div className="lostfound-top-left">
           <div className="lostfound-top-icon">
-            <span>ðŸ“ </span>
+            <span>📍</span>
           </div>
           <div>
-            <h1 className="lostfound-top-title">Lost &amp; Found Portal</h1>
+            <h1 className="lostfound-top-title">{t("lostFound.title", "Lost & Found Portal")}</h1>
             <p className="lostfound-top-subtitle">
-              Campus Belongings Network â€¢ Red Pins for Lost, Green for Found
+              {t("lostFound.subtitle", "Campus Belongings Network • Red Pins for Lost, Green for Found")}
             </p>
           </div>
         </div>
@@ -430,8 +432,8 @@ export default function LostFoundPage({ currentUser }) {
             </div>
           </div>
           <div className="points-pill-badge">
-            <span className="points-star">â­ </span>
-            <span className="points-count">{points} Pts</span>
+            <span className="points-star">⭐</span>
+            <span className="points-count">{points} {t("lostFound.pts", "Pts")}</span>
           </div>
         </div>
       </header>
@@ -444,7 +446,7 @@ export default function LostFoundPage({ currentUser }) {
             className={`lostfound-tab-btn ${activeSection === "map" ? "active" : ""}`}
             onClick={() => setActiveSection("map")}
           >
-            ðŸ—ºï¸  Campus Map &amp; Listings
+            🗺️ {t("lostFound.campusMapTab", "Campus Map & Listings")}
           </button>
 
           <button
@@ -452,7 +454,7 @@ export default function LostFoundPage({ currentUser }) {
             className={`lostfound-tab-btn ${activeSection === "report" ? "active" : ""}`}
             onClick={() => setActiveSection("report")}
           >
-            âž• Report Item
+            ➕ {t("lostFound.reportItemTab", "Report Item")}
           </button>
 
           <button
@@ -460,7 +462,7 @@ export default function LostFoundPage({ currentUser }) {
             className={`lostfound-tab-btn ${activeSection === "my-reports" ? "active" : ""}`}
             onClick={() => setActiveSection("my-reports")}
           >
-            ðŸ“‹ My Reports ({reports.length})
+            📋 {t("lostFound.myReportsTab", "My Reports")} ({reports.length})
           </button>
 
           <button
@@ -468,7 +470,7 @@ export default function LostFoundPage({ currentUser }) {
             className={`lostfound-tab-btn ${activeSection === "my-points" ? "active" : ""}`}
             onClick={() => setActiveSection("my-points")}
           >
-            ðŸŽ  My Points &amp; Rewards ({points} Pts)
+            🎁 {t("lostFound.myPointsTab", "My Points & Rewards")} ({points} {t("lostFound.pts", "Pts")})
           </button>
         </div>
 
@@ -561,14 +563,14 @@ export default function LostFoundPage({ currentUser }) {
                 <span className={`status-pill pill-${confirmingItem.type}`}>
                   {confirmingItem.type === "lost" ? "LOST ITEM RECOVERY" : "FOUND ITEM RETURN"}
                 </span>
-                <span className="modal-loc-tag">ðŸ“  {confirmingItem.location}</span>
+                <span className="modal-loc-tag">📍 {confirmingItem.location}</span>
               </div>
               <button
                 type="button"
                 className="modal-close-btn"
                 onClick={() => setConfirmingItem(null)}
               >
-                âœ•
+                ✕
               </button>
             </div>
 

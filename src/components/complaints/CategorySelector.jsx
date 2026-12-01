@@ -1,5 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 // 9 Official Campus Complaint Categories
+import { useLanguage } from '../../context/LanguageContext';
+
 export const COMPLAINT_CATEGORIES = [
   {
     id: 'hostel',
@@ -85,12 +87,13 @@ export const COMPLAINT_CATEGORIES = [
 ];
 
 export function CategorySelector({ selectedCategory, onSelectCategory }) {
+  const { td } = useLanguage();
   return (
     <div className="category-selector-wrapper">
       <div className="category-selector__heading-box">
-        <span className="category-selector__eyebrow">STEP 1 OF 2</span>
-        <h2 className="category-selector__question">What type of complaint are you here for?</h2>
-        <p className="category-selector__instruction">Select an official campus department to load its specialized grievance intake form.</p>
+        <span className="category-selector__eyebrow">{td("STEP 1 OF 2")}</span>
+        <h2 className="category-selector__question">{td("What type of complaint are you here for?")}</h2>
+        <p className="category-selector__instruction">{td("Select an official campus department to load its specialized grievance intake form.")}</p>
       </div>
 
       <div className="category-grid">
@@ -113,13 +116,13 @@ export function CategorySelector({ selectedCategory, onSelectCategory }) {
               </div>
 
               <div className="category-card__content">
-                <h3 className="category-card__name">{cat.name}</h3>
-                <p className="category-card__desc">{cat.description}</p>
+                <h3 className="category-card__name">{td(cat.name)}</h3>
+                <p className="category-card__desc">{td(cat.description)}</p>
               </div>
 
               <div className="category-card__footer">
                 <span className="category-card__action-text">
-                  {isSelected ? 'Selected ✓' : 'Select Category →'}
+                  {isSelected ? `${td("Selected")} ✓` : `${td("Select Category")} →`}
                 </span>
               </div>
             </button>

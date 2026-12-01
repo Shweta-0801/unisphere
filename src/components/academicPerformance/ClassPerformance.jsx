@@ -8,6 +8,7 @@ import {
   calculateTotalMarks
 } from "../../data/teacherDashboardData";
 import { useAuth } from "../../context/AuthContext";
+import { useLanguage } from "../../context/LanguageContext";
 
 export default function ClassPerformance({
   students,
@@ -15,6 +16,7 @@ export default function ClassPerformance({
   onTabChange
 }) {
   const { user } = useAuth();
+  const { td } = useLanguage();
   const teacherName = user?.name || teacherProfile.name;
 
   return (
@@ -22,10 +24,10 @@ export default function ClassPerformance({
       {/* Header Info */}
       <div className="tchr-section-header-row">
         <div>
-          <span className="tchr-sub-tag perf-tag">One Teacher • One Subject • Multiple Classes</span>
-          <h2 className="tchr-section-heading">Class-Wise Academic Performance</h2>
+          <span className="tchr-sub-tag perf-tag">{td("One Teacher • One Subject • Multiple Classes")}</span>
+          <h2 className="tchr-section-heading">{td("Class-Wise Academic Performance")}</h2>
           <p className="tchr-section-description">
-            Academic standing across all 4 sections taught by <strong>{teacherName}</strong> in <strong>{teacherProfile.subject}</strong>.
+            {td("Academic standing across all 4 sections taught by")} <strong>{teacherName}</strong> {td("in")} <strong>{td(teacherProfile.subject)}</strong>.
           </p>
         </div>
       </div>
@@ -56,12 +58,12 @@ export default function ClassPerformance({
                     <span className="tchr-deck-class-name">{cls}</span>
                     <span className="tchr-deck-sub-code perf-code">CS-301</span>
                   </div>
-                  <h3 className="tchr-deck-subject">{teacherProfile.subject}</h3>
+                  <h3 className="tchr-deck-subject">{td(teacherProfile.subject)}</h3>
                 </div>
 
                 <div className="tchr-deck-score-badge">
                   <span className="tchr-deck-score-val text-indigo">{metrics.avgMarks}%</span>
-                  <span className="tchr-deck-score-sub">Section Average</span>
+                  <span className="tchr-deck-score-sub">{td("Section Average")}</span>
                 </div>
               </div>
 
@@ -80,23 +82,23 @@ export default function ClassPerformance({
                   />
                 </div>
                 <div className="tchr-deck-progress-labels">
-                  <span>Pass Threshold: 40%</span>
-                  <span>{metrics.avgMarks}% Average Score</span>
+                  <span>{td("Pass Threshold: 40%")}</span>
+                  <span>{metrics.avgMarks}% {td("Average Score")}</span>
                 </div>
               </div>
 
               {/* Metrics Table inside card */}
               <div className="tchr-deck-stats-list">
                 <div className="tchr-deck-stat-item">
-                  <span className="stat-item-lbl">Enrolled Students:</span>
+                  <span className="stat-item-lbl">{td("Enrolled Students:")}</span>
                   <span className="stat-item-num">{metrics.totalStudents}</span>
                 </div>
                 <div className="tchr-deck-stat-item">
-                  <span className="stat-item-lbl">Highest Mark:</span>
+                  <span className="stat-item-lbl">{td("Highest Mark:")}</span>
                   <span className="stat-item-num text-success">{metrics.highestMarks} / 100</span>
                 </div>
                 <div className="tchr-deck-stat-item">
-                  <span className="stat-item-lbl">Lowest Mark:</span>
+                  <span className="stat-item-lbl">{td("Lowest Mark:")}</span>
                   <span className="stat-item-num text-amber">{metrics.lowestMarks} / 100</span>
                 </div>
                 <div className="tchr-deck-stat-item">

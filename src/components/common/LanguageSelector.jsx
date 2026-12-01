@@ -1,9 +1,9 @@
 import { useState, useRef, useEffect } from "react";
-import { Globe, ChevronDown, Check } from "lucide-react";
+import { Globe, ChevronDown, Check, Loader2 } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
 
 export default function LanguageSelector({ className = "", dropDirection = "down" }) {
-  const { lang, setLanguage, languages } = useLanguage();
+  const { lang, setLanguage, languages, isTranslating } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef(null);
 
@@ -33,7 +33,11 @@ export default function LanguageSelector({ className = "", dropDirection = "down
         aria-expanded={isOpen}
         aria-label="Select Language"
       >
-        <Globe size={15} className="lang-globe-icon" />
+        {isTranslating ? (
+          <Loader2 size={15} className="lang-globe-icon animate-spin" />
+        ) : (
+          <Globe size={15} className="lang-globe-icon" />
+        )}
         <span className="lang-code-text">{currentLang.code.toUpperCase()}</span>
         <ChevronDown size={13} className={`lang-chevron ${isOpen ? "open" : ""}`} />
       </button>

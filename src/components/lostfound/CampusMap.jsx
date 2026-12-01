@@ -1,4 +1,5 @@
 import React from "react";
+import { useLanguage } from "../../context/LanguageContext";
 
 export default function CampusMap({
   activeMapReports,
@@ -12,22 +13,23 @@ export default function CampusMap({
   formatTimeAgo,
   setActiveSection,
 }) {
+  const { t, td } = useLanguage();
   return (
     <div className="lostfound-section lostfound-map-section">
       <div className="map-controls-header">
         <div className="map-legend">
           <div className="legend-item">
             <span className="marker-dot-legend red-dot"></span>
-            <span>Red: Lost Item (Needs Recovery)</span>
+            <span>{t("lostFound.legendLost", "Red: Lost Item (Needs Recovery)")}</span>
           </div>
 
           <div className="legend-item">
             <span className="marker-dot-legend green-dot"></span>
-            <span>Green: Found Item (Awaiting Owner)</span>
+            <span>{t("lostFound.legendFound", "Green: Found Item (Awaiting Owner)")}</span>
           </div>
 
           <div className="legend-item expiry-note">
-            <span>* Active reports expire from map after 3 hours (archived in My Reports)</span>
+            <span>{t("lostFound.expiryNote", "* Active reports expire from map after 3 hours (archived in My Reports)")}</span>
           </div>
         </div>
 
@@ -37,7 +39,7 @@ export default function CampusMap({
             className={`filter-chip ${mapFilter === "all" ? "active" : ""}`}
             onClick={() => setMapFilter("all")}
           >
-            All Active ({activeMapReports.length})
+            {t("lostFound.allActive", "All Active")} ({activeMapReports.length})
           </button>
 
           <button
@@ -45,7 +47,7 @@ export default function CampusMap({
             className={`filter-chip ${mapFilter === "lost" ? "active" : ""}`}
             onClick={() => setMapFilter("lost")}
           >
-            Lost Only ({activeMapReports.filter((r) => r.type === "lost").length})
+            {t("lostFound.lostOnly", "Lost Only")} ({activeMapReports.filter((r) => r.type === "lost").length})
           </button>
 
           <button
@@ -53,7 +55,7 @@ export default function CampusMap({
             className={`filter-chip ${mapFilter === "found" ? "active" : ""}`}
             onClick={() => setMapFilter("found")}
           >
-            Found Only ({activeMapReports.filter((r) => r.type === "found").length})
+            {t("lostFound.foundOnly", "Found Only")} ({activeMapReports.filter((r) => r.type === "found").length})
           </button>
         </div>
       </div>
@@ -65,7 +67,7 @@ export default function CampusMap({
           <div className="map-pathway path-vertical"></div>
 
           <div className="map-central-plaza">
-            <span>University Plaza</span>
+            <span>{td("University Plaza")}</span>
           </div>
 
           {/* BUILDINGS */}
@@ -81,8 +83,8 @@ export default function CampusMap({
               }}
             >
               <div className="building-header">
-                <span className="building-name">{building.name}</span>
-                <span className="building-tag">{building.tag}</span>
+                <span className="building-name">{td(building.name)}</span>
+                <span className="building-tag">{td(building.tag)}</span>
               </div>
             </div>
           ))}
@@ -117,10 +119,10 @@ export default function CampusMap({
                 <div className="marker-core-circle"></div>
 
                 <div className="marker-tooltip">
-                  <span className="tooltip-title">{report.itemName}</span>
+                  <span className="tooltip-title">{td(report.itemName)}</span>
                   <span className="tooltip-loc">
-                    {report.type === "lost" ? "ðŸ”´ Lost at " : "ðŸŸ¢ Found at "}
-                    {report.location}
+                    {report.type === "lost" ? `🔴 ${td("Lost at")} ` : `🟢 ${td("Found at")} `}
+                    {td(report.location)}
                   </span>
                 </div>
               </div>
@@ -135,38 +137,38 @@ export default function CampusMap({
           <div className="popup-card-header">
             <div className="popup-header-left">
               <span className={`status-pill pill-${selectedMarkerReport.type}`}>
-                {selectedMarkerReport.type === "lost" ? "ðŸ”´ LOST ITEM" : "ðŸŸ¢ FOUND ITEM"}
+                {selectedMarkerReport.type === "lost" ? `🔴 ${td("LOST ITEM")}` : `🟢 ${td("FOUND ITEM")}`}
               </span>
-              <h4 className="popup-item-title">{selectedMarkerReport.itemName}</h4>
+              <h4 className="popup-item-title">{td(selectedMarkerReport.itemName)}</h4>
             </div>
             <button
               type="button"
               className="popup-close-btn"
               onClick={() => setSelectedMarkerReport(null)}
             >
-              âœ•
+              ✕
             </button>
           </div>
 
-          <p className="popup-item-desc">{selectedMarkerReport.description}</p>
+          <p className="popup-item-desc">{td(selectedMarkerReport.description)}</p>
 
           <div className="popup-meta-grid">
             <div>
-              <span className="meta-label">Location:</span>
-              <span className="meta-val">{selectedMarkerReport.location}</span>
+              <span className="meta-label">{td("Location:")}</span>
+              <span className="meta-val">{td(selectedMarkerReport.location)}</span>
             </div>
             <div>
-              <span className="meta-label">Reported:</span>
+              <span className="meta-label">{td("Reported:")}</span>
               <span className="meta-val">{formatTimeAgo(selectedMarkerReport.createdAt)}</span>
             </div>
             <div>
-              <span className="meta-label">Reporter:</span>
-              <span className="meta-val">{selectedMarkerReport.reportedBy || "Student"}</span>
+              <span className="meta-label">{td("Reporter:")}</span>
+              <span className="meta-val">{selectedMarkerReport.reportedBy || td("Student")}</span>
             </div>
             {selectedMarkerReport.markerNote && (
               <div className="full-col">
-                <span className="meta-label">Note:</span>
-                <span className="meta-val">{selectedMarkerReport.markerNote}</span>
+                <span className="meta-label">{td("Note:")}</span>
+                <span className="meta-val">{td(selectedMarkerReport.markerNote)}</span>
               </div>
             )}
           </div>
@@ -179,18 +181,18 @@ export default function CampusMap({
                 onClick={() => handleMarkAsFound(selectedMarkerReport.id, selectedMarkerReport)}
               >
                 {selectedMarkerReport.type === "lost"
-                  ? "Confirm Found & Return (+100 Pts)"
-                  : "Confirm Handover to Owner (+100 Pts)"}
+                  ? td("Confirm Found & Return (+100 Pts)")
+                  : td("Confirm Handover to Owner (+100 Pts)")}
               </button>
             ) : (
-              <span className="badge-resolved">Item Resolved â€¢ 100 Pts Awarded</span>
+              <span className="badge-resolved">{td("Item Resolved • 100 Pts Awarded")}</span>
             )}
             <button
               type="button"
               className="unisphere-btn unisphere-btn-outline"
               onClick={() => setSelectedMarkerReport(null)}
             >
-              Close
+              {t("common.close", "Close")}
             </button>
           </div>
         </div>
@@ -200,23 +202,23 @@ export default function CampusMap({
       <div className="map-recent-strip">
         <div className="strip-title-row">
           <h4 className="strip-heading">
-            Live Active Campus Reports ({activeMapReports.length})
+            {td("Live Active Campus Reports")} ({activeMapReports.length})
           </h4>
           <span className="strip-sub">
-            Click any pin on the map or an item below to inspect details and initiate return handover.
+            {td("Click any pin on the map or an item below to inspect details and initiate return handover.")}
           </span>
         </div>
 
         <div className="map-cards-row">
           {activeMapReports.length === 0 ? (
             <div className="empty-state-box">
-              <p>No active reports currently on the campus map.</p>
+              <p>{td("No active reports currently on the campus map.")}</p>
               <button
                 type="button"
                 className="unisphere-btn unisphere-btn-outline"
                 onClick={() => setActiveSection("report")}
               >
-                Submit a New Report
+                {td("Submit a New Report")}
               </button>
             </div>
           ) : (
@@ -230,15 +232,15 @@ export default function CampusMap({
               >
                 <div className="mini-card-top">
                   <span className={`status-pill pill-${item.type}`}>
-                    {item.type.toUpperCase()}
+                    {td(item.type.toUpperCase())}
                   </span>
                   <span className="mini-card-time">
                     {formatTimeAgo(item.createdAt)}
                   </span>
                 </div>
 
-                <h5 className="mini-card-title">{item.itemName}</h5>
-                <span className="mini-card-loc">ðŸ“  {item.location}</span>
+                <h5 className="mini-card-title">{td(item.itemName)}</h5>
+                <span className="mini-card-loc">📍 {td(item.location)}</span>
 
                 <div className="mini-card-action">
                   <button

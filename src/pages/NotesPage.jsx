@@ -11,7 +11,7 @@ import "../components/notes/Notes.css";
 
 export default function NotesPage() {
   const { user } = useAuth();
-  const { t } = useLanguage();
+  const { t, td } = useLanguage();
   const currentStudentName = user?.name || "Alex Sharma";
   const currentStudentInitials = user?.initials || "AS";
 
@@ -158,11 +158,11 @@ export default function NotesPage() {
           <div className="module-header-content">
             <div className="module-title-row">
               <div className="module-badge-tag">
-                <span>📚 Academic Resource Module</span>
+                <span>📚 {td("Academic Resource Module")}</span>
               </div>
               <h1 className="module-main-title">{t("notesMarket.title", "Notes Marketplace")}</h1>
               <p className="module-description">
-                Explore verified topper notes, cheatsheets, and question-bank solutions contributed by senior peers and batchmates. Preview sample chapters or download them directly to your student locker.
+                {td("Explore verified topper notes, cheatsheets, and question-bank solutions contributed by senior peers and batchmates. Preview sample chapters or download them directly to your student locker.")}
               </p>
             </div>
 
@@ -180,18 +180,18 @@ export default function NotesPage() {
         </header>
 
         {/* Quick Engagement Summary Strip */}
-        <div style={{ display: "flex", gap: "12px", margin: "16px 24px 0", flexWrap: "wrap" }}>
-          <div style={{ background: "#FFFFFF", border: "1px solid #D6D0C8", padding: "8px 14px", borderRadius: "10px", fontSize: "12.5px", color: "#3B302A", display: "flex", alignItems: "center", gap: "6px", fontWeight: "600" }}>
+        <div className="notes-summary-strip">
+          <div className="notes-summary-pill">
             <span>📚</span>
-            <span><strong>{notes.length}</strong> Verified Semester Note Packs</span>
+            <span><strong>{notes.length}</strong> {t("notesMarket.verifiedPacks", "Verified Semester Note Packs")}</span>
           </div>
-          <div style={{ background: "#FFFFFF", border: "1px solid #D6D0C8", padding: "8px 14px", borderRadius: "10px", fontSize: "12.5px", color: "#3B302A", display: "flex", alignItems: "center", gap: "6px", fontWeight: "600" }}>
+          <div className="notes-summary-pill">
             <span>🎓</span>
-            <span>CSE &amp; IT Semester 3 &amp; 4 Materials</span>
+            <span>{t("notesMarket.materialsTarget", "CSE & IT Semester 3 & 4 Materials")}</span>
           </div>
-          <div style={{ background: "#FFFFFF", border: "1px solid #D6D0C8", padding: "8px 14px", borderRadius: "10px", fontSize: "12.5px", color: "#3B302A", display: "flex", alignItems: "center", gap: "6px", fontWeight: "600" }}>
+          <div className="notes-summary-pill">
             <span>📂</span>
-            <span><strong>{downloadedNoteIds.size}</strong> Notes Saved in Locker</span>
+            <span><strong>{downloadedNoteIds.size}</strong> {t("notesMarket.savedLocker", "Notes Saved in Locker")}</span>
           </div>
         </div>
 
@@ -200,8 +200,8 @@ export default function NotesPage() {
           <section className="module-section-box">
             <div className="section-head-bar">
               <div>
-                <span className="sub-badge">Marketplace &amp; Study Notes</span>
-                <h2 className="sub-heading">Browse Course Materials ({filteredNotes.length})</h2>
+                <span className="sub-badge">{td("Marketplace & Study Notes")}</span>
+                <h2 className="sub-heading">{t("notesMarket.browseTitle", "Browse Course Materials")} ({filteredNotes.length})</h2>
               </div>
 
               <div className="search-and-filter-bar">
@@ -209,7 +209,7 @@ export default function NotesPage() {
                   <span className="search-icon">🔍</span>
                   <input
                     type="text"
-                    placeholder="Search by subject, title, author, or keyword..."
+                    placeholder={t("notesMarket.searchPlaceholder", "Search by subject, title, author, or keyword...")}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="module-search-input"
@@ -231,9 +231,9 @@ export default function NotesPage() {
                     onChange={(e) => setSortBy(e.target.value)}
                     className="module-select"
                   >
-                    <option value="popular">Most Popular</option>
-                    <option value="rating">Highest Rated</option>
-                    <option value="pages">Most Comprehensive</option>
+                    <option value="popular">{t("notesMarket.sortByPopular", "Most Popular")}</option>
+                    <option value="rating">{t("notesMarket.sortByRating", "Highest Rated")}</option>
+                    <option value="pages">{t("notesMarket.sortByPages", "Most Comprehensive")}</option>
                   </select>
                 </div>
               </div>

@@ -1,6 +1,8 @@
 import { useState, useRef } from 'react';
+import { useLanguage } from '../../context/LanguageContext';
 
 export function ComplaintForm({ category, onSubmit, onCancel, onChangeCategory }) {
+  const { td } = useLanguage();
   const [formData, setFormData] = useState({
     subject: '',
     description: '',
@@ -94,13 +96,13 @@ export function ComplaintForm({ category, onSubmit, onCancel, onChangeCategory }
         <div className="form-header-left">
           <span className="form-header-icon">{category.icon}</span>
           <div>
-            <h3 className="form-header-name">{category.name} Grievance</h3>
-            <p className="form-header-sub">{category.description}</p>
+            <h3 className="form-header-name">{td(category.name)} {td("Grievance")}</h3>
+            <p className="form-header-sub">{td(category.description)}</p>
           </div>
         </div>
         {onChangeCategory && (
           <button type="button" className="switch-category-btn" onClick={onChangeCategory}>
-            Switch Category
+            {td("Switch Category")}
           </button>
         )}
       </div>
@@ -108,31 +110,31 @@ export function ComplaintForm({ category, onSubmit, onCancel, onChangeCategory }
       <form onSubmit={handleSubmit} noValidate>
         {/* Subject */}
         <div className="form-group">
-          <label className="form-label">Subject / Issue Summary *</label>
+          <label className="form-label">{td("Subject / Issue Summary *")}</label>
           <input
             name="subject"
             type="text"
             className={`form-input ${errors.subject ? 'form-input--error' : ''}`}
-            placeholder="e.g. Broken water tap in washroom, Wi-Fi speed issue"
+            placeholder={td("e.g. Broken water tap in washroom, Wi-Fi speed issue")}
             value={formData.subject}
             onChange={handleChange}
           />
-          {errors.subject && <span className="form-error">{errors.subject}</span>}
+          {errors.subject && <span className="form-error">{td(errors.subject)}</span>}
         </div>
 
         {/* Location & Date */}
         <div className="form-row">
           <div className="form-group">
-            <label className="form-label">Specific Location / Venue *</label>
+            <label className="form-label">{td("Specific Location / Venue *")}</label>
             <input
               name="location"
               type="text"
               className={`form-input ${errors.location ? 'form-input--error' : ''}`}
-              placeholder="e.g. Block B Room 304"
+              placeholder={td("e.g. Block B Room 304")}
               value={formData.location}
               onChange={handleChange}
             />
-            {errors.location && <span className="form-error">{errors.location}</span>}
+            {errors.location && <span className="form-error">{td(errors.location)}</span>}
 
             {category.suggestedLocations && (
               <div className="quick-locations">
@@ -143,7 +145,7 @@ export function ComplaintForm({ category, onSubmit, onCancel, onChangeCategory }
                     className="location-chip"
                     onClick={() => setFormData((p) => ({ ...p, location: loc }))}
                   >
-                    {loc}
+                    {td(loc)}
                   </button>
                 ))}
               </div>
@@ -151,7 +153,7 @@ export function ComplaintForm({ category, onSubmit, onCancel, onChangeCategory }
           </div>
 
           <div className="form-group">
-            <label className="form-label">Date of Occurrence *</label>
+            <label className="form-label">{td("Date of Occurrence *")}</label>
             <input
               name="date"
               type="date"
@@ -159,11 +161,11 @@ export function ComplaintForm({ category, onSubmit, onCancel, onChangeCategory }
               value={formData.date}
               onChange={handleChange}
             />
-            {errors.date && <span className="form-error">{errors.date}</span>}
+            {errors.date && <span className="form-error">{td(errors.date)}</span>}
 
             {/* Priority */}
             <div className="priority-level-group">
-              <label className="form-label priority-level-label">Priority Level</label>
+              <label className="form-label priority-level-label">{td("Priority Level")}</label>
               <div className="priority-options">
                 {['Low', 'Medium', 'High', 'Urgent'].map((lvl) => (
                   <label
@@ -177,7 +179,7 @@ export function ComplaintForm({ category, onSubmit, onCancel, onChangeCategory }
                       checked={formData.priority === lvl}
                       onChange={handleChange}
                     />
-                    {lvl}
+                    {td(lvl)}
                   </label>
                 ))}
               </div>
@@ -188,26 +190,26 @@ export function ComplaintForm({ category, onSubmit, onCancel, onChangeCategory }
         {/* Description */}
         <div className="form-group">
           <div className="form-label-row">
-            <label className="form-label">Detailed Description *</label>
+            <label className="form-label">{td("Detailed Description *")}</label>
             <span className="form-character-count">
-              {formData.description.length} chars
+              {formData.description.length} {td("chars")}
             </span>
           </div>
           <textarea
             name="description"
             rows="4"
             className={`form-textarea ${errors.description ? 'form-input--error' : ''}`}
-            placeholder="Describe what happened, when it started, and the impact..."
+            placeholder={td("Describe what happened, when it started, and the impact...")}
             value={formData.description}
             onChange={handleChange}
           />
-          {errors.description && <span className="form-error">{errors.description}</span>}
+          {errors.description && <span className="form-error">{td(errors.description)}</span>}
         </div>
 
         {/* Supporting Image / Document */}
         <div className="form-group">
           <label className="form-label">
-            Supporting Photograph / Document <span className="form-optional-label">(Optional)</span>
+            {td("Supporting Photograph / Document")} <span className="form-optional-label">({td("Optional")})</span>
           </label>
           {!filePreview ? (
             <div
@@ -223,10 +225,10 @@ export function ComplaintForm({ category, onSubmit, onCancel, onChangeCategory }
               />
               <span className="upload-dropzone-icon">📎</span>
               <span className="upload-dropzone-title">
-                Click to attach photo or proof document
+                {td("Click to attach photo or proof document")}
               </span>
               <p className="upload-dropzone-help">
-                PNG, JPG, or PDF up to 5MB
+                {td("PNG, JPG, or PDF up to 5MB")}
               </p>
             </div>
           ) : (
@@ -239,7 +241,7 @@ export function ComplaintForm({ category, onSubmit, onCancel, onChangeCategory }
                 )}
                 <div>
                   <div className="upload-preview-name">{formData.attachmentName}</div>
-                  <div className="upload-preview-status">Attachment ready</div>
+                  <div className="upload-preview-status">{td("Attachment ready")}</div>
                 </div>
               </div>
               <button
@@ -250,20 +252,20 @@ export function ComplaintForm({ category, onSubmit, onCancel, onChangeCategory }
                   setFormData((p) => ({ ...p, attachmentName: '', attachmentUrl: null }));
                 }}
               >
-                Remove
+                {td("Remove")}
               </button>
             </div>
           )}
-          {errors.attachment && <span className="form-error">{errors.attachment}</span>}
+          {errors.attachment && <span className="form-error">{td(errors.attachment)}</span>}
         </div>
 
         {/* Action buttons */}
         <div className="form-actions">
           <button type="button" className="btn-cancel" onClick={onCancel}>
-            Cancel
+            {td("Cancel")}
           </button>
           <button type="submit" className="btn-submit" disabled={isSubmitting}>
-            {isSubmitting ? 'Registering...' : 'Register Complaint'}
+            {isSubmitting ? td('Registering...') : td('Register Complaint')}
           </button>
         </div>
       </form>

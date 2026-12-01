@@ -120,16 +120,17 @@ input, select, textarea {
   position: sticky;
   top: 0;
   z-index: 20;
-  background-color: rgba(255, 253, 248, 0.95);
+  background-color: var(--bg-card);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border-bottom: 1px solid #E5DCD4;
+  border-bottom: 1px solid var(--border-color);
   height: 64px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 0 24px;
   flex-shrink: 0;
+  transition: background-color var(--transition-normal), border-color var(--transition-normal);
 }
 
 .lostfound-top-left, .lostfound-top-right {
@@ -142,8 +143,8 @@ input, select, textarea {
   width: 32px;
   height: 32px;
   border-radius: 12px;
-  background-color: #6B1E2D;
-  color: #ffffff;
+  background-color: var(--color-primary);
+  color: var(--text-inverse, #ffffff);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -154,14 +155,14 @@ input, select, textarea {
 .lostfound-top-title {
   font-size: 16px;
   font-weight: 900;
-  color: #241A1C;
+  color: var(--text-main);
   line-height: 1;
 }
 
 .lostfound-top-subtitle {
   font-size: 11px;
   font-weight: 700;
-  color: #75666A;
+  color: var(--text-muted);
   margin-top: 2px;
 }
 
@@ -169,9 +170,9 @@ input, select, textarea {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background-color: #F0F5F2;
-  color: #4F7A5A;
-  border: 1px solid #C8DACD;
+  background-color: var(--color-success-light);
+  color: var(--color-success);
+  border: 1px solid var(--border-color);
   padding: 4px 12px;
   border-radius: 9999px;
   font-size: 12px;
@@ -182,7 +183,7 @@ input, select, textarea {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background-color: #4F7A5A;
+  background-color: var(--color-success);
 }
 
 .lostfound-top-user {
@@ -190,20 +191,45 @@ input, select, textarea {
   align-items: center;
   gap: 8px;
   padding: 4px 12px;
-  background-color: #FAF6F0;
-  border: 1px solid #E5DCD4;
+  background-color: var(--bg-card-subtle);
+  border: 1px solid var(--border-color);
   border-radius: 12px;
   font-size: 12px;
   font-weight: 700;
-  color: #241A1C;
+  color: var(--text-main);
+}
+
+.lostfound-user-name {
+  color: var(--text-main);
+}
+
+.lostfound-user-role {
+  color: var(--text-muted);
+}
+
+.points-pill-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  background-color: var(--bg-card-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.points-pill-badge .points-count {
+  color: var(--text-main);
 }
 
 .lostfound-top-avatar {
   width: 24px;
   height: 24px;
   border-radius: 8px;
-  background-color: #6B1E2D;
-  color: #ffffff;
+  background-color: var(--color-primary);
+  color: var(--text-inverse, #ffffff);
   display: flex;
   align-items: center;
   justify-content: center;

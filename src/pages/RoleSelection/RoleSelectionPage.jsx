@@ -9,7 +9,7 @@ import "./RoleSelection.css";
 export default function RoleSelectionPage() {
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuth();
-  const { t } = useLanguage();
+  const { t, td } = useLanguage();
 
   const handleSelectRole = (role) => {
     navigate(`/login?role=${role}`);
@@ -60,15 +60,15 @@ export default function RoleSelectionPage() {
               alignItems: "center",
               justifyContent: "space-between",
               gap: "12px",
-              background: "#EFEAE4",
-              border: "1px solid #D6D0C8",
+              background: "var(--bg-card-subtle, #EFEAE4)",
+              border: "1px solid var(--border-color, #D6D0C8)",
               borderRadius: "12px",
               padding: "12px 18px",
               marginBottom: "24px",
               flexWrap: "wrap"
             }}>
-              <span style={{ fontSize: "13px", fontWeight: "600", color: "#3B302A" }}>
-                Active session detected: <strong>{user?.name}</strong> ({user?.role || "Student"})
+              <span style={{ fontSize: "13px", fontWeight: "600", color: "var(--text-main, #3B302A)" }}>
+                {td("Active session detected:")} <strong>{user?.name}</strong> ({user?.role || "Student"})
               </span>
               <button
                 type="button"
@@ -77,7 +77,7 @@ export default function RoleSelectionPage() {
                   display: "inline-flex",
                   alignItems: "center",
                   gap: "6px",
-                  background: "#3B302A",
+                  background: "var(--color-primary, #3B302A)",
                   color: "#FAF9F6",
                   border: "none",
                   borderRadius: "9999px",
@@ -87,7 +87,7 @@ export default function RoleSelectionPage() {
                   cursor: "pointer"
                 }}
               >
-                <span>Continue to Dashboard</span>
+                <span>{td("Continue to Dashboard")}</span>
                 <ArrowRight size={12} />
               </button>
             </div>
@@ -95,7 +95,7 @@ export default function RoleSelectionPage() {
 
           <div className="role-eyebrow">
             <Shield size={14} className="role-eyebrow-icon" />
-            <span>Institutional Access Control</span>
+            <span>{td("Institutional Access Control")}</span>
           </div>
 
           <h1 className="role-heading">{t("roleSelection.title", "Select Your Campus Identity")}</h1>
@@ -106,31 +106,31 @@ export default function RoleSelectionPage() {
           <div className="role-cards-grid">
             {/* Student Role Card */}
             <div className="role-card role-card-student">
-              <div className="role-card-badge">Primary Student Suite</div>
+              <div className="role-card-badge">{td("Primary Student Suite")}</div>
               <div className="role-icon-halo halo-student">
                 <GraduationCap size={32} />
               </div>
-              <h2 className="role-card-title">Undergraduate & Graduate Student</h2>
+              <h2 className="role-card-title">{td("Undergraduate & Graduate Student")}</h2>
               <p className="role-card-desc">
-                Defend your mandatory 75% attendance cutoff, locate misplaced items on campus maps, collaborate in live study rooms, review verified peer notes, and check library seat availability.
+                {td("Defend your mandatory 75% attendance cutoff, locate misplaced items on campus maps, collaborate in live study rooms, review verified peer notes, and check library seat availability.")}
               </p>
 
               <div className="role-features-list">
                 <div className="role-feature-item">
                   <CheckCircle2 size={14} className="feature-check-icon" />
-                  <span>Attendance Bunk & Recovery Simulator</span>
+                  <span>{td("Attendance Bunk & Recovery Simulator")}</span>
                 </div>
                 <div className="role-feature-item">
                   <CheckCircle2 size={14} className="feature-check-icon" />
-                  <span>Interactive Campus Lost & Found Map</span>
+                  <span>{td("Interactive Campus Lost & Found Map")}</span>
                 </div>
                 <div className="role-feature-item">
                   <CheckCircle2 size={14} className="feature-check-icon" />
-                  <span>Peer Notes & Collaborative Study Circles</span>
+                  <span>{td("Peer Notes & Collaborative Study Circles")}</span>
                 </div>
                 <div className="role-feature-item">
                   <CheckCircle2 size={14} className="feature-check-icon" />
-                  <span>Smart Library Seat Reservation & Catalog</span>
+                  <span>{td("Smart Library Seat Reservation & Catalog")}</span>
                 </div>
               </div>
 
@@ -139,45 +139,45 @@ export default function RoleSelectionPage() {
                   onClick={() => handleSelectRole("student")}
                   className="role-btn-primary btn-student"
                 >
-                  <span>Continue as Student</span>
+                  <span>{td("Continue as Student")}</span>
                   <ArrowRight size={15} />
                 </button>
                 <button
                   onClick={() => navigate("/register?role=student")}
                   className="role-btn-link"
                 >
-                  Create New Student Profile
+                  {td("Create New Student Profile")}
                 </button>
               </div>
             </div>
 
             {/* Faculty Role Card */}
             <div className="role-card role-card-faculty">
-              <div className="role-card-badge badge-faculty">Academic Staff Portal</div>
+              <div className="role-card-badge badge-faculty">{td("Academic Staff Portal")}</div>
               <div className="role-icon-halo halo-faculty">
                 <BookOpen size={32} />
               </div>
-              <h2 className="role-card-title">Faculty Member & Department Head</h2>
+              <h2 className="role-card-title">{td("Faculty Member & Department Head")}</h2>
               <p className="role-card-desc">
-                Review course section enrollments, inspect department-wide attendance condonation reports, broadcast lecture notices, and supervise student grievances.
+                {td("Review course section enrollments, inspect department-wide attendance condonation reports, broadcast lecture notices, and supervise student grievances.")}
               </p>
 
               <div className="role-features-list">
                 <div className="role-feature-item">
                   <CheckCircle2 size={14} className="feature-check-icon" />
-                  <span>Academic Performance &amp; Marks Evaluation Ledger</span>
+                  <span>{td("Academic Performance & Marks Evaluation Ledger")}</span>
                 </div>
                 <div className="role-feature-item">
                   <CheckCircle2 size={14} className="feature-check-icon" />
-                  <span>Course Roll Call &amp; 75% Cutoff Defense</span>
+                  <span>{td("Course Roll Call & 75% Cutoff Defense")}</span>
                 </div>
                 <div className="role-feature-item">
                   <CheckCircle2 size={14} className="feature-check-icon" />
-                  <span>Department Grievance Escalation Queue</span>
+                  <span>{td("Department Grievance Escalation Queue")}</span>
                 </div>
                 <div className="role-feature-item">
                   <CheckCircle2 size={14} className="feature-check-icon" />
-                  <span>Real-Time Student Attendance Sync</span>
+                  <span>{td("Real-Time Student Attendance Sync")}</span>
                 </div>
               </div>
 
@@ -186,11 +186,11 @@ export default function RoleSelectionPage() {
                   onClick={() => handleSelectRole("faculty")}
                   className="role-btn-primary btn-faculty"
                 >
-                  <span>Continue as Faculty</span>
+                  <span>{td("Continue as Faculty")}</span>
                   <ArrowRight size={15} />
                 </button>
                 <span className="role-phase-note">
-                  Faculty Suite Active • Academic Performance &amp; Attendance Management
+                  {td("Faculty Suite Active • Academic Performance & Attendance Management")}
                 </span>
               </div>
             </div>
@@ -198,7 +198,7 @@ export default function RoleSelectionPage() {
 
           <div className="role-footer-help">
             <Users size={14} className="help-icon" />
-            <span>Need assistance logging in? Contact UNISPHERE Campus IT Support at support@unisphere.edu</span>
+            <span>{td("Need assistance logging in? Contact UNISPHERE Campus IT Support at support@unisphere.edu")}</span>
           </div>
         </div>
       </main>

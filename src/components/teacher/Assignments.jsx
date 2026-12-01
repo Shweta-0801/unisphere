@@ -28,6 +28,7 @@ import {
 } from "../../data/teacherData";
 import { loadFromStorage, saveToStorage } from "../../utils/storage";
 import { useAuth } from "../../context/AuthContext";
+import { useLanguage } from "../../context/LanguageContext";
 import "./Assignments.css";
 
 export default function Assignments({ initialMode = "student", currentStudentUser }) {
@@ -35,6 +36,7 @@ export default function Assignments({ initialMode = "student", currentStudentUse
   const MAT_KEY = "unisphere_faculty_study_materials";
 
   const { user } = useAuth();
+  const { t, td } = useLanguage();
   // Dynamic current student profile using AuthContext with fallback
   const currentStudent = {
     name: currentStudentUser?.name || user?.name || "Student",
@@ -260,7 +262,7 @@ export default function Assignments({ initialMode = "student", currentStudentUse
     );
 
     setActiveSubmitAsg(null);
-    showToast(`âœ“ Assignment "${activeSubmitAsg.title}" submitted successfully! Faculty will evaluate your solution.`);
+    showToast(`✓ ${td("Assignment")} "${activeSubmitAsg.title}" ${td("submitted successfully! Faculty will evaluate your solution.")}`);
   };
 
   // ==========================================================
@@ -364,7 +366,7 @@ export default function Assignments({ initialMode = "student", currentStudentUse
 
     setActiveGradingAsg(updatedAsg);
     setAssignments((prev) => prev.map((a) => (a.id === updatedAsg.id ? updatedAsg : a)));
-    showToast("âœ“ Grade and feedback saved successfully!");
+    showToast(`✓ ${td("Grade and feedback saved successfully!")}`);
   };
 
   const handleDeleteAssignment = (asgId, title) => {
@@ -420,9 +422,9 @@ export default function Assignments({ initialMode = "student", currentStudentUse
       {/* Mode Switcher Banner (Student vs Faculty Perspective) */}
       <div className="asg-mode-switcher-bar">
         <div className="mode-switcher-info">
-          <span className="mode-switcher-label">PORTAL VIEW MODE:</span>
+          <span className="mode-switcher-label">{td("PORTAL VIEW MODE:")}</span>
           <span className="mode-current-badge">
-            {portalMode === "student" ? "ðŸŽ“ Student Submission View" : "ðŸ‘¨â€ â   Faculty Management View"}
+            {portalMode === "student" ? `🎓 ${td("Student Submission View")}` : `👨‍🏫 ${td("Faculty Management View")}`}
           </span>
         </div>
 
@@ -433,7 +435,7 @@ export default function Assignments({ initialMode = "student", currentStudentUse
             onClick={() => setPortalMode("student")}
           >
             <GraduationCap size={15} />
-            <span>Student Portal (Submit &amp; Track)</span>
+            <span>{td("Student Portal (Submit & Track)")}</span>
           </button>
           <button
             type="button"
@@ -441,7 +443,7 @@ export default function Assignments({ initialMode = "student", currentStudentUse
             onClick={() => setPortalMode("faculty")}
           >
             <User size={15} />
-            <span>Faculty View (Create &amp; Grade)</span>
+            <span>{td("Faculty View (Create & Grade)")}</span>
           </button>
         </div>
       </div>
@@ -451,15 +453,15 @@ export default function Assignments({ initialMode = "student", currentStudentUse
         <div className="asg-header-left">
           <div className="asg-badge">
             <FileText size={13} />
-            <span>{portalMode === "student" ? "Student Coursework Portal" : "Faculty Coursework Management"}</span>
+            <span>{portalMode === "student" ? td("Student Coursework Portal") : td("Faculty Coursework Management")}</span>
           </div>
           <h1 className="asg-title">
-            {portalMode === "student" ? "Assignments & Submissions" : "Coursework & Study Material"}
+            {portalMode === "student" ? td("Assignments & Submissions") : t("assignments.title", "Coursework & Study Material")}
           </h1>
           <p className="asg-subtitle">
             {portalMode === "student"
-              ? `Enrolled as ${currentStudent.name} (${currentStudent.rollNo}) in ${currentStudent.classCode} ${currentStudent.section}. Inspect deadlines, upload solutions, and review faculty rubric feedback.`
-              : "Create coursework tasks with deadlines and rubric marks, evaluate student submissions in real-time, and publish verified study material."}
+              ? `${td("Enrolled as")} ${currentStudent.name} (${currentStudent.rollNo}) ${td("in")} ${currentStudent.classCode} ${currentStudent.section}. ${td("Inspect deadlines, upload solutions, and review faculty rubric feedback.")}`
+              : t("assignments.subtitle", "Create coursework tasks with deadlines and rubric marks, evaluate student submissions in real-time, and publish verified study material.")}
           </p>
         </div>
 
@@ -472,7 +474,7 @@ export default function Assignments({ initialMode = "student", currentStudentUse
                 className="asg-btn asg-btn-primary"
               >
                 <Plus size={16} />
-                <span>Create Assignment</span>
+                <span>{t("assignments.createAsgBtn", "Create Assignment")}</span>
               </button>
             ) : (
               <button
@@ -481,7 +483,7 @@ export default function Assignments({ initialMode = "student", currentStudentUse
                 className="asg-btn asg-btn-primary"
               >
                 <Upload size={16} />
-                <span>Upload Study Material</span>
+                <span>{t("assignments.uploadMatBtn", "Upload Study Material")}</span>
               </button>
             )
           )}
@@ -499,7 +501,7 @@ export default function Assignments({ initialMode = "student", currentStudentUse
           className={`asg-tab-btn ${activeTab === "assignments" ? "active" : ""}`}
         >
           <FileText size={15} />
-          <span>Assignments ({assignments.length})</span>
+          <span>{t("assignments.assignmentsTab", "Assignments")} ({assignments.length})</span>
         </button>
 
         <button
@@ -511,7 +513,7 @@ export default function Assignments({ initialMode = "student", currentStudentUse
           className={`asg-tab-btn ${activeTab === "materials" ? "active" : ""}`}
         >
           <BookOpen size={15} />
-          <span>Study Material ({studyMaterials.length})</span>
+          <span>{t("assignments.materialsTab", "Study Material")} ({studyMaterials.length})</span>
         </button>
       </div>
 
@@ -523,8 +525,8 @@ export default function Assignments({ initialMode = "student", currentStudentUse
             type="text"
             placeholder={
               activeTab === "assignments"
-                ? "Search assignments by title or course code..."
-                : "Search study materials by title or topic..."
+                ? td("Search assignments by title or course code...")
+                : td("Search study materials by title or topic...")
             }
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -548,28 +550,28 @@ export default function Assignments({ initialMode = "student", currentStudentUse
               className={`filter-chip ${studentStatusFilter === "all" ? "active" : ""}`}
               onClick={() => setStudentStatusFilter("all")}
             >
-              All ({assignments.length})
+              {t("common.all", "All")} ({assignments.length})
             </button>
             <button
               type="button"
               className={`filter-chip ${studentStatusFilter === "pending" ? "active" : ""}`}
               onClick={() => setStudentStatusFilter("pending")}
             >
-              Pending Submission
+              {td("Pending Submission")}
             </button>
             <button
               type="button"
               className={`filter-chip ${studentStatusFilter === "submitted" ? "active" : ""}`}
               onClick={() => setStudentStatusFilter("submitted")}
             >
-              Submitted / Under Review
+              {td("Submitted / Under Review")}
             </button>
             <button
               type="button"
               className={`filter-chip ${studentStatusFilter === "graded" ? "active" : ""}`}
               onClick={() => setStudentStatusFilter("graded")}
             >
-              Graded
+              {t("assignments.graded", "Graded")}
             </button>
           </div>
         )}
@@ -585,8 +587,8 @@ export default function Assignments({ initialMode = "student", currentStudentUse
             {studentAssignments.length === 0 ? (
               <div className="asg-empty-state">
                 <FileText size={36} className="asg-empty-icon" />
-                <h3>No assignments found</h3>
-                <p>No coursework matches the selected filter status.</p>
+                <h3>{td("No assignments found")}</h3>
+                <p>{td("No coursework matches the selected filter status.")}</p>
               </div>
             ) : (
               studentAssignments.map((asg) => {
@@ -608,25 +610,25 @@ export default function Assignments({ initialMode = "student", currentStudentUse
                         }`}
                       >
                         {isGraded
-                          ? "âœ“ Graded"
+                          ? `✓ ${td("Graded")}`
                           : isSubmitted
-                          ? "â ³ Under Evaluation"
-                          : "â—  Pending Submission"}
+                          ? `⏳ ${td("Under Evaluation")}`
+                          : `● ${td("Pending Submission")}`}
                       </span>
                     </div>
 
-                    <h3 className="asg-card-title">{asg.title}</h3>
-                    <div className="asg-card-meta-line">{asg.className}</div>
-                    <p className="asg-card-desc">{asg.description}</p>
+                    <h3 className="asg-card-title">{td(asg.title)}</h3>
+                    <div className="asg-card-meta-line">{td(asg.className)}</div>
+                    <p className="asg-card-desc">{td(asg.description)}</p>
 
                     <div className="asg-card-info-strip">
                       <div className="asg-info-item">
                         <Calendar size={13} />
-                        <span>Deadline: <strong>{asg.dueDate}</strong></span>
+                        <span>{td("Deadline:")} <strong>{asg.dueDate}</strong></span>
                       </div>
                       <div className="asg-info-item">
                         <Clock size={13} />
-                        <span>Max Score: <strong>{asg.totalMarks} Marks</strong></span>
+                        <span>{td("Max Score:")} <strong>{asg.totalMarks} {td("Marks")}</strong></span>
                       </div>
                     </div>
 
@@ -634,14 +636,14 @@ export default function Assignments({ initialMode = "student", currentStudentUse
                     {isGraded && (
                       <div className="student-graded-box">
                         <div className="graded-score-row">
-                          <span className="graded-score-label">Evaluated Score:</span>
+                          <span className="graded-score-label">{td("Evaluated Score:")}</span>
                           <span className="graded-score-val font-bold">
-                            {sub.marks} / {asg.totalMarks} Marks ({Math.round((sub.marks / asg.totalMarks) * 100)}%)
+                            {sub.marks} / {asg.totalMarks} {td("Marks")} ({Math.round((sub.marks / asg.totalMarks) * 100)}%)
                           </span>
                         </div>
                         {sub.feedback && (
                           <div className="graded-feedback-comment">
-                            <strong>Faculty Feedback:</strong> &ldquo;{sub.feedback}&rdquo;
+                            <strong>{td("Faculty Feedback:")}</strong> &ldquo;{td(sub.feedback)}&rdquo;
                           </div>
                         )}
                       </div>
@@ -650,8 +652,8 @@ export default function Assignments({ initialMode = "student", currentStudentUse
                     {/* Submission Meta if Submitted */}
                     {isSubmitted && !isGraded && (
                       <div className="student-submitted-box">
-                        <span>Submitted File: <code>{sub.fileName}</code></span>
-                        <span className="submitted-time-text">â€¢ {sub.submittedAt}</span>
+                        <span>{td("Submitted File:")} <code>{sub.fileName}</code></span>
+                        <span className="submitted-time-text">• {sub.submittedAt}</span>
                       </div>
                     )}
 
@@ -662,10 +664,10 @@ export default function Assignments({ initialMode = "student", currentStudentUse
                         className={`asg-btn ${isSubmitted ? "asg-btn-secondary" : "asg-btn-primary"} full-width`}
                       >
                         {isGraded
-                          ? "View Evaluation & Submission"
+                          ? td("View Evaluation & Submission")
                           : isSubmitted
-                          ? "Update / Re-submit Solution"
-                          : "Submit Solution Now"}
+                          ? td("Update / Re-submit Solution")
+                          : td("Submit Solution Now")}
                       </button>
                     </div>
                   </div>
@@ -679,8 +681,8 @@ export default function Assignments({ initialMode = "student", currentStudentUse
             {filteredAssignments.length === 0 ? (
               <div className="asg-empty-state">
                 <FileText size={36} className="asg-empty-icon" />
-                <h3>No assignments found</h3>
-                <p>Click "Create Assignment" to add coursework for your classes.</p>
+                <h3>{td("No assignments found")}</h3>
+                <p>{td('Click "Create Assignment" to add coursework for your classes.')}</p>
               </div>
             ) : (
               filteredAssignments.map((asg) => {
@@ -702,28 +704,28 @@ export default function Assignments({ initialMode = "student", currentStudentUse
                       </button>
                     </div>
 
-                    <h3 className="asg-card-title">{asg.title}</h3>
-                    <div className="asg-card-meta-line">{asg.className}</div>
-                    <p className="asg-card-desc">{asg.description}</p>
+                    <h3 className="asg-card-title">{td(asg.title)}</h3>
+                    <div className="asg-card-meta-line">{td(asg.className)}</div>
+                    <p className="asg-card-desc">{td(asg.description)}</p>
 
                     <div className="asg-card-info-strip">
                       <div className="asg-info-item">
                         <Calendar size={13} />
-                        <span>Due: <strong>{asg.dueDate}</strong></span>
+                        <span>{t("assignments.dueDate", "Due:")} <strong>{asg.dueDate}</strong></span>
                       </div>
                       <div className="asg-info-item">
                         <Clock size={13} />
-                        <span><strong>{asg.totalMarks} Marks</strong></span>
+                        <span><strong>{asg.totalMarks} {td("Marks")}</strong></span>
                       </div>
                     </div>
 
                     <div className="asg-submission-progress">
                       <div className="asg-progress-text">
-                        <span>Submissions: <strong>{submittedCount}</strong> / {totalSubs}</span>
+                        <span>{td("Submissions:")} <strong>{submittedCount}</strong> / {totalSubs}</span>
                         <span className="asg-pending-tag">
                           {asg.pendingGrading > 0
-                            ? `${asg.pendingGrading} to evaluate`
-                            : "All evaluated"}
+                            ? `${asg.pendingGrading} ${td("to evaluate")}`
+                            : td("All evaluated")}
                         </span>
                       </div>
                     </div>
@@ -733,7 +735,7 @@ export default function Assignments({ initialMode = "student", currentStudentUse
                       onClick={() => handleOpenGradingModal(asg)}
                       className="asg-btn asg-btn-primary full-width"
                     >
-                      View Submissions &amp; Grade
+                      {td("View Submissions & Grade")}
                     </button>
                   </div>
                 );
@@ -751,24 +753,24 @@ export default function Assignments({ initialMode = "student", currentStudentUse
           {filteredMaterials.length === 0 ? (
             <div className="asg-empty-state">
               <BookOpen size={36} className="asg-empty-icon" />
-              <h3>No study materials found</h3>
-              <p>Click "Upload Study Material" to share lecture notes with your students.</p>
+              <h3>{td("No study materials found")}</h3>
+              <p>{td('Click "Upload Study Material" to share lecture notes with your students.')}</p>
             </div>
           ) : (
             filteredMaterials.map((mat) => (
               <div key={mat.id} className="asg-card">
                 <div className="asg-card-top">
                   <span className="asg-card-class">{mat.classCode}</span>
-                  <span className="asg-type-badge">{mat.type}</span>
+                  <span className="asg-type-badge">{td(mat.type)}</span>
                 </div>
 
-                <h3 className="asg-card-title">{mat.title}</h3>
-                <span className="asg-unit-tag">{mat.unit}</span>
-                <p className="asg-card-desc">{mat.description}</p>
+                <h3 className="asg-card-title">{td(mat.title)}</h3>
+                <span className="asg-unit-tag">{td(mat.unit)}</span>
+                <p className="asg-card-desc">{td(mat.description)}</p>
 
                 <div className="asg-card-info-strip">
-                  <span>File Size: <strong>{mat.size}</strong></span>
-                  <span>Uploaded: <strong>{mat.uploadDate}</strong></span>
+                  <span>{td("File Size:")} <strong>{mat.size}</strong></span>
+                  <span>{td("Uploaded:")} <strong>{mat.uploadDate}</strong></span>
                 </div>
 
                 <div className="asg-card-footer-actions">
@@ -778,7 +780,7 @@ export default function Assignments({ initialMode = "student", currentStudentUse
                     className="asg-btn asg-btn-secondary flex-1"
                   >
                     <Download size={14} />
-                    <span>Download</span>
+                    <span>{t("common.download", "Download")}</span>
                   </button>
                   {portalMode === "faculty" && (
                     <button
@@ -806,9 +808,9 @@ export default function Assignments({ initialMode = "student", currentStudentUse
             <div className="asg-modal-header">
               <div>
                 <span className="asg-card-class">{activeSubmitAsg.classCode}</span>
-                <h3 className="asg-modal-title">Submit Solution: {activeSubmitAsg.title}</h3>
+                <h3 className="asg-modal-title">{td("Submit Solution:")} {td(activeSubmitAsg.title)}</h3>
                 <p className="asg-modal-subtitle">
-                  Due: {activeSubmitAsg.dueDate} â€¢ Max Score: {activeSubmitAsg.totalMarks} Marks
+                  {td("Due:")} {activeSubmitAsg.dueDate} • {td("Max Score:")} {activeSubmitAsg.totalMarks} {td("Marks")}
                 </p>
               </div>
               <button
@@ -823,8 +825,8 @@ export default function Assignments({ initialMode = "student", currentStudentUse
             <div className="asg-modal-body">
               {/* Instructions Box */}
               <div className="student-asg-instructions-box">
-                <h4>Assignment Instructions &amp; Rubric:</h4>
-                <p>{activeSubmitAsg.description}</p>
+                <h4>{td("Assignment Instructions & Rubric:")}</h4>
+                <p>{td(activeSubmitAsg.description)}</p>
               </div>
 
               {/* Existing Grade if evaluated */}
@@ -835,8 +837,8 @@ export default function Assignments({ initialMode = "student", currentStudentUse
                     <div className="student-graded-alert">
                       <CheckCircle2 size={18} />
                       <div>
-                        <strong>Evaluated by Faculty:</strong> {sub.marks} / {activeSubmitAsg.totalMarks} Marks.
-                        {sub.feedback && <span> &ldquo;{sub.feedback}&rdquo;</span>}
+                        <strong>{td("Evaluated by Faculty:")}</strong> {sub.marks} / {activeSubmitAsg.totalMarks} {td("Marks")}.
+                        {sub.feedback && <span> &ldquo;{td(sub.feedback)}&rdquo;</span>}
                       </div>
                     </div>
                   );
@@ -847,17 +849,17 @@ export default function Assignments({ initialMode = "student", currentStudentUse
               {submissionError && (
                 <div className="form-error-alert" style={{ marginBottom: "1rem" }}>
                   <AlertCircle size={15} />
-                  <span>{submissionError}</span>
+                  <span>{td(submissionError)}</span>
                 </div>
               )}
 
               <form onSubmit={handleConfirmStudentSubmission}>
                 <div className="asg-form-group">
-                  <label className="asg-label">Student Details</label>
+                  <label className="asg-label">{td("Student Details")}</label>
                   <input
                     type="text"
                     disabled
-                    value={`${currentStudent.name} (${currentStudent.rollNo}) â€¢ ${currentStudent.section}`}
+                    value={`${currentStudent.name} (${currentStudent.rollNo}) • ${currentStudent.section}`}
                     className="asg-input disabled-input"
                   />
                 </div>
@@ -928,9 +930,9 @@ export default function Assignments({ initialMode = "student", currentStudentUse
             <div className="asg-modal-header">
               <div>
                 <span className="asg-card-class">{activeGradingAsg.classCode}</span>
-                <h3 className="asg-modal-title">Submissions: {activeGradingAsg.title}</h3>
+                <h3 className="asg-modal-title">{td("Submissions:")} {td(activeGradingAsg.title)}</h3>
                 <p className="asg-modal-subtitle">
-                  Max Marks: {activeGradingAsg.totalMarks} â€¢ Due: {activeGradingAsg.dueDate}
+                  {td("Max Marks:")} {activeGradingAsg.totalMarks} • {td("Due:")} {activeGradingAsg.dueDate}
                 </p>
               </div>
               <button
@@ -1087,7 +1089,7 @@ export default function Assignments({ initialMode = "student", currentStudentUse
                   >
                     {assignedClassesData.map((c) => (
                       <option key={c.id} value={c.id}>
-                        {c.code} â€¢ {c.name} ({c.section})
+                        {c.code} • {c.name} ({c.section})
                       </option>
                     ))}
                   </select>
@@ -1186,7 +1188,7 @@ export default function Assignments({ initialMode = "student", currentStudentUse
                   >
                     {assignedClassesData.map((c) => (
                       <option key={c.id} value={c.id}>
-                        {c.code} â€¢ {c.name} ({c.section})
+                        {c.code} • {c.name} ({c.section})
                       </option>
                     ))}
                   </select>

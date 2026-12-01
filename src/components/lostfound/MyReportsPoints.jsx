@@ -1,4 +1,5 @@
 import React from "react";
+import { useLanguage } from "../../context/LanguageContext";
 import ItemCard from "./ItemCard";
 
 function MyReportsPoints({
@@ -16,6 +17,7 @@ function MyReportsPoints({
   isRewardExpired,
   studentName = "Aanvi",
 }) {
+  const { td } = useLanguage();
   return (
     <>
       {/* =====================================================
@@ -26,10 +28,10 @@ function MyReportsPoints({
           <div className="reports-filter-bar">
             <div className="filter-title-group">
               <h3 className="section-title">
-                {studentName}&apos;s Submitted Reports
+                {studentName}&apos;s {td("Submitted Reports")}
               </h3>
               <span className="section-subtitle">
-                All reports submitted by you. Active reports remain on the campus map for 3 hours; expired reports remain permanently archived in your history.
+                {td("All reports submitted by you. Active reports remain on the campus map for 3 hours; expired reports remain permanently archived in your history.")}
               </span>
             </div>
 
@@ -39,7 +41,7 @@ function MyReportsPoints({
                 className={`filter-chip ${reportsFilter === "all" ? "active" : ""}`}
                 onClick={() => setReportsFilter("all")}
               >
-                All Reports ({reports.length})
+                {td("All Reports")} ({reports.length})
               </button>
 
               <button
@@ -47,7 +49,7 @@ function MyReportsPoints({
                 className={`filter-chip ${reportsFilter === "active" ? "active" : ""}`}
                 onClick={() => setReportsFilter("active")}
               >
-                Active on Map (
+                {td("Active on Map")} (
                 {
                   reports.filter(
                     (r) => r.status === "active" && !isReportExpired(r)
@@ -61,7 +63,7 @@ function MyReportsPoints({
                 className={`filter-chip ${reportsFilter === "resolved" ? "active" : ""}`}
                 onClick={() => setReportsFilter("resolved")}
               >
-                Resolved ({resolvedCount})
+                {td("Resolved")} ({resolvedCount})
               </button>
 
               <button
@@ -69,7 +71,7 @@ function MyReportsPoints({
                 className={`filter-chip ${reportsFilter === "expired" ? "active" : ""}`}
                 onClick={() => setReportsFilter("expired")}
               >
-                Expired &gt; 3h (
+                {td("Expired > 3h")} (
                 {
                   reports.filter(
                     (r) => isReportExpired(r) && r.status !== "resolved"
@@ -112,7 +114,7 @@ function MyReportsPoints({
               return true;
             }).length === 0 && (
               <div className="empty-state-box full-width">
-                <p>No reports match the selected filter category.</p>
+                <p>{td("No reports match the selected filter category.")}</p>
               </div>
             )}
           </div>
@@ -127,26 +129,26 @@ function MyReportsPoints({
           <div className="lostfound-card points-overview-card">
             <div className="points-header-row">
               <div>
-                <span className="points-pre-title">COMMUNITY REWARD BALANCE</span>
-                <h3 className="points-main-title">{studentName}&apos;s Points Ledger</h3>
+                <span className="points-pre-title">{td("COMMUNITY REWARD BALANCE")}</span>
+                <h3 className="points-main-title">{studentName}&apos;s {td("Points Ledger")}</h3>
                 <p className="points-desc-text">
-                  Earn 100 points for every recovered item once the receiver confirms handover. Accumulate 1,000 points to unlock a one-day campus outlet discount voucher!
+                  {td("Earn 100 points for every recovered item once the receiver confirms handover. Accumulate 1,000 points to unlock a one-day campus outlet discount voucher!")}
                 </p>
               </div>
 
               <div className="points-badge-display">
                 <span className="points-number">{points}</span>
-                <span className="points-label">Total Points</span>
+                <span className="points-label">{td("Total Points")}</span>
               </div>
             </div>
 
             <div className="points-progress-block">
               <div className="progress-labels-row">
                 <span className="progress-goal-text">
-                  Progress to 1,000-Point Food Voucher
+                  {td("Progress to 1,000-Point Food Voucher")}
                 </span>
                 <span className="progress-fraction">
-                  {points} / 1000 Points
+                  {points} / 1000 {td("Points")}
                 </span>
               </div>
 
@@ -162,11 +164,11 @@ function MyReportsPoints({
               <div className="progress-helper-text">
                 {points >= 1000 ? (
                   <span className="text-green font-medium">
-                    âœ“ 1,000-point threshold reached! Campus outlet discount voucher unlocked below.
+                    ✓ {td("1,000-point threshold reached! Campus outlet discount voucher unlocked below.")}
                   </span>
                 ) : (
                   <span>
-                    {1000 - points} more points required to unlock your one-day campus outlet discount voucher.
+                    {1000 - points} {td("more points required to unlock your one-day campus outlet discount voucher.")}
                   </span>
                 )}
               </div>
@@ -175,50 +177,50 @@ function MyReportsPoints({
 
           <div className="lostfound-card reward-voucher-card">
             <div className="reward-card-header">
-              <h4 className="reward-title">Campus Outlet Discount Voucher</h4>
+              <h4 className="reward-title">{td("Campus Outlet Discount Voucher")}</h4>
               <span className="reward-sub">
-                1-Day Valid Voucher â€¢ Unlocks automatically at 1,000 points threshold
+                {td("1-Day Valid Voucher • Unlocks automatically at 1,000 points threshold")}
               </span>
             </div>
 
             {reward ? (
               <div className="unlocked-voucher-content">
                 <div className="voucher-highlight-banner">
-                  <span className="voucher-outlet">{reward.outlet || "Campus Food Court & Cafe"}</span>
-                  <span className="voucher-amount">{reward.discount || "25% OFF Meal Voucher"}</span>
+                  <span className="voucher-outlet">{td(reward.outlet || "Campus Food Court & Cafe")}</span>
+                  <span className="voucher-amount">{td(reward.discount || "25% OFF Meal Voucher")}</span>
                 </div>
 
                 <div className="voucher-details-grid">
                   <div className="voucher-detail-col">
-                    <span className="detail-name">Voucher Code</span>
+                    <span className="detail-name">{td("Voucher Code")}</span>
                     <span className="detail-value voucher-code-text">
                       {reward.voucherCode || "UNISPHERE-FOOD-1000"}
                     </span>
                   </div>
 
                   <div className="voucher-detail-col">
-                    <span className="detail-name">Date Issued</span>
+                    <span className="detail-name">{td("Date Issued")}</span>
                     <span className="detail-value">
                       {formatDate(reward.issuedAt)}
                     </span>
                   </div>
 
                   <div className="voucher-detail-col">
-                    <span className="detail-name">Expiry Date (1-Day Validity)</span>
+                    <span className="detail-name">{td("Expiry Date (1-Day Validity)")}</span>
                     <span className="detail-value">
                       {formatDate(reward.expiresAt)}
                     </span>
                   </div>
 
                   <div className="voucher-detail-col">
-                    <span className="detail-name">Status</span>
+                    <span className="detail-name">{td("Status")}</span>
                     {isRewardExpired ? (
                       <span className="voucher-status-badge status-expired">
-                        Reward Expired (&gt;24h)
+                        {td("Reward Expired (>24h)")}
                       </span>
                     ) : (
                       <span className="voucher-status-badge status-valid">
-                        Active â€¢ Valid for 24 Hours
+                        {td("Active • Valid for 24 Hours")}
                       </span>
                     )}
                   </div>
@@ -226,19 +228,19 @@ function MyReportsPoints({
 
                 <div className="voucher-rules-footer">
                   <p>
-                    Present this voucher code at any campus food outlet counter within 24 hours of issuance to redeem your configured discount voucher.
+                    {td("Present this voucher code at any campus food outlet counter within 24 hours of issuance to redeem your configured discount voucher.")}
                   </p>
                 </div>
               </div>
             ) : (
               <div className="locked-voucher-state">
                 <div className="locked-shield-icon">
-                  <span className="shield-symbol">ðŸŽ«</span>
+                  <span className="shield-symbol">🎫</span>
                 </div>
 
-                <h5 className="locked-title">Reward Voucher Locked</h5>
+                <h5 className="locked-title">{td("Reward Voucher Locked")}</h5>
                 <p className="locked-desc">
-                  Report and verify returned belongings to reach 1,000 points. Once achieved, an official 1-day campus outlet discount voucher valid for 24 hours will automatically unlock here.
+                  {td("Report and verify returned belongings to reach 1,000 points. Once achieved, an official 1-day campus outlet discount voucher valid for 24 hours will automatically unlock here.")}
                 </p>
               </div>
             )}

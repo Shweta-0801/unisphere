@@ -19,7 +19,7 @@ import EnrollStudentModal from "./EnrollStudentModal";
 import { FACULTY_CLASSES_KEY, FACULTY_STUDENTS_KEY, removeStudent } from "../../utils/enrollmentService";
 
 export default function MyClasses() {
-  const { t } = useLanguage();
+  const { t, td } = useLanguage();
   // Storage keys for persisting teacher data
   const CLASSES_KEY = FACULTY_CLASSES_KEY || "unisphere_faculty_classes";
   const STUDENTS_KEY = FACULTY_STUDENTS_KEY || "unisphere_faculty_students";
@@ -309,15 +309,15 @@ export default function MyClasses() {
           <span className={`mc-stat-val ${Number(stats.average) >= 75 ? "stat-safe" : "stat-risk"}`}>
             {stats.average}%
           </span>
-          <span className="mc-stat-sub">University cutoff is 75%</span>
+          <span className="mc-stat-sub">{td("University cutoff is 75%")}</span>
         </div>
 
         <div className="mc-stat-box">
           <span className="mc-stat-label">{t("myClasses.studentsAtRisk", "Students Below 75% Cutoff")}</span>
           <span className={`mc-stat-val ${stats.atRisk > 0 ? "stat-risk" : "stat-safe"}`}>
-            {stats.atRisk} At Risk
+            {stats.atRisk} {td("At Risk")}
           </span>
-          <span className="mc-stat-sub">Requires attendance condonation notice</span>
+          <span className="mc-stat-sub">{td("Requires attendance condonation notice")}</span>
         </div>
       </div>
 
@@ -376,20 +376,20 @@ export default function MyClasses() {
         {filteredStudents.length === 0 ? (
           <div className="mc-empty-state">
             <Users size={36} className="mc-empty-icon" />
-            <h3>No students found</h3>
-            <p>Try adjusting your search query or reset the filter.</p>
+            <h3>{td("No students found")}</h3>
+            <p>{td("Try adjusting your search query or reset the filter.")}</p>
           </div>
         ) : (
           <div className="mc-table-wrapper">
             <table className="mc-table">
               <thead>
                 <tr>
-                  <th>Roll Number</th>
-                  <th>Student Name</th>
-                  <th>Classes Attended</th>
-                  <th>Attendance %</th>
-                  <th>Cutoff Status</th>
-                  <th style={{ textAlign: "right" }}>Actions</th>
+                  <th>{td("Roll Number")}</th>
+                  <th>{td("Student Name")}</th>
+                  <th>{td("Classes Attended")}</th>
+                  <th>{td("Attendance %")}</th>
+                  <th>{td("Cutoff Status")}</th>
+                  <th style={{ textAlign: "right" }}>{td("Actions")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -405,7 +405,7 @@ export default function MyClasses() {
                         <div className="mc-student-email">{student.email}</div>
                       </td>
                       <td>
-                        <strong>{student.classesAttended}</strong> / {student.totalClasses} classes
+                        <strong>{student.classesAttended}</strong> / {student.totalClasses} {td("classes")}
                       </td>
                       <td>
                         <span className={`mc-pct-val ${isBelowCutoff ? "stat-risk" : "stat-safe"}`}>
@@ -416,11 +416,11 @@ export default function MyClasses() {
                         <span className={`mc-status-pill ${isBelowCutoff ? "pill-risk" : "pill-safe"}`}>
                           {isBelowCutoff ? (
                             <>
-                              <AlertTriangle size={11} /> At Risk (&lt;75%)
+                              <AlertTriangle size={11} /> {td("At Risk (<75%)")}
                             </>
                           ) : (
                             <>
-                              <CheckCircle2 size={11} /> Safe
+                              <CheckCircle2 size={11} /> {td("Safe")}
                             </>
                           )}
                         </span>
@@ -432,7 +432,7 @@ export default function MyClasses() {
                             onClick={() => setSelectedStudent(student)}
                             className="mc-btn mc-btn-secondary mc-btn-sm"
                           >
-                            View Details
+                            {t("common.viewDetails", "View Details")}
                           </button>
                           <button
                             type="button"
@@ -691,8 +691,8 @@ export default function MyClasses() {
                   width: "36px",
                   height: "36px",
                   borderRadius: "50%",
-                  background: "#FBEBED",
-                  color: "#8C2A3E",
+                  background: "var(--danger-bg, rgba(140, 42, 62, 0.14))",
+                  color: "var(--danger, #E06C75)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",

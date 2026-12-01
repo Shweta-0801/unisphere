@@ -478,6 +478,32 @@ input, select, textarea {
   font-size: 0.75rem;
 }
 
+/* Quick Summary Strip */
+.notes-summary-strip {
+  display: flex;
+  gap: 12px;
+  margin: 16px 24px 0;
+  flex-wrap: wrap;
+}
+
+.notes-summary-pill {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  transition: background-color var(--transition-normal), border-color var(--transition-normal), color var(--transition-normal);
+}
+
+.notes-summary-pill strong {
+  color: var(--primary);
+}
+
 /* =============================================================================
    3. MODULE BODY CONTAINER
    ============================================================================= */
@@ -1557,11 +1583,13 @@ input, select, textarea {
   border: 1px solid var(--border-color);
   font-size: 0.85rem;
   background: var(--bg-card-alt);
+  color: var(--text-primary);
 }
 
 .input-text:focus {
-  background: #ffffff;
+  background: var(--bg-card);
   border-color: var(--primary);
+  outline: none;
 }
 
 .form-grid-2 {

@@ -420,30 +420,50 @@
   border-color: #4A3A46;
 }
 
-[data-theme="dark"] .role-icon-halo {
+[data-theme="dark"] .role-icon-halo,
+[data-theme="dark"] .halo-student,
+[data-theme="dark"] .halo-faculty {
   background-color: #3D2D37;
   color: #D4A3B2;
 }
 
+[data-theme="dark"] .role-card-title,
 [data-theme="dark"] .role-title {
   color: #F2E8EB;
 }
 
+[data-theme="dark"] .role-card-desc,
 [data-theme="dark"] .role-desc {
   color: #C0ADB5;
+}
+
+[data-theme="dark"] .role-features-list {
+  border-top-color: #41343D;
 }
 
 [data-theme="dark"] .role-feature-item {
   color: #C0ADB5;
 }
 
-[data-theme="dark"] .role-btn-primary {
+[data-theme="dark"] .role-btn-primary,
+[data-theme="dark"] .btn-student,
+[data-theme="dark"] .btn-faculty {
   background-color: #A45E77;
   color: #FFFFFF;
 }
 
-[data-theme="dark"] .role-btn-primary:hover {
+[data-theme="dark"] .role-btn-primary:hover,
+[data-theme="dark"] .btn-student:hover,
+[data-theme="dark"] .btn-faculty:hover {
   background-color: #B86E87;
+}
+
+[data-theme="dark"] .role-btn-link {
+  color: #D4A3B2;
+}
+
+[data-theme="dark"] .role-btn-link:hover {
+  color: #F2E8EB;
 }
 
 [data-theme="dark"] .role-phase-note,

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useLanguage } from '../../context/LanguageContext';
 
 export function ComplaintsList({
   complaints = [],
@@ -6,6 +7,7 @@ export function ComplaintsList({
   onDeleteComplaint,
   onNewComplaintClick
 }) {
+  const { td } = useLanguage();
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [selectedComplaint, setSelectedComplaint] = useState(null);
@@ -40,7 +42,7 @@ export function ComplaintsList({
           <input
             type="text"
             className="search-input"
-            placeholder="Search by subject, venue, ticket ID..."
+            placeholder={td("Search by subject, venue, ticket ID...")}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
@@ -54,7 +56,7 @@ export function ComplaintsList({
               className={`status-tab ${statusFilter === opt ? 'status-tab--active' : ''}`}
               onClick={() => setStatusFilter(opt)}
             >
-              {opt}
+              {td(opt)}
             </button>
           ))}
         </div>
@@ -64,11 +66,11 @@ export function ComplaintsList({
       {filtered.length === 0 ? (
         <div className="empty-state">
           <div className="empty-state-icon">📭</div>
-          <h3 className="empty-state-title">No Complaints Found</h3>
+          <h3 className="empty-state-title">{td("No Complaints Found")}</h3>
           <p className="empty-state-description">
             {searchQuery || statusFilter !== 'ALL'
-              ? 'Try changing your search keywords or filter tab.'
-              : 'You have not registered any grievances yet.'}
+              ? td('Try changing your search keywords or filter tab.')
+              : td('You have not registered any grievances yet.')}
           </p>
           {onNewComplaintClick && (
             <button
@@ -76,7 +78,7 @@ export function ComplaintsList({
               className="empty-state-action"
               onClick={onNewComplaintClick}
             >
-              + File New Complaint
+              + {td("File New Complaint")}
             </button>
           )}
         </div>
@@ -90,7 +92,7 @@ export function ComplaintsList({
                   <div className="ticket-header">
                     <div className={`ticket-cat-badge complaint-category-color--${item.categoryId || 'default'}`}>
                       <span>{item.categoryIcon || '📌'}</span>
-                      <span>{item.categoryName || 'General'}</span>
+                      <span>{td(item.categoryName || 'General')}</span>
                     </div>
 
                     <button
@@ -99,20 +101,20 @@ export function ComplaintsList({
                       title="Click to cycle status: Submitted -> Pending -> In Progress -> Resolved"
                       onClick={() => onStatusChange && onStatusChange(item.id, getNextStatus(item.status))}
                     >
-                      {item.status} ↻
+                      {td(item.status)} ↻
                     </button>
                   </div>
 
-                  <h4 className="ticket-subject">{item.subject}</h4>
-                  <p className="ticket-desc">{item.description}</p>
+                  <h4 className="ticket-subject">{td(item.subject)}</h4>
+                  <p className="ticket-desc">{td(item.description)}</p>
                 </div>
 
                 <div>
                   <div className="ticket-meta">
-                    <span>📍 {item.location}</span>
+                    <span>📍 {td(item.location)}</span>
                     <span>📅 {item.date}</span>
-                    <span>⚡ {item.priority || 'Medium'}</span>
-                    {(item.attachmentName || item.attachmentUrl) && <span>📎 Photo</span>}
+                    <span>⚡ {td(item.priority || 'Medium')}</span>
+                    {(item.attachmentName || item.attachmentUrl) && <span>📎 {td("Photo")}</span>}
                   </div>
 
                   <div className="ticket-actions">
@@ -121,7 +123,7 @@ export function ComplaintsList({
                       className="view-details-btn"
                       onClick={() => setSelectedComplaint(item)}
                     >
-                      View Details &rarr;
+                      {td("View Details")} &rarr;
                     </button>
                     {onDeleteComplaint && (
                       <button
@@ -129,7 +131,7 @@ export function ComplaintsList({
                         className="delete-btn"
                         onClick={() => onDeleteComplaint(item.id)}
                       >
-                        Delete
+                        {td("Delete")}
                       </button>
                     )}
                   </div>
@@ -147,9 +149,9 @@ export function ComplaintsList({
             <div className="complaint-modal-header">
               <div>
                 <span className="complaint-modal-ticket-id">
-                  TICKET #{selectedComplaint.id}
+                  {td("TICKET")} #{selectedComplaint.id}
                 </span>
-                <h3 className="complaint-modal-title">{selectedComplaint.subject}</h3>
+                <h3 className="complaint-modal-title">{td(selectedComplaint.subject)}</h3>
               </div>
               <button
                 type="button"
@@ -162,35 +164,35 @@ export function ComplaintsList({
 
             <div className="complaint-modal-details">
               <div className="complaint-modal-detail-row">
-                <strong>Department:</strong> {selectedComplaint.categoryName} ({selectedComplaint.categoryIcon})
+                <strong>{td("Department:")}</strong> {td(selectedComplaint.categoryName)} ({selectedComplaint.categoryIcon})
               </div>
               <div className="complaint-modal-detail-row">
-                <strong>Location:</strong> {selectedComplaint.location}
+                <strong>{td("Location:")}</strong> {td(selectedComplaint.location)}
               </div>
               <div className="complaint-modal-detail-row">
-                <strong>Date Reported:</strong> {selectedComplaint.date}
+                <strong>{td("Date Reported:")}</strong> {selectedComplaint.date}
               </div>
               <div className="complaint-modal-detail-row">
-                <strong>Priority:</strong> {selectedComplaint.priority || 'Medium'}
+                <strong>{td("Priority:")}</strong> {td(selectedComplaint.priority || 'Medium')}
               </div>
               <div className="complaint-modal-detail-row complaint-modal-detail-row--last">
-                <strong>Current Status:</strong>{' '}
+                <strong>{td("Current Status:")}</strong>{' '}
                 <span className={`complaint-modal-status complaint-modal-status--${(selectedComplaint.status || 'submitted').toLowerCase().replace(/\s+/g, '-')}`}>
-                  {selectedComplaint.status}
+                  {td(selectedComplaint.status)}
                 </span>
               </div>
             </div>
 
             <div className="complaint-modal-section">
-              <h5 className="complaint-modal-section-title">Description:</h5>
+              <h5 className="complaint-modal-section-title">{td("Description:")}</h5>
               <p className="complaint-modal-description">
-                {selectedComplaint.description}
+                {td(selectedComplaint.description)}
               </p>
             </div>
 
             {selectedComplaint.attachmentUrl && selectedComplaint.attachmentUrl.startsWith('data:image') && (
               <div className="complaint-modal-section">
-                <h5 className="complaint-modal-section-title">Attached Photo:</h5>
+                <h5 className="complaint-modal-section-title">{td("Attached Photo:")}</h5>
                 <img
                   src={selectedComplaint.attachmentUrl}
                   alt="Attachment"
@@ -211,7 +213,7 @@ export function ComplaintsList({
                     setSelectedComplaint((prev) => ({ ...prev, status: next }));
                   }}
                 >
-                  Mark as {getNextStatus(selectedComplaint.status)}
+                  {td("Mark as")} {td(getNextStatus(selectedComplaint.status))}
                 </button>
               )}
               <button
@@ -219,7 +221,7 @@ export function ComplaintsList({
                 className="complaint-modal-close-btn"
                 onClick={() => setSelectedComplaint(null)}
               >
-                Close
+                {td("Close")}
               </button>
             </div>
           </div>
