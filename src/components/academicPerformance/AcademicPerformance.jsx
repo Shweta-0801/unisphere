@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import PerformanceNavbar from "./PerformanceNavbar";
 import PerformanceOverview from "./PerformanceOverview";
 import ClassPerformance from "./ClassPerformance";
@@ -6,11 +6,11 @@ import StudentMarks from "./StudentMarks";
 import PerformanceAnalysis from "./PerformanceAnalysis";
 import PerformanceStats from "./PerformanceStats";
 import {
-  teacherProfile,
   classesList,
   loadStoredStudents,
   saveStoredStudents,
-  getTeacherDashboardStats
+  getTeacherDashboardStats,
+  validateStudentMarks
 } from "../../data/teacherDashboardData";
 import "./AcademicPerformance.css";
 
@@ -36,8 +36,13 @@ export default function AcademicPerformance() {
   // Compute live dashboard stats
   const stats = getTeacherDashboardStats(students);
 
-  // Update marks for a specific student
+  // Validate and persist marks for a specific student
   const handleUpdateMarks = (studentId, updatedMarks) => {
+    const validation = validateStudentMarks(updatedMarks);
+    if (!validation.isValid) {
+      return { success: false, errors: validation.errors };
+    }
+
     setStudents((prev) => {
       const updated = prev.map((st) => {
         if (st.id === studentId) {
@@ -45,7 +50,7 @@ export default function AcademicPerformance() {
             ...st,
             marks: {
               ...st.marks,
-              ...updatedMarks
+              ...validation.parsed
             }
           };
         }
@@ -55,6 +60,8 @@ export default function AcademicPerformance() {
       saveStoredStudents(updated);
       return updated;
     });
+
+    return { success: true, parsed: validation.parsed };
   };
 
   return (
