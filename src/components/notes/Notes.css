@@ -1996,3 +1996,225 @@ input, select, textarea {
   border-left-color: #A45E77;
   color: #F2E8EB;
 }
+
+/* =============================================================================
+   VERIFICATION WORKFLOW, FILE UPLOAD & ACCESSIBILITY ENHANCEMENTS
+   ============================================================================= */
+.portal-module-wrapper button:focus-visible,
+.portal-module-wrapper input:focus-visible,
+.portal-module-wrapper select:focus-visible,
+.portal-module-wrapper textarea:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: var(--radius-full);
+  white-space: nowrap;
+}
+
+.status-pill.status-verified {
+  background: var(--success-light);
+  color: var(--success);
+  border: 1px solid #C5DEC9;
+}
+
+.status-pill.status-pending {
+  background: #FAF5E8;
+  color: #7A5C1E;
+  border: 1px solid #E8DCBE;
+}
+
+.status-pill.status-rejected {
+  background: #FAF0F0;
+  color: #8C2A3E;
+  border: 1px solid #ECCBCB;
+}
+
+.note-card-rejected {
+  border-color: #ECCBCB;
+  opacity: 0.94;
+}
+
+.note-rejection-reason {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 8px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: #FAF0F0;
+  border: 1px solid #ECCBCB;
+  color: #8C2A3E;
+  font-size: 0.725rem;
+  font-weight: 600;
+}
+
+.note-verify-bar {
+  padding: 8px 18px;
+  background: var(--bg-page);
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.verify-bar-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.verify-bar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-verify-action {
+  padding: 3px 9px;
+  border-radius: 9999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+}
+
+.btn-verify-action:hover:not(:disabled) {
+  border-color: var(--primary);
+}
+
+.btn-verify-action:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.btn-verify-action.verify.active {
+  background: var(--success-light);
+  color: var(--success);
+  border-color: #C5DEC9;
+}
+
+.btn-verify-action.pending.active {
+  background: #FAF5E8;
+  color: #7A5C1E;
+  border-color: #E8DCBE;
+}
+
+.btn-verify-action.reject.active {
+  background: #FAF0F0;
+  color: #8C2A3E;
+  border-color: #ECCBCB;
+}
+
+.btn-card-action.disabled-rejected,
+.btn-buy-from-preview.disabled-rejected {
+  background: var(--bg-card-alt);
+  color: var(--text-muted);
+  border: 1px solid var(--border-color);
+  cursor: not-allowed;
+  opacity: 0.75;
+}
+
+.file-upload-dropzone {
+  position: relative;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.file-upload-dropzone:hover,
+.file-upload-dropzone:focus-within {
+  border-color: var(--primary);
+  background: var(--bg-card-alt);
+}
+
+.file-upload-dropzone.dropzone-invalid {
+  border-color: #8C2A3E;
+  background: #FFF8F8;
+}
+
+.file-input-native {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+}
+
+.selected-file-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.selected-file-size {
+  font-size: 0.75rem;
+  color: var(--primary);
+  background: var(--primary-light);
+  padding: 2px 8px;
+  border-radius: 9999px;
+}
+
+.notes-error-banner {
+  color: #8C2A3E;
+  background: #FAF0F0;
+  border: 1px solid #ECCBCB;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.notes-field-error {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #8C2A3E;
+}
+
+.input-text.input-invalid {
+  border-color: #8C2A3E;
+}
+
+[data-theme="dark"] .status-pill.status-verified {
+  background: #25382B;
+  color: #68A878;
+  border-color: #395540;
+}
+
+[data-theme="dark"] .status-pill.status-pending {
+  background: #3A3022;
+  color: #E3BD72;
+  border-color: #544530;
+}
+
+[data-theme="dark"] .status-pill.status-rejected,
+[data-theme="dark"] .note-rejection-reason,
+[data-theme="dark"] .notes-error-banner {
+  background: #3D2428;
+  color: #F4A7AE;
+  border-color: #5A2B32;
+}
+
+[data-theme="dark"] .notes-field-error {
+  color: #F4A7AE;
+}
+
+[data-theme="dark"] .file-upload-dropzone.dropzone-invalid {
+  border-color: #E06C75;
+  background: #332026;
+}

@@ -17,12 +17,12 @@ export const studyRoomsData = [
     totalPages: 3,
     defaultPage: 1,
     host: "Rohan Patel",
-    membersCount: 4,
-    isJoined: false,
+    maxMembers: 6,
+    membersCount: 3,
     activeStudents: [
-      { id: "stu-2", name: "Rohan Patel", status: "Host", initials: "RP", color: "#3B302A" },
-      { id: "stu-3", name: "Kavya Deshmukh", status: "Member", initials: "KD", color: "#8D857D" },
-      { id: "stu-4", name: "Tanmay Sen", status: "Member", initials: "TS", color: "#B7A594" }
+      { id: "stu-2", userId: "seed-rohan-patel", name: "Rohan Patel", status: "Host", initials: "RP", color: "#3B302A" },
+      { id: "stu-3", userId: "seed-kavya-deshmukh", name: "Kavya Deshmukh", status: "Member", initials: "KD", color: "#8D857D" },
+      { id: "stu-4", userId: "seed-tanmay-sen", name: "Tanmay Sen", status: "Member", initials: "TS", color: "#B7A594" }
     ],
     chat: [
       { id: 1, sender: "Kavya Deshmukh", text: "Notice how the recurrence relation handles the base case when items have zero weight.", time: "07:15 PM", avatar: "KD" },
@@ -62,11 +62,11 @@ export const studyRoomsData = [
     totalPages: 2,
     defaultPage: 1,
     host: "Sneha Reddy",
-    membersCount: 3,
-    isJoined: false,
+    maxMembers: 5,
+    membersCount: 2,
     activeStudents: [
-      { id: "stu-5", name: "Sneha Reddy", status: "Host", initials: "SR", color: "#3B302A" },
-      { id: "stu-6", name: "Devansh Mehra", status: "Member", initials: "DM", color: "#8D857D" }
+      { id: "stu-5", userId: "seed-sneha-reddy", name: "Sneha Reddy", status: "Host", initials: "SR", color: "#3B302A" },
+      { id: "stu-6", userId: "seed-devansh-mehra", name: "Devansh Mehra", status: "Member", initials: "DM", color: "#8D857D" }
     ],
     chat: [
       { id: 1, sender: "Sneha Reddy", text: "Let's review BCNF vs 3NF dependency preservation before tomorrow's quiz.", time: "06:45 PM", avatar: "SR" }
@@ -99,11 +99,13 @@ export const studyRoomsData = [
     totalPages: 2,
     defaultPage: 1,
     host: "Ananya Iyer",
-    membersCount: 5,
-    isJoined: false,
+    maxMembers: 4,
+    membersCount: 4,
     activeStudents: [
-      { id: "stu-7", name: "Ananya Iyer", status: "Host", initials: "AI", color: "#3B302A" },
-      { id: "stu-8", name: "Kunal Verma", status: "Member", initials: "KV", color: "#8D857D" }
+      { id: "stu-7", userId: "seed-ananya-iyer", name: "Ananya Iyer", status: "Host", initials: "AI", color: "#3B302A" },
+      { id: "stu-8", userId: "seed-kunal-verma", name: "Kunal Verma", status: "Member", initials: "KV", color: "#8D857D" },
+      { id: "stu-11", userId: "seed-arjun-mehta", name: "Arjun Mehta", status: "Member", initials: "AM", color: "#B7A594" },
+      { id: "stu-12", userId: "seed-diya-kapoor", name: "Diya Kapoor", status: "Member", initials: "DK", color: "#542D3A" }
     ],
     chat: [
       { id: 1, sender: "Ananya Iyer", text: "Uploaded solved numericals for Banker's Algorithm safety state vector checks.", time: "05:20 PM", avatar: "AI" }
@@ -136,11 +138,11 @@ export const studyRoomsData = [
     totalPages: 2,
     defaultPage: 1,
     host: "Vikram Malhotra",
-    membersCount: 4,
-    isJoined: false,
+    maxMembers: 6,
+    membersCount: 2,
     activeStudents: [
-      { id: "stu-9", name: "Vikram Malhotra", status: "Host", initials: "VM", color: "#3B302A" },
-      { id: "stu-10", name: "Priya Nair", status: "Member", initials: "PN", color: "#8D857D" }
+      { id: "stu-9", userId: "seed-vikram-malhotra", name: "Vikram Malhotra", status: "Host", initials: "VM", color: "#3B302A" },
+      { id: "stu-10", userId: "seed-priya-nair", name: "Priya Nair", status: "Member", initials: "PN", color: "#8D857D" }
     ],
     chat: [
       { id: 1, sender: "Vikram Malhotra", text: "Let's review SYN flood attacks and SYN cookies before viva.", time: "04:10 PM", avatar: "VM" }

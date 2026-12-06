@@ -1642,3 +1642,87 @@
   background-color: #B8728B;
   border-color: #B8728B;
 }
+
+/* Capacity, Validation & Accessibility Enhancements */
+.group-study-page-root button:focus-visible,
+.group-study-page-root input:focus-visible,
+.group-study-page-root select:focus-visible,
+.group-study-page-root textarea:focus-visible {
+  outline: 2px solid #542D3A;
+  outline-offset: 2px;
+}
+
+.group-status-pill.status-full {
+  color: #8C2A3E;
+  background-color: #FAF0F0;
+  border-color: #ECCBCB;
+}
+
+.group-members-badge.badge-full {
+  background-color: #FAF0F0;
+  color: #8C2A3E;
+  border: 1px solid #ECCBCB;
+}
+
+.btn-group-join.room-full-disabled,
+.btn-group-join:disabled {
+  background-color: #EAE8E4;
+  color: #8D857D;
+  border-color: #D6D0C8;
+  cursor: not-allowed;
+}
+
+.btn-group-join.room-full-disabled:hover,
+.btn-group-join:disabled:hover {
+  background-color: #EAE8E4;
+}
+
+.group-field-error,
+.chat-inline-error {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #8C2A3E;
+}
+
+.chat-inline-error {
+  padding: 6px 12px 0;
+  margin-top: 0;
+}
+
+.group-form-input.input-invalid,
+.chat-input-field.input-invalid {
+  border-color: #8C2A3E;
+}
+
+[data-theme="dark"] .group-study-page-root button:focus-visible,
+[data-theme="dark"] .group-study-page-root input:focus-visible,
+[data-theme="dark"] .group-study-page-root select:focus-visible,
+[data-theme="dark"] .group-study-page-root textarea:focus-visible {
+  outline-color: #D4A3B2;
+}
+
+[data-theme="dark"] .group-status-pill.status-full,
+[data-theme="dark"] .group-members-badge.badge-full {
+  background-color: #3D2428;
+  color: #F4A7AE;
+  border-color: #5A2B32;
+}
+
+[data-theme="dark"] .btn-group-join.room-full-disabled,
+[data-theme="dark"] .btn-group-join:disabled {
+  background-color: #271F25;
+  color: #9E8C94;
+  border-color: #41343D;
+}
+
+[data-theme="dark"] .group-field-error,
+[data-theme="dark"] .chat-inline-error {
+  color: #F4A7AE;
+}
+
+[data-theme="dark"] .group-form-input.input-invalid,
+[data-theme="dark"] .chat-input-field.input-invalid {
+  border-color: #E06C75;
+}
