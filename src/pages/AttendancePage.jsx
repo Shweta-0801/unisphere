@@ -25,6 +25,7 @@ import AddSubjectModal from "../components/attendance/AddSubjectModal";
 import { loadFromStorage, saveToStorage } from "../utils/storage";
 import AppLayout from "../components/layout/AppLayout";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../context/LanguageContext";
 import { getStoredAttendanceHistory } from "../data/teacherData";
 import "../components/attendance/Attendance.css";
 
@@ -69,6 +70,7 @@ const DEFAULT_SUBJECTS = [
 
 function AttendancePage() {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [activeSection, setActiveSection] = useState("Overview");
 
   // Global target percentage (default 75%)

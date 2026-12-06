@@ -777,7 +777,8 @@ export default function GroupStudyPage() {
                     placeholder="e.g. Graph Algorithms & Dijkstra Walkthrough"
                     value={newGroupData.title}
                     onChange={(e) => {
-                      setNewGroupData({ ...newGroupData, title: e.target.value });
+                      const val = e.target.value;
+                      setNewGroupData((prev) => ({ ...prev, title: val }));
                       if (formErrors.title) setFormErrors((prev) => ({ ...prev, title: "" }));
                     }}
                     className={`group-form-input ${formErrors.title ? "input-invalid" : ""}`}
@@ -795,7 +796,8 @@ export default function GroupStudyPage() {
                       id="group-subject-select"
                       value={newGroupData.subject}
                       onChange={(e) => {
-                        setNewGroupData({ ...newGroupData, subject: e.target.value });
+                        const val = e.target.value;
+                        setNewGroupData((prev) => ({ ...prev, subject: val }));
                         if (formErrors.subject) setFormErrors((prev) => ({ ...prev, subject: "" }));
                       }}
                       className="group-form-select"
@@ -820,7 +822,8 @@ export default function GroupStudyPage() {
                       step="1"
                       value={newGroupData.maxMembers}
                       onChange={(e) => {
-                        setNewGroupData({ ...newGroupData, maxMembers: e.target.value });
+                        const val = e.target.value;
+                        setNewGroupData((prev) => ({ ...prev, maxMembers: val }));
                         if (formErrors.maxMembers) setFormErrors((prev) => ({ ...prev, maxMembers: "" }));
                       }}
                       className={`group-form-input ${formErrors.maxMembers ? "input-invalid" : ""}`}
@@ -841,7 +844,8 @@ export default function GroupStudyPage() {
                     placeholder="e.g. Shortest Path Trees, Adjacency Lists, Priority Queues"
                     value={newGroupData.topic}
                     onChange={(e) => {
-                      setNewGroupData({ ...newGroupData, topic: e.target.value });
+                      const val = e.target.value;
+                      setNewGroupData((prev) => ({ ...prev, topic: val }));
                       if (formErrors.topic) setFormErrors((prev) => ({ ...prev, topic: "" }));
                     }}
                     className={`group-form-input ${formErrors.topic ? "input-invalid" : ""}`}
@@ -859,9 +863,10 @@ export default function GroupStudyPage() {
                     type="text"
                     placeholder="e.g. Daily 5:00 PM – 6:30 PM or Weekends 11 AM"
                     value={newGroupData.schedule}
-                    onChange={(e) =>
-                      setNewGroupData({ ...newGroupData, schedule: e.target.value })
-                    }
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setNewGroupData((prev) => ({ ...prev, schedule: val }));
+                    }}
                     className="group-form-input"
                   />
                 </div>
@@ -873,12 +878,10 @@ export default function GroupStudyPage() {
                     rows={2}
                     placeholder="Briefly describe what this group will revise together..."
                     value={newGroupData.description}
-                    onChange={(e) =>
-                      setNewGroupData({
-                        ...newGroupData,
-                        description: e.target.value
-                      })
-                    }
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setNewGroupData((prev) => ({ ...prev, description: val }));
+                    }}
                     className="group-form-textarea"
                   />
                 </div>
@@ -890,12 +893,10 @@ export default function GroupStudyPage() {
                     type="text"
                     placeholder="e.g. Unit 4: Graphs & Greedy Algorithms.pdf"
                     value={newGroupData.documentTitle}
-                    onChange={(e) =>
-                      setNewGroupData({
-                        ...newGroupData,
-                        documentTitle: e.target.value
-                      })
-                    }
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setNewGroupData((prev) => ({ ...prev, documentTitle: val }));
+                    }}
                     className="group-form-input"
                   />
                 </div>
