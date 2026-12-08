@@ -105,13 +105,13 @@ export function ComplaintsList({
                     </button>
                   </div>
 
-                  <h4 className="ticket-subject">{td(item.subject)}</h4>
-                  <p className="ticket-desc">{td(item.description)}</p>
+                  <h4 className="ticket-subject">{item.subject}</h4>
+                  <p className="ticket-desc">{item.description}</p>
                 </div>
 
                 <div>
                   <div className="ticket-meta">
-                    <span>📍 {td(item.location)}</span>
+                    <span>📍 {item.location}</span>
                     <span>📅 {item.date}</span>
                     <span>⚡ {td(item.priority || 'Medium')}</span>
                     {(item.attachmentName || item.attachmentUrl) && <span>📎 {td("Photo")}</span>}
@@ -151,7 +151,7 @@ export function ComplaintsList({
                 <span className="complaint-modal-ticket-id">
                   {td("TICKET")} #{selectedComplaint.id}
                 </span>
-                <h3 className="complaint-modal-title">{td(selectedComplaint.subject)}</h3>
+                <h3 className="complaint-modal-title">{selectedComplaint.subject}</h3>
               </div>
               <button
                 type="button"
@@ -167,7 +167,7 @@ export function ComplaintsList({
                 <strong>{td("Department:")}</strong> {td(selectedComplaint.categoryName)} ({selectedComplaint.categoryIcon})
               </div>
               <div className="complaint-modal-detail-row">
-                <strong>{td("Location:")}</strong> {td(selectedComplaint.location)}
+                <strong>{td("Location:")}</strong> {selectedComplaint.location}
               </div>
               <div className="complaint-modal-detail-row">
                 <strong>{td("Date Reported:")}</strong> {selectedComplaint.date}
@@ -186,7 +186,7 @@ export function ComplaintsList({
             <div className="complaint-modal-section">
               <h5 className="complaint-modal-section-title">{td("Description:")}</h5>
               <p className="complaint-modal-description">
-                {td(selectedComplaint.description)}
+                {selectedComplaint.description}
               </p>
             </div>
 

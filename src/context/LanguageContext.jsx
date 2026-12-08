@@ -200,6 +200,17 @@ export function LanguageProvider({ children }) {
   }, [lang, dynamicTick, flatLookups, queueApiTranslation]);
 
   /**
+   * Local-only translation helper that never triggers external API requests.
+   * Safe for content where static dictionary matching is optional and external APIs must be avoided.
+   */
+  const tl = useCallback((text) => {
+    if (!text || typeof text !== "string" || lang === "en") return text;
+    const trimmed = text.trim();
+    if (!trimmed) return text;
+    return flatLookups[lang]?.get(trimmed) || text;
+  }, [lang, flatLookups]);
+
+  /**
    * Dynamic string translation helper for arbitrary UI text, cards, notices, FAQs, etc.
    * Uses instant flat lookup -> memory/localStorage cache -> live MyMemory REST API.
    */
@@ -244,6 +255,7 @@ export function LanguageProvider({ children }) {
         setLanguage,
         t,
         td,
+        tl,
         translateDynamic,
         isTranslating,
         languages: SUPPORTED_LANGUAGES,
@@ -265,6 +277,7 @@ export function useLanguage() {
       t: (path, fallback = "", params = {}) =>
         interpolateParams(typeof fallback === "string" && fallback ? fallback : path, params),
       td: (text) => text,
+      tl: (text) => text,
       translateDynamic: async (text) => text,
       isTranslating: false,
       languages: SUPPORTED_LANGUAGES,

@@ -1,4 +1,3 @@
-import React from "react";
 import { useLanguage } from "../../context/LanguageContext";
 
 function ItemCard({
@@ -7,26 +6,30 @@ function ItemCard({
   formatTimeAgo,
   formatDate,
   handleMarkAsFound,
+  canResolve = true,
 }) {
-  const { td } = useLanguage();
+  const { td, tl } = useLanguage();
+  const typeLabel = item.type === "found" ? "FOUND" : item.type === "lost" ? "LOST" : "ITEM";
+
   return (
-    <div className="lostfound-card report-item-card">
+    <article className="lostfound-card report-item-card">
       {/* IMAGE */}
       <div className="report-card-media">
         {item.photo ? (
           <img
             src={item.photo}
-            alt={item.itemName}
+            alt={`${item.type === "lost" ? "Lost" : "Found"} item photo: ${item.itemName}`}
             className="report-card-img"
           />
         ) : (
-          <div className="no-photo-placeholder">
+          <div className="no-photo-placeholder" aria-label={td("No photo provided")}>
             <span>{td("No photo provided")}</span>
           </div>
         )}
 
         <span className={`status-pill card-type-pill pill-${item.type}`}>
-          {td(item.type ? item.type.toUpperCase() : "ITEM")}
+          <span aria-hidden="true">{item.type === "lost" ? "● " : "✓ "}</span>
+          {td(typeLabel)}
         </span>
       </div>
 
@@ -34,11 +37,20 @@ function ItemCard({
       <div className="report-card-body">
         <div className="card-status-line">
           {item.status === "resolved" ? (
-            <span className="badge-resolved">{td("Resolved & Returned")}</span>
+            <span className="badge-resolved">
+              <span aria-hidden="true">✓ </span>
+              {td("Resolved & Returned")}
+            </span>
           ) : expired ? (
-            <span className="badge-expired">{td("Expired from Map (>3h)")}</span>
+            <span className="badge-expired">
+              <span aria-hidden="true">⏱ </span>
+              {td("Expired from Map (>3h)")}
+            </span>
           ) : (
-            <span className="badge-active">{td("Active on Campus Map")}</span>
+            <span className="badge-active">
+              <span aria-hidden="true">● </span>
+              {td("Active on Campus Map")}
+            </span>
           )}
 
           <span className="card-timestamp">
@@ -46,14 +58,15 @@ function ItemCard({
           </span>
         </div>
 
-        <h4 className="report-card-title">{td(item.itemName)}</h4>
-        <p className="report-card-desc">{td(item.description)}</p>
+        {/* User-entered report text is never sent to external translation APIs */}
+        <h3 className="report-card-title">{item.itemName}</h3>
+        <p className="report-card-desc">{item.description}</p>
 
         {/* DETAILS */}
         <div className="report-card-meta">
           <div className="meta-item">
             <span className="meta-label">{td("Location:")}</span>
-            <span className="meta-val">{td(item.location)}</span>
+            <span className="meta-val">{tl(item.location)}</span>
           </div>
 
           <div className="meta-item">
@@ -82,33 +95,47 @@ function ItemCard({
           )}
         </div>
 
-        {/* NOTE */}
+        {/* USER-ENTERED NOTE (kept local / private) */}
         {item.markerNote && (
           <div className="report-card-note">
-            <span>{td("Note:")} {td(item.markerNote)}</span>
+            <span>
+              <strong>{td("Note:")}</strong> {item.markerNote}
+            </span>
           </div>
         )}
 
-        {/* BUTTON */}
+        {/* ACTION */}
         <div className="card-footer-action">
           {item.status !== "resolved" ? (
-            <button
-              type="button"
-              className="unisphere-btn unisphere-btn-success w-full"
-              onClick={() => handleMarkAsFound(item.id, item)}
-            >
-              {item.type === "lost"
-                ? td("Confirm Found & Returned (+100 Pts)")
-                : td("Confirm Returned to Owner (+100 Pts)")}
-            </button>
+            canResolve ? (
+              <button
+                type="button"
+                className="unisphere-btn unisphere-btn-success w-full"
+                aria-label={`${
+                  item.type === "lost"
+                    ? td("Confirm Found & Returned (+100 Pts)")
+                    : td("Confirm Returned to Owner (+100 Pts)")
+                }: ${item.itemName}`}
+                onClick={() => handleMarkAsFound(item.id, item)}
+              >
+                {item.type === "lost"
+                  ? td("Confirm Found & Returned (+100 Pts)")
+                  : td("Confirm Returned to Owner (+100 Pts)")}
+              </button>
+            ) : (
+              <div className="resolved-confirmation-tag" role="status">
+                <span>{td("Owned by another campus member")}</span>
+              </div>
+            )
           ) : (
             <div className="resolved-confirmation-tag">
+              <span aria-hidden="true">✓ </span>
               <span>{td("Item Verified & Handed Over • 100 Pts Awarded")}</span>
             </div>
           )}
         </div>
       </div>
-    </div>
+    </article>
   );
 }
 

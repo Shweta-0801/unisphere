@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useState, useEffect } from "react";
+import { createContext, useContext, useState, useEffect } from "react";
 import { updateTeacherProfile } from "../data/teacherDashboardData";
+import { getCanonicalUserId } from "../utils/userIdentity";
 
 const AuthContext = createContext(null);
 
@@ -10,6 +11,9 @@ export function AuthProvider({ children }) {
       const saved = localStorage.getItem("unisphere_auth_user");
       const parsed = saved ? JSON.parse(saved) : null;
       if (parsed) {
+        if (!parsed.userId) {
+          parsed.userId = getCanonicalUserId(parsed);
+        }
         updateTeacherProfile(parsed);
       }
       return parsed;
@@ -19,7 +23,7 @@ export function AuthProvider({ children }) {
     }
   });
 
-  const [isInitialized, setIsInitialized] = useState(true);
+  const [isInitialized] = useState(true);
 
   // Synchronize authentication state across browser tabs/windows
   useEffect(() => {
@@ -27,6 +31,9 @@ export function AuthProvider({ children }) {
       if (e.key === "unisphere_auth_user") {
         try {
           const parsed = e.newValue ? JSON.parse(e.newValue) : null;
+          if (parsed && !parsed.userId) {
+            parsed.userId = getCanonicalUserId(parsed);
+          }
           setUser(parsed);
           if (parsed) updateTeacherProfile(parsed);
         } catch {
@@ -64,16 +71,31 @@ export function AuthProvider({ children }) {
       initials = words[0][0].toUpperCase();
     }
 
-    const fullUser = {
+    const resolvedRole = isFaculty ? "Faculty" : "Student";
+    const resolvedRollNo =
+      typeof credentials.rollNo === "string" && credentials.rollNo.trim()
+        ? credentials.rollNo.trim()
+        : (isFaculty ? "FAC-CSE-104" : "2024-CSE-042");
+    const resolvedEmail =
+      typeof credentials.email === "string" && credentials.email.trim()
+        ? credentials.email.trim()
+        : (isFaculty ? "faculty@unisphere.edu" : "student@unisphere.edu");
+
+    const baseUser = {
+      ...credentials,
       name: displayName,
-      rollNo: credentials.rollNo || (isFaculty ? "FAC-CSE-104" : "2024-CSE-042"),
-      email: credentials.email || (isFaculty ? "faculty@unisphere.edu" : "student@unisphere.edu"),
+      rollNo: resolvedRollNo,
+      email: resolvedEmail,
       department: credentials.department || "Computer Science & Engineering",
       semester: credentials.semester || (isFaculty ? "Faculty • Associate Professor" : "4th Semester"),
-      role: isFaculty ? "Faculty" : "Student",
+      role: resolvedRole,
       subject: isFaculty ? "Data Structures" : undefined,
-      initials: initials || (isFaculty ? "FA" : "ST"),
-      ...credentials
+      initials: initials || (isFaculty ? "FA" : "ST")
+    };
+
+    const fullUser = {
+      ...baseUser,
+      userId: getCanonicalUserId(baseUser)
     };
 
     setUser(fullUser);
@@ -88,7 +110,7 @@ export function AuthProvider({ children }) {
 
   const demoLogin = (name = "Alex Sharma", role = "Student") => {
     const isFaculty = role === "Faculty" || role === "Teacher";
-    const demoUser = {
+    const demoBase = {
       name: isFaculty ? "Dr. Ananya Sharma" : name,
       rollNo: isFaculty ? "FAC-CSE-104" : "2024-CSE-042",
       email: isFaculty ? "ananya.sharma@unisphere.edu" : "student@unisphere.edu",
@@ -97,6 +119,10 @@ export function AuthProvider({ children }) {
       role: isFaculty ? "Faculty" : "Student",
       subject: isFaculty ? "Data Structures" : undefined,
       initials: isFaculty ? "AS" : "AS"
+    };
+    const demoUser = {
+      ...demoBase,
+      userId: getCanonicalUserId(demoBase)
     };
     setUser(demoUser);
     updateTeacherProfile(demoUser);
@@ -119,7 +145,11 @@ export function AuthProvider({ children }) {
 
   const updateUser = (updatedFields) => {
     setUser((prev) => {
-      const updated = { ...(prev || {}), ...updatedFields };
+      const merged = { ...(prev || {}), ...updatedFields };
+      const updated = {
+        ...merged,
+        userId: getCanonicalUserId(merged)
+      };
       updateTeacherProfile(updated);
       try {
         localStorage.setItem("unisphere_auth_user", JSON.stringify(updated));
@@ -147,6 +177,7 @@ export function AuthProvider({ children }) {
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useAuth() {
   const context = useContext(AuthContext);
   if (!context) {
