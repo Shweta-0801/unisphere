@@ -1,54 +1,136 @@
 import { useState, useMemo, useEffect, useRef } from "react";
+import { useSearchParams } from "react-router-dom";
+import {
+  BookOpen,
+  FolderHeart,
+  GraduationCap,
+  RotateCcw,
+  Search,
+  SlidersHorizontal,
+  Upload,
+  X
+} from "lucide-react";
 import AppLayout from "../components/layout/AppLayout";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
-import { INITIAL_NOTES, SUBJECTS_LIST } from "../components/notes/notesData";
-import SubjectGrid from "../components/notes/SubjectGrid";
+import {
+  INITIAL_ADDITIONAL_RESOURCES,
+  INITIAL_FACULTY_ASSIGNMENTS,
+  INITIAL_FACULTY_MATERIALS,
+  INITIAL_NOTES,
+  MARKETPLACE_CATEGORIES,
+  SEMESTER_LIST
+} from "../components/notes/notesData";
 import NotesList from "../components/notes/NotesList";
 import UploadNoteForm from "../components/notes/UploadNoteForm";
 import NotePreviewModal from "../components/notes/NotePreviewModal";
+import ResourceDetailsModal from "../components/notes/ResourceDetailsModal";
+import TeacherCornerSection from "../components/notes/TeacherCornerSection";
+import LearningSpaceSection from "../components/notes/LearningSpaceSection";
 import {
   VERIFICATION_STATUSES,
+  buildFacultyResourceBlob,
   buildPreviewPagesForUpload,
   buildSeededNoteBlob,
+  calculateReviewsStats,
   canUserVerifyNotes,
+  detectUserSemester,
   formatFileSize,
+  getAllSubjectsList,
   getFileExtension,
   getNoteFileBlob,
+  getStudentUserKey,
+  loadAdditionalResources,
+  loadFacultyAssignments,
+  loadFacultyLockerIds,
+  loadFacultyMaterials,
+  loadLearningSpaceNotes,
   loadLockerNoteIds,
+  loadMarketplaceFavourites,
+  loadMarketplacePurchases,
   loadStoredNotes,
+  parseSemesterLabel,
+  saveAdditionalResources,
+  saveFacultyAssignments,
+  saveFacultyLockerIds,
+  saveFacultyMaterials,
+  saveLearningSpaceNotes,
   saveLockerNoteIds,
+  saveMarketplaceFavourites,
+  saveMarketplacePurchases,
   saveNoteFileBlob,
   saveStoredNotes,
   triggerBlobDownload
 } from "../utils/notesFileStore";
 import "../components/notes/Notes.css";
 
+const SECTION_KEYS = {
+  TEACHER_RESOURCES: "teacher-resources",
+  MARKETPLACE: "marketplace",
+  MY_RESOURCES: "my-resources"
+};
+
 export default function NotesPage() {
   const { user } = useAuth();
-  const { t, td } = useLanguage();
+  const { t } = useLanguage();
+  const [searchParams, setSearchParams] = useSearchParams();
   const uploadTriggerRef = useRef(null);
 
   const currentUserName = user?.name || "Student";
   const currentUserInitials = user?.initials || currentUserName.slice(0, 2).toUpperCase();
   const canVerify = canUserVerifyNotes(user);
+  const detectedProfileSemester = useMemo(() => detectUserSemester(user), [user]);
 
+  // Student Marketplace State (unrestricted across ALL semesters)
   const [notes, setNotes] = useState(() => loadStoredNotes(INITIAL_NOTES));
-  const [downloadedNoteIds, setDownloadedNoteIds] = useState(() => loadLockerNoteIds([1]));
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedSubject, setSelectedSubject] = useState("All Subjects");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [sortBy, setSortBy] = useState("popular");
+  const [downloadedNoteIds, setDownloadedNoteIds] = useState(() => loadLockerNoteIds(["1"]));
+  const [purchasedNoteIds, setPurchasedNoteIds] = useState(() => loadMarketplacePurchases(user));
+  const [favouriteNoteIds, setFavouriteNoteIds] = useState(() => loadMarketplaceFavourites(user));
 
-  const [previewNoteId, setPreviewNoteId] = useState(null);
+  // Marketplace Search, Filters & Sort State
+  const [searchQuery, setSearchQuery] = useState("");
+  const [mpSubjectFilter, setMpSubjectFilter] = useState("All");
+  const [mpSemesterFilter, setMpSemesterFilter] = useState("All");
+  const [mpCategoryFilter, setMpCategoryFilter] = useState("All");
+  const [mpPriceFilter, setMpPriceFilter] = useState("all"); // "all" | "free" | "paid"
+  const [mpRatingFilter, setMpRatingFilter] = useState("all"); // "all" | "4" | "4.5"
+  const [sortBy, setSortBy] = useState("latest"); // "latest" | "popular" | "price-asc" | "price-desc"
+
+  // Teacher Resources State
+  const [facultyMaterials, setFacultyMaterials] = useState(() =>
+    loadFacultyMaterials(INITIAL_FACULTY_MATERIALS)
+  );
+  const [facultyAssignments, setFacultyAssignments] = useState(() =>
+    loadFacultyAssignments(INITIAL_FACULTY_ASSIGNMENTS)
+  );
+  const [additionalResources] = useState(() =>
+    loadAdditionalResources(INITIAL_ADDITIONAL_RESOURCES)
+  );
+  const [downloadedFacultyIds, setDownloadedFacultyIds] = useState(() => loadFacultyLockerIds());
+
+  // My Resources Personal Study Reminders
+  const [learningNotes, setLearningNotes] = useState(() => loadLearningSpaceNotes());
+
+  // Modals & Toast
+  const [previewItem, setPreviewItem] = useState(null);
+  const [detailsNote, setDetailsNote] = useState(null);
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [toastMessage, setToastMessage] = useState(null);
 
-  const previewNote = useMemo(
-    () => notes.find((n) => n.id === previewNoteId) || null,
-    [notes, previewNoteId]
-  );
+  // URL-backed Active Section (supports legacy aliases cleanly)
+  const rawSectionParam = searchParams.get("section");
+  const activeSection =
+    rawSectionParam === SECTION_KEYS.TEACHER_RESOURCES || rawSectionParam === "teacher-corner"
+      ? SECTION_KEYS.TEACHER_RESOURCES
+      : rawSectionParam === SECTION_KEYS.MARKETPLACE
+      ? SECTION_KEYS.MARKETPLACE
+      : rawSectionParam === SECTION_KEYS.MY_RESOURCES ||
+        rawSectionParam === "learning-space" ||
+        searchParams.get("view") === "locker"
+      ? SECTION_KEYS.MY_RESOURCES
+      : SECTION_KEYS.TEACHER_RESOURCES;
 
+  // Persist changes to localStorage
   useEffect(() => {
     saveStoredNotes(notes);
   }, [notes]);
@@ -57,51 +139,188 @@ export default function NotesPage() {
     saveLockerNoteIds(downloadedNoteIds);
   }, [downloadedNoteIds]);
 
+  useEffect(() => {
+    saveMarketplacePurchases(user, purchasedNoteIds);
+  }, [user, purchasedNoteIds]);
+
+  useEffect(() => {
+    saveMarketplaceFavourites(user, favouriteNoteIds);
+  }, [user, favouriteNoteIds]);
+
+  useEffect(() => {
+    saveFacultyMaterials(facultyMaterials);
+  }, [facultyMaterials]);
+
+  useEffect(() => {
+    saveFacultyAssignments(facultyAssignments);
+  }, [facultyAssignments]);
+
+  useEffect(() => {
+    saveAdditionalResources(additionalResources);
+  }, [additionalResources]);
+
+  useEffect(() => {
+    saveFacultyLockerIds(downloadedFacultyIds);
+  }, [downloadedFacultyIds]);
+
+  useEffect(() => {
+    saveLearningSpaceNotes(learningNotes);
+  }, [learningNotes]);
+
+  const syncedPreviewItem = useMemo(() => {
+    if (!previewItem) return null;
+    if (previewItem.id && notes.some((n) => n.id === previewItem.id)) {
+      return notes.find((n) => n.id === previewItem.id);
+    }
+    return previewItem;
+  }, [previewItem, notes]);
+
+  const syncedDetailsNote = useMemo(() => {
+    if (!detailsNote) return null;
+    return notes.find((n) => n.id === detailsNote.id) || detailsNote;
+  }, [detailsNote, notes]);
+
   const triggerToast = (msg) => {
     setToastMessage(msg);
     setTimeout(() => {
       setToastMessage((c) => (c === msg ? null : c));
-    }, 3500);
+    }, 3600);
   };
 
-  const filteredNotes = useMemo(() => {
+  const handleSectionChange = (nextSection) => {
+    setSearchParams({ section: nextSection });
+  };
+
+  const resetMarketplaceFilters = () => {
+    setSearchQuery("");
+    setMpSubjectFilter("All");
+    setMpSemesterFilter("All");
+    setMpCategoryFilter("All");
+    setMpPriceFilter("all");
+    setMpRatingFilter("all");
+    setSortBy("latest");
+  };
+
+  const allMarketplaceSubjects = useMemo(() => {
+    const set = new Set(getAllSubjectsList());
+    notes.forEach((n) => {
+      if (n.subject) set.add(n.subject);
+    });
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [notes]);
+
+  const hasActiveMarketplaceFilters =
+    searchQuery.trim() !== "" ||
+    mpSubjectFilter !== "All" ||
+    mpSemesterFilter !== "All" ||
+    mpCategoryFilter !== "All" ||
+    mpPriceFilter !== "all" ||
+    mpRatingFilter !== "all";
+
+  // Unrestricted Student Marketplace Filtering & Sorting across ALL semesters
+  const filteredMarketplaceNotes = useMemo(() => {
+    const query = searchQuery.toLowerCase().trim();
+
     return notes
       .filter((note) => {
-        const query = searchQuery.toLowerCase().trim();
-        const matchesSearch =
-          !query ||
-          note.title.toLowerCase().includes(query) ||
-          note.subject.toLowerCase().includes(query) ||
-          (note.topic && note.topic.toLowerCase().includes(query)) ||
-          (note.seller && note.seller.toLowerCase().includes(query)) ||
-          (note.fileName && note.fileName.toLowerCase().includes(query)) ||
-          (note.description && note.description.toLowerCase().includes(query));
+        if (
+          mpSubjectFilter !== "All" &&
+          (note.subject || "").toLowerCase() !== mpSubjectFilter.toLowerCase()
+        ) {
+          return false;
+        }
 
-        const matchesSubject =
-          selectedSubject === "All Subjects" || note.subject === selectedSubject;
+        if (mpSemesterFilter !== "All") {
+          if (mpSemesterFilter === "Not Specified") {
+            if (note.semester) return false;
+          } else if (note.semester !== mpSemesterFilter) {
+            return false;
+          }
+        }
 
-        const status = note.verificationStatus || VERIFICATION_STATUSES.VERIFIED;
-        const matchesStatus =
-          statusFilter === "all"
-            ? true
-            : statusFilter === "locker"
-            ? downloadedNoteIds.has(note.id)
-            : status === statusFilter;
+        if (mpCategoryFilter !== "All" && note.category !== mpCategoryFilter) {
+          return false;
+        }
 
-        return matchesSearch && matchesSubject && matchesStatus;
+        const price = Number(note.price) || 0;
+        if (mpPriceFilter === "free" && price > 0) return false;
+        if (mpPriceFilter === "paid" && price <= 0) return false;
+
+        if (mpRatingFilter === "4" && (Number(note.rating) || 0) < 4) return false;
+        if (mpRatingFilter === "4.5" && (Number(note.rating) || 0) < 4.5) return false;
+
+        if (query) {
+          const uploader = (note.uploadedBy || note.seller || "").toLowerCase();
+          const haystack = [
+            note.title,
+            note.subject,
+            note.topic,
+            note.category,
+            note.description,
+            note.fileName,
+            uploader
+          ]
+            .filter(Boolean)
+            .join(" ")
+            .toLowerCase();
+          if (!haystack.includes(query)) return false;
+        }
+
+        return true;
       })
       .sort((a, b) => {
-        if (sortBy === "popular") return (b.reviews || 0) - (a.reviews || 0);
-        if (sortBy === "rating") return (b.rating || 0) - (a.rating || 0);
-        if (sortBy === "pages") return (b.pages || 0) - (a.pages || 0);
-        if (sortBy === "newest") return (b.createdAt || b.id || 0) - (a.createdAt || a.id || 0);
-        return 0;
+        if (sortBy === "popular") {
+          const scoreB = (Number(b.reviews) || 0) * 10 + (Number(b.rating) || 0);
+          const scoreA = (Number(a.reviews) || 0) * 10 + (Number(a.rating) || 0);
+          return scoreB - scoreA;
+        }
+        if (sortBy === "price-asc") {
+          return (Number(a.price) || 0) - (Number(b.price) || 0);
+        }
+        if (sortBy === "price-desc") {
+          return (Number(b.price) || 0) - (Number(a.price) || 0);
+        }
+        // Default: latest
+        return (
+          new Date(b.uploadDate || 0).getTime() - new Date(a.uploadDate || 0).getTime()
+        );
       });
-  }, [notes, searchQuery, selectedSubject, statusFilter, sortBy, downloadedNoteIds]);
+  }, [
+    notes,
+    searchQuery,
+    mpSubjectFilter,
+    mpSemesterFilter,
+    mpCategoryFilter,
+    mpPriceFilter,
+    mpRatingFilter,
+    sortBy
+  ]);
 
-  const handleDownload = async (note) => {
+  // Marketplace Purchase (Paid Resources)
+  const handlePurchaseNote = (note) => {
+    const idStr = String(note.id);
+    setPurchasedNoteIds((prev) => {
+      const next = new Set(prev);
+      next.add(idStr);
+      return next;
+    });
+    triggerToast(
+      `🛒 Purchased "${note.title}" for ₹${note.price}! Download & Verified Purchase review unlocked.`
+    );
+  };
+
+  // Marketplace Download
+  const handleDownloadMarketplaceNote = async (note) => {
     if (note.verificationStatus === VERIFICATION_STATUSES.REJECTED) {
       triggerToast("⚠️ Rejected notes cannot be downloaded.");
+      return;
+    }
+
+    const isPaid = Number(note.price) > 0;
+    const idStr = String(note.id);
+    if (isPaid && !purchasedNoteIds.has(idStr)) {
+      triggerToast(`🔒 Please purchase "${note.title}" (₹${note.price}) before downloading.`);
+      setDetailsNote(note);
       return;
     }
 
@@ -112,75 +331,127 @@ export default function NotesPage() {
           triggerToast("⚠️ Uploaded file binary was not found in browser storage.");
           return;
         }
-        triggerBlobDownload(storedFile.blob, storedFile.fileName || note.fileName || `${note.title}.pdf`);
+        triggerBlobDownload(
+          storedFile.blob,
+          storedFile.fileName || note.fileName || `${note.title}.pdf`
+        );
       } else {
         const packBlob = buildSeededNoteBlob(note);
-        const safeName = note.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+        const safeName = note.title
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "");
         triggerBlobDownload(packBlob, `${safeName || "unisphere-notes"}.txt`);
       }
 
       setDownloadedNoteIds((prev) => {
         const next = new Set(prev);
         next.add(note.id);
+        next.add(idStr);
         return next;
       });
-      triggerToast(`📥 "${note.fileName || note.title}" downloaded and saved to your locker.`);
+      if (!isPaid) {
+        setPurchasedNoteIds((prev) => {
+          const next = new Set(prev);
+          next.add(idStr);
+          return next;
+        });
+      }
+      triggerToast(`📥 "${note.fileName || note.title}" downloaded and saved to My Resources.`);
     } catch (err) {
       triggerToast(`⚠️ Download failed: ${err?.message || "Unable to read file."}`);
     }
   };
 
-  const handleShareNote = (note) => {
-    if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(
-        `UniSphere Resource: ${note.title} (${note.subject}) - Contributed by ${note.seller}`
-      );
-    }
-    triggerToast(`📋 Reference citation for "${note.title}" copied!`);
+  // Toggle Favourite
+  const handleToggleFavourite = (noteId) => {
+    const idStr = String(noteId);
+    setFavouriteNoteIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(idStr)) {
+        next.delete(idStr);
+        triggerToast("Removed from My Favourites.");
+      } else {
+        next.add(idStr);
+        triggerToast("❤️ Saved to My Favourites in My Resources.");
+      }
+      return next;
+    });
   };
 
-  const handleUploadSubmit = async (formData) => {
-    const noteId = Date.now();
-    const fileKey = `note-${noteId}`;
+  // Submit Review on Marketplace Resource
+  const handleAddReview = (noteId, review) => {
+    setNotes((prev) =>
+      prev.map((n) => {
+        if (n.id !== noteId) return n;
+        const nextReviewsList = [review, ...(Array.isArray(n.reviewsList) ? n.reviewsList : [])];
+        const stats = calculateReviewsStats(nextReviewsList);
+        return {
+          ...n,
+          reviewsList: nextReviewsList,
+          rating: stats.rating,
+          reviews: stats.count
+        };
+      })
+    );
+    triggerToast(`⭐ Review published (${review.rating}/5) with Verified Purchase badge!`);
+  };
+
+  // Student Marketplace Upload (Unrestricted across all semesters, optional semester)
+  const handleUploadMarketplaceSubmit = async (formData) => {
+    const timestamp = Date.now();
+    const noteId = `note-${timestamp}`;
+    const fileKey = noteId;
     const file = formData.file;
+    const optionalSemester = formData.semester ? parseSemesterLabel(formData.semester) || "" : "";
+    const uploader = currentUserName;
+    const uploaderKey = getStudentUserKey(user);
 
     await saveNoteFileBlob(fileKey, file);
     const previewPages = await buildPreviewPagesForUpload(file, {
       title: formData.title,
       subject: formData.subject,
       topic: formData.topic,
-      pages: Number(formData.pages) || 1,
-      seller: formData.sellerName || currentUserName,
-      sellerCollege: formData.sellerCollege || user?.department || "Campus Verified"
+      category: formData.category,
+      description: formData.description,
+      pages: Number(formData.pages) || 12,
+      seller: uploader,
+      sellerCollege: user?.department || "Campus Verified"
     });
 
+    const priceNum = Math.max(0, Number(formData.price) || 0);
     const newNote = {
-      id: noteId,
-      createdAt: noteId,
+      id: timestamp,
+      noteId,
+      createdAt: timestamp,
+      uploadDate: new Date(timestamp).toISOString(),
       title: formData.title,
+      semester: optionalSemester,
       subject: formData.subject,
-      topic: formData.topic || "Core Semester Revision",
-      description:
-        formData.description ||
-        `Uploaded study document (${file.name}) contributed by ${formData.sellerName || currentUserName}.`,
-      seller: formData.sellerName || currentUserName,
-      sellerCollege: formData.sellerCollege || user?.department || "Campus Verified",
-      uploadedById: user?.rollNo || user?.email || currentUserName,
+      category: formData.category,
+      topic: formData.topic || formData.category,
+      description: formData.description,
+      uploadedBy: uploader,
+      uploaderKey,
+      seller: uploader,
+      sellerCollege: user?.department || "Campus Contributor",
       uploadedByRole: user?.role || "Student",
-      price: 0,
-      rating: 5.0,
-      reviews: 1,
-      semester: formData.semester || "4th Sem",
-      course: "B.Tech / B.E.",
-      pages: Number(formData.pages) || 15,
-      badge: "Community Upload",
-      color: "#3B302A",
-      verificationStatus: VERIFICATION_STATUSES.PENDING,
-      verified: false,
+      price: priceNum,
+      rating: 0,
+      reviews: 0,
+      reviewsList: [],
+      pages: Number(formData.pages) || 12,
+      coverImage: formData.coverImage || null,
+      badge: priceNum === 0 ? "Free Resource" : "Premium Peer Note",
+      verificationStatus: canVerify
+        ? VERIFICATION_STATUSES.VERIFIED
+        : VERIFICATION_STATUSES.PENDING,
+      verified: canVerify,
       fileKey,
       fileName: file.name,
       fileType: file.type || "application/octet-stream",
       fileExtension: getFileExtension(file.name),
+      fileFormat: getFileExtension(file.name).replace(".", "").toUpperCase() || "FILE",
       fileSize: file.size,
       fileSizeLabel: formatFileSize(file.size),
       previewPages
@@ -188,23 +459,22 @@ export default function NotesPage() {
 
     setNotes((prev) => [newNote, ...prev]);
     setShowUploadModal(false);
+    setSearchParams({ section: SECTION_KEYS.MARKETPLACE });
+    resetMarketplaceFilters();
     uploadTriggerRef.current?.focus();
-    triggerToast(`🎉 "${newNote.title}" uploaded! Status: Pending verification.`);
+    triggerToast(
+      `🎉 "${newNote.title}" uploaded to Student Marketplace (${
+        priceNum === 0 ? "Free" : `₹${priceNum}`
+      })!`
+    );
     return { success: true };
   };
 
+  // Faculty Verification Moderation (Marketplace)
   const handleVerificationChange = (noteId, nextStatus) => {
     if (!canVerify) {
       triggerToast("🔒 Unauthorized: Only Faculty members can change verification status.");
-      return { success: false };
-    }
-
-    if (
-      nextStatus !== VERIFICATION_STATUSES.VERIFIED &&
-      nextStatus !== VERIFICATION_STATUSES.PENDING &&
-      nextStatus !== VERIFICATION_STATUSES.REJECTED
-    ) {
-      return { success: false };
+      return;
     }
 
     setNotes((prev) =>
@@ -222,17 +492,200 @@ export default function NotesPage() {
         };
       })
     );
-
-    triggerToast(`🛡️ Note status updated to "${nextStatus}" by ${currentUserName}.`);
-    return { success: true };
+    triggerToast(`🛡️ Resource verification status updated to "${nextStatus}".`);
   };
 
-  const verifiedCount = notes.filter(
-    (n) => (n.verificationStatus || VERIFICATION_STATUSES.VERIFIED) === VERIFICATION_STATUSES.VERIFIED
-  ).length;
-  const pendingCount = notes.filter(
-    (n) => n.verificationStatus === VERIFICATION_STATUSES.PENDING
-  ).length;
+  // Teacher Resources Download & Faculty Upload Handlers
+  const handleDownloadFacultyItem = async (item, kindLabel = "Teacher Resource") => {
+    try {
+      if (item.fileKey) {
+        const storedFile = await getNoteFileBlob(item.fileKey);
+        if (!storedFile || !storedFile.blob) {
+          triggerToast("⚠️ Resource file binary was not found in browser storage.");
+          return;
+        }
+        triggerBlobDownload(
+          storedFile.blob,
+          storedFile.fileName || item.fileName || `${item.title}.pdf`
+        );
+      } else {
+        const blob = buildFacultyResourceBlob(item, kindLabel);
+        const baseName = item.fileName
+          ? item.fileName.replace(/\.[^.]+$/, "") + ".txt"
+          : `${item.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.txt`;
+        triggerBlobDownload(blob, baseName);
+      }
+
+      setDownloadedFacultyIds((prev) => {
+        const next = new Set(prev);
+        next.add(String(item.id));
+        return next;
+      });
+      triggerToast(`📥 "${item.fileName || item.title}" saved to My Resources.`);
+    } catch (err) {
+      triggerToast(`⚠️ Download failed: ${err?.message || "Unable to read file."}`);
+    }
+  };
+
+  const handleAddFacultyMaterial = async ({
+    title,
+    category,
+    semester,
+    subject,
+    description,
+    file
+  }) => {
+    if (!canVerify) {
+      triggerToast("🔒 Only Faculty members can publish official Teacher Resources.");
+      return;
+    }
+    const id = `fac-mat-${Date.now()}`;
+    const fileKey = id;
+    await saveNoteFileBlob(fileKey, file);
+    const previewPages = await buildPreviewPagesForUpload(file, {
+      title: title.trim(),
+      subject,
+      category,
+      description: description.trim(),
+      pages: 10,
+      facultyName: currentUserName,
+      seller: currentUserName,
+      sellerCollege: user?.department || "Faculty"
+    });
+
+    const newMat = {
+      id,
+      category: category || "Lecture Notes",
+      title: title.trim(),
+      semester,
+      subject,
+      facultyName: currentUserName,
+      facultyRole: user?.semester || "Course Faculty",
+      uploadDate: new Date().toISOString(),
+      fileKey,
+      fileName: file.name,
+      fileType: file.type || "application/octet-stream",
+      fileSize: file.size,
+      fileSizeLabel: formatFileSize(file.size),
+      pages: previewPages.length || 1,
+      description: description.trim(),
+      previewPages
+    };
+
+    setFacultyMaterials((prev) => [newMat, ...prev]);
+    triggerToast(`📘 Published "${newMat.title}" (${newMat.category}) to ${semester} · ${subject}!`);
+  };
+
+  const handleAddFacultyAssignment = async ({
+    title,
+    semester,
+    subject,
+    description,
+    assignedDate,
+    dueDate,
+    submissionInstructions,
+    totalMarks,
+    file
+  }) => {
+    if (!canVerify) {
+      triggerToast("🔒 Only Faculty members can publish official Assignments.");
+      return;
+    }
+    const id = `tc-asg-${Date.now()}`;
+    const fileKey = id;
+    await saveNoteFileBlob(fileKey, file);
+    const previewPages = await buildPreviewPagesForUpload(file, {
+      title: title.trim(),
+      subject,
+      category: "Assignments",
+      description: description.trim(),
+      facultyName: currentUserName,
+      seller: currentUserName
+    });
+
+    const newAsg = {
+      id,
+      category: "Assignments",
+      title: title.trim(),
+      semester,
+      subject,
+      facultyName: currentUserName,
+      uploadDate: new Date().toISOString(),
+      description: description.trim(),
+      assignedDate,
+      dueDate,
+      submissionInstructions: submissionInstructions.trim(),
+      fileKey,
+      fileName: file.name,
+      fileType: file.type || "application/octet-stream",
+      fileSize: file.size,
+      fileSizeLabel: formatFileSize(file.size),
+      totalMarks: Number(totalMarks) || 25,
+      previewPages,
+      submissions: {}
+    };
+
+    setFacultyAssignments((prev) => [newAsg, ...prev]);
+    triggerToast(`📝 Assignment "${newAsg.title}" published (Due ${dueDate})!`);
+  };
+
+  const handleSubmitAssignment = async (assignmentId, { file, note }) => {
+    const studentKey = getStudentUserKey(user);
+    const fileKey = `sub-${assignmentId}-${studentKey}-${Date.now()}`;
+    await saveNoteFileBlob(fileKey, file);
+
+    setFacultyAssignments((prev) =>
+      prev.map((asg) => {
+        if (asg.id !== assignmentId) return asg;
+        return {
+          ...asg,
+          submissions: {
+            ...(asg.submissions || {}),
+            [studentKey]: {
+              studentName: currentUserName,
+              fileKey,
+              fileName: file.name,
+              fileSizeLabel: formatFileSize(file.size),
+              note,
+              submittedAt: new Date().toISOString()
+            }
+          }
+        };
+      })
+    );
+    triggerToast(`✅ Assignment submitted (${file.name})!`);
+  };
+
+  // My Resources Personal Reminders
+  const handleAddLearningNote = ({ semester, subject, title, content }) => {
+    const newItem = {
+      id: `ln-${Date.now()}`,
+      semester,
+      subject,
+      title,
+      content,
+      done: false,
+      createdAt: new Date().toISOString()
+    };
+    setLearningNotes((prev) => [newItem, ...prev]);
+    triggerToast(`📌 Study reminder "${title}" saved!`);
+  };
+
+  const handleToggleLearningNote = (id) => {
+    setLearningNotes((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, done: !item.done } : item))
+    );
+  };
+
+  const handleDeleteLearningNote = (id) => {
+    setLearningNotes((prev) => prev.filter((item) => item.id !== id));
+    triggerToast("🗑️ Study reminder deleted.");
+  };
+
+  const teacherResourceCount =
+    facultyMaterials.length + facultyAssignments.length + additionalResources.length;
+  const myResourcesCount =
+    purchasedNoteIds.size + downloadedNoteIds.size + downloadedFacultyIds.size + favouriteNoteIds.size;
 
   return (
     <AppLayout activePath="/notes">
@@ -258,9 +711,14 @@ export default function NotesPage() {
               <span>📚</span>
             </div>
             <div>
-              <h1 className="notes-top-title">{t("notesMarket.title", "Notes Marketplace")}</h1>
+              <h1 className="notes-top-title">
+                {t("notesMarket.title", "UniSphere Notes Workspace")}
+              </h1>
               <p className="notes-top-subtitle">
-                {t("notesMarket.subtitle", "Peer-Verified Semester Resources & Lecture Notes")}
+                {t(
+                  "notesMarket.subtitle",
+                  "Official Teacher Resources, Open Student Marketplace & Personal Study Space"
+                )}
               </p>
             </div>
           </div>
@@ -273,11 +731,13 @@ export default function NotesPage() {
               className="btn-action-primary"
               style={{ padding: "8px 16px", fontSize: "13px" }}
             >
-              <span className="btn-icon" aria-hidden="true">📤</span>
-              <span>{t("notesMarket.uploadBtn", "Upload Notes")}</span>
+              <Upload size={14} aria-hidden="true" />
+              <span>{t("notesMarket.uploadBtn", "Upload to Marketplace")}</span>
             </button>
             <div className="notes-top-user">
-              <div className="notes-top-avatar" aria-hidden="true">{currentUserInitials}</div>
+              <div className="notes-top-avatar" aria-hidden="true">
+                {currentUserInitials}
+              </div>
               <span>
                 {currentUserName} {canVerify ? "• Faculty" : ""}
               </span>
@@ -285,176 +745,348 @@ export default function NotesPage() {
           </div>
         </header>
 
-        {/* Module Header Banner */}
-        <section className="module-header-banner">
-          <div className="module-header-content">
-            <div className="module-title-row">
-              <div className="module-badge-tag">
-                <span>📚 {td("Academic Resource Module")}</span>
-              </div>
-              <h2 className="module-main-title">{t("notesMarket.title", "Notes Marketplace")}</h2>
-              <p className="module-description">
-                {td("Explore verified topper notes, upload your own study documents, preview sample chapters, or download files directly to your student locker.")}
-              </p>
+        {/* MAIN WORKSPACE SECTION NAVIGATION */}
+        <nav className="notes-sections-hub" aria-label="Notes Workspace sections">
+          <button
+            type="button"
+            onClick={() => handleSectionChange(SECTION_KEYS.TEACHER_RESOURCES)}
+            className={`notes-hub-card ${
+              activeSection === SECTION_KEYS.TEACHER_RESOURCES ? "active" : ""
+            }`}
+            aria-pressed={activeSection === SECTION_KEYS.TEACHER_RESOURCES}
+          >
+            <div className="hub-card-icon" aria-hidden="true">
+              <GraduationCap size={18} />
             </div>
+            <div className="hub-card-text">
+              <span className="hub-card-title">A. Teacher Resources</span>
+              <span className="hub-card-sub">
+                Official assignments, lectures &amp; question banks ({teacherResourceCount})
+              </span>
+            </div>
+          </button>
 
-            <div className="module-header-actions">
+          <button
+            type="button"
+            onClick={() => handleSectionChange(SECTION_KEYS.MARKETPLACE)}
+            className={`notes-hub-card ${
+              activeSection === SECTION_KEYS.MARKETPLACE ? "active" : ""
+            }`}
+            aria-pressed={activeSection === SECTION_KEYS.MARKETPLACE}
+          >
+            <div className="hub-card-icon" aria-hidden="true">
+              <BookOpen size={18} />
+            </div>
+            <div className="hub-card-text">
+              <span className="hub-card-title">B. Student Marketplace</span>
+              <span className="hub-card-sub">
+                All-semester peer notes, free &amp; paid ({notes.length})
+              </span>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleSectionChange(SECTION_KEYS.MY_RESOURCES)}
+            className={`notes-hub-card ${
+              activeSection === SECTION_KEYS.MY_RESOURCES ? "active" : ""
+            }`}
+            aria-pressed={activeSection === SECTION_KEYS.MY_RESOURCES}
+          >
+            <div className="hub-card-icon" aria-hidden="true">
+              <FolderHeart size={18} />
+            </div>
+            <div className="hub-card-text">
+              <span className="hub-card-title">C. My Resources</span>
+              <span className="hub-card-sub">
+                Uploads, purchases, favourites &amp; deadlines ({myResourcesCount})
+              </span>
+            </div>
+          </button>
+        </nav>
+
+        {/* SECTION A: TEACHER RESOURCES */}
+        {activeSection === SECTION_KEYS.TEACHER_RESOURCES && (
+          <TeacherCornerSection
+            user={user}
+            isFaculty={canVerify}
+            registeredSemester={detectedProfileSemester.semester}
+            facultyMaterials={facultyMaterials}
+            facultyAssignments={facultyAssignments}
+            additionalResources={additionalResources}
+            downloadedFacultyIds={downloadedFacultyIds}
+            onAddFacultyMaterial={handleAddFacultyMaterial}
+            onAddFacultyAssignment={handleAddFacultyAssignment}
+            onSubmitAssignment={handleSubmitAssignment}
+            onDownloadFacultyItem={handleDownloadFacultyItem}
+            onPreviewItem={(item, fallbackKind) =>
+              setPreviewItem({
+                ...item,
+                seller: item.facultyName || "Course Faculty",
+                uploadedBy: item.facultyName || "Course Faculty",
+                verificationStatus: VERIFICATION_STATUSES.VERIFIED,
+                pages: item.pages || 10,
+                price: 0,
+                badge: fallbackKind || "Teacher Resource"
+              })
+            }
+          />
+        )}
+
+        {/* SECTION B: STUDENT MARKETPLACE (UNRESTRICTED ALL SEMESTERS) */}
+        {activeSection === SECTION_KEYS.MARKETPLACE && (
+          <section className="module-section-box marketplace-section">
+            <div className="section-head-bar">
+              <div>
+                <span className="sub-badge">Open Cross-Semester Peer Exchange</span>
+                <h2 className="sub-heading">
+                  Student Marketplace ({filteredMarketplaceNotes.length} of {notes.length} Resources)
+                </h2>
+              </div>
               <button
                 type="button"
                 onClick={() => setShowUploadModal(true)}
                 className="btn-action-primary"
               >
-                <span className="btn-icon" aria-hidden="true">📤</span>
-                <span>{t("notesMarket.uploadBtn", "Upload Notes")}</span>
+                <Upload size={14} aria-hidden="true" />
+                <span>Share Study Notes</span>
               </button>
             </div>
-          </div>
-        </section>
 
-        {/* Quick Engagement Summary Strip */}
-        <div className="notes-summary-strip">
-          <div className="notes-summary-pill">
-            <span aria-hidden="true">✅</span>
-            <span><strong>{verifiedCount}</strong> {t("notesMarket.verifiedPacks", "Verified Note Packs")}</span>
-          </div>
-          <div className="notes-summary-pill">
-            <span aria-hidden="true">⏳</span>
-            <span><strong>{pendingCount}</strong> {td("Pending Faculty Review")}</span>
-          </div>
-          <div className="notes-summary-pill">
-            <span aria-hidden="true">📂</span>
-            <span><strong>{downloadedNoteIds.size}</strong> {t("notesMarket.savedLocker", "Notes Saved in Locker")}</span>
-          </div>
-        </div>
-
-        {/* Module Body Content */}
-        <div className="module-body-container">
-          <section className="module-section-box">
-            <div className="section-head-bar">
-              <div>
-                <span className="sub-badge">{td("Marketplace & Study Notes")}</span>
-                <h2 className="sub-heading">{t("notesMarket.browseTitle", "Browse Course Materials")} ({filteredNotes.length})</h2>
-              </div>
-
-              <div className="search-and-filter-bar">
-                <div className="module-search-box">
-                  <span className="search-icon" aria-hidden="true">🔍</span>
+            {/* Dedicated Marketplace Search, Filters & Sort Controls */}
+            <div className="mp-controls-panel" role="search" aria-label="Search student marketplace">
+              <div className="mp-search-sort-row">
+                <div className="tc-search-input-wrap">
+                  <Search size={16} className="search-icon" aria-hidden="true" />
                   <input
                     type="text"
-                    aria-label="Search course notes"
-                    placeholder={t("notesMarket.searchPlaceholder", "Search by subject, title, author, or filename...")}
+                    className="notes-search-input"
+                    aria-label="Search marketplace notes by title, topic, subject or keyword"
+                    placeholder="Search marketplace notes by title, topic, subject, or author..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="module-search-input"
                   />
                   {searchQuery && (
                     <button
                       type="button"
+                      className="clear-search-btn"
                       onClick={() => setSearchQuery("")}
-                      className="clear-btn"
-                      aria-label="Clear search query"
+                      aria-label="Clear marketplace search"
                     >
-                      ✕
+                      <X size={14} />
                     </button>
                   )}
                 </div>
 
-                <div className="filter-controls-group">
+                <div className="mp-sort-wrap">
+                  <SlidersHorizontal size={14} aria-hidden="true" />
                   <select
-                    aria-label="Filter by verification status or locker"
-                    value={statusFilter}
-                    onChange={(e) => setStatusFilter(e.target.value)}
-                    className="module-select"
-                  >
-                    <option value="all">All Statuses</option>
-                    <option value={VERIFICATION_STATUSES.VERIFIED}>Verified Only</option>
-                    <option value={VERIFICATION_STATUSES.PENDING}>Pending Review</option>
-                    <option value={VERIFICATION_STATUSES.REJECTED}>Rejected</option>
-                    <option value="locker">My Locker ({downloadedNoteIds.size})</option>
-                  </select>
-
-                  <select
-                    aria-label="Sort notes"
+                    className="notes-sort-select"
+                    aria-label="Sort marketplace resources"
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value)}
-                    className="module-select"
                   >
-                    <option value="popular">{t("notesMarket.sortByPopular", "Most Popular")}</option>
-                    <option value="newest">Newest Uploads</option>
-                    <option value="rating">{t("notesMarket.sortByRating", "Highest Rated")}</option>
-                    <option value="pages">{t("notesMarket.sortByPages", "Most Comprehensive")}</option>
+                    <option value="latest">Sort: Latest</option>
+                    <option value="popular">Sort: Popular</option>
+                    <option value="price-asc">Sort: Price (Low → High)</option>
+                    <option value="price-desc">Sort: Price (High → Low)</option>
                   </select>
                 </div>
               </div>
+
+              <div className="mp-filters-grid">
+                <select
+                  className="notes-sort-select"
+                  aria-label="Filter marketplace by subject"
+                  value={mpSubjectFilter}
+                  onChange={(e) => setMpSubjectFilter(e.target.value)}
+                >
+                  <option value="All">Subject: All Subjects</option>
+                  {allMarketplaceSubjects.map((subj) => (
+                    <option key={subj} value={subj}>
+                      {subj}
+                    </option>
+                  ))}
+                </select>
+
+                <select
+                  className="notes-sort-select"
+                  aria-label="Filter marketplace by optional semester"
+                  value={mpSemesterFilter}
+                  onChange={(e) => setMpSemesterFilter(e.target.value)}
+                >
+                  <option value="All">Semester: All Semesters</option>
+                  {SEMESTER_LIST.map((sem) => (
+                    <option key={sem} value={sem}>
+                      {sem}
+                    </option>
+                  ))}
+                  <option value="Not Specified">Semester Not Specified</option>
+                </select>
+
+                <select
+                  className="notes-sort-select"
+                  aria-label="Filter marketplace by category"
+                  value={mpCategoryFilter}
+                  onChange={(e) => setMpCategoryFilter(e.target.value)}
+                >
+                  <option value="All">Category: All Categories</option>
+                  {MARKETPLACE_CATEGORIES.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                </select>
+
+                <select
+                  className="notes-sort-select"
+                  aria-label="Filter marketplace by pricing"
+                  value={mpPriceFilter}
+                  onChange={(e) => setMpPriceFilter(e.target.value)}
+                >
+                  <option value="all">Price: Free &amp; Paid</option>
+                  <option value="free">Free Only (₹0)</option>
+                  <option value="paid">Paid Only</option>
+                </select>
+
+                <select
+                  className="notes-sort-select"
+                  aria-label="Filter marketplace by rating"
+                  value={mpRatingFilter}
+                  onChange={(e) => setMpRatingFilter(e.target.value)}
+                >
+                  <option value="all">Rating: All Ratings</option>
+                  <option value="4">4.0 ★ &amp; above</option>
+                  <option value="4.5">4.5 ★ &amp; above</option>
+                </select>
+
+                {hasActiveMarketplaceFilters && (
+                  <button
+                    type="button"
+                    className="btn-reset-filters"
+                    onClick={resetMarketplaceFilters}
+                  >
+                    <RotateCcw size={13} aria-hidden="true" />
+                    <span>Clear Filters</span>
+                  </button>
+                )}
+              </div>
             </div>
 
-            {/* Subject Filter Chips */}
-            <SubjectGrid
-              subjects={SUBJECTS_LIST}
-              selectedSubject={selectedSubject}
-              onSelectSubject={setSelectedSubject}
-            />
-
-            {/* Notes List with Engaging Cards */}
             <NotesList
-              notes={filteredNotes}
+              notes={filteredMarketplaceNotes}
               downloadedNoteIds={downloadedNoteIds}
+              purchasedNoteIds={purchasedNoteIds}
+              favouriteNoteIds={favouriteNoteIds}
               canVerify={canVerify}
-              onPreview={(n) => setPreviewNoteId(n.id)}
-              onDownload={handleDownload}
-              onShare={handleShareNote}
-              onVerificationChange={handleVerificationChange}
-              onResetFilters={() => {
-                setSearchQuery("");
-                setSelectedSubject("All Subjects");
-                setStatusFilter("all");
-                setSortBy("popular");
+              hasActiveFilters={hasActiveMarketplaceFilters}
+              onPreview={setPreviewItem}
+              onDownload={handleDownloadMarketplaceNote}
+              onPurchase={handlePurchaseNote}
+              onOpenDetails={setDetailsNote}
+              onToggleFavourite={handleToggleFavourite}
+              onShare={(n) => {
+                navigator.clipboard?.writeText?.(
+                  `UniSphere Marketplace: ${n.title} (${n.subject})`
+                );
+                triggerToast(`📋 Reference link copied for "${n.title}"!`);
               }}
+              onVerificationChange={handleVerificationChange}
+              onResetFilters={resetMarketplaceFilters}
+              onUploadClick={() => setShowUploadModal(true)}
             />
           </section>
-        </div>
+        )}
 
-        {/* Note Preview Modal */}
-        {previewNote && (
-          <NotePreviewModal
-            note={previewNote}
-            isDownloaded={downloadedNoteIds.has(previewNote.id)}
-            canVerify={canVerify}
-            onClose={() => setPreviewNoteId(null)}
-            onDownload={handleDownload}
-            onVerificationChange={handleVerificationChange}
+        {/* SECTION C: MY RESOURCES DASHBOARD */}
+        {activeSection === SECTION_KEYS.MY_RESOURCES && (
+          <LearningSpaceSection
+            user={user}
+            selectedSemester={detectedProfileSemester.semester}
+            notes={notes}
+            downloadedNoteIds={downloadedNoteIds}
+            purchasedNoteIds={purchasedNoteIds}
+            favouriteNoteIds={favouriteNoteIds}
+            facultyMaterials={facultyMaterials}
+            facultyAssignments={facultyAssignments}
+            downloadedFacultyIds={downloadedFacultyIds}
+            learningNotes={learningNotes}
+            onAddLearningNote={handleAddLearningNote}
+            onToggleLearningNote={handleToggleLearningNote}
+            onDeleteLearningNote={handleDeleteLearningNote}
+            onPreviewItem={setPreviewItem}
+            onOpenDetails={setDetailsNote}
+            onDownloadMarketplaceNote={handleDownloadMarketplaceNote}
+            onDownloadFacultyItem={handleDownloadFacultyItem}
+            onToggleFavourite={handleToggleFavourite}
+            onOpenTeacherResources={() => handleSectionChange(SECTION_KEYS.TEACHER_RESOURCES)}
+            onBrowseMarketplace={() => handleSectionChange(SECTION_KEYS.MARKETPLACE)}
           />
         )}
 
-        {/* Upload Note Modal */}
+        {/* UPLOAD TO STUDENT MARKETPLACE MODAL */}
         {showUploadModal && (
           <UploadNoteForm
-            subjects={SUBJECTS_LIST}
+            initialSubject={mpSubjectFilter}
+            notes={notes}
             onClose={() => {
               setShowUploadModal(false);
               uploadTriggerRef.current?.focus();
             }}
-            onSubmit={handleUploadSubmit}
+            onSubmit={handleUploadMarketplaceSubmit}
           />
         )}
 
-        {/* Module Footer Status Strip */}
-        <div className="module-footer-status-bar">
-          <div className="footer-status-left">
-            <span>📚 <strong>UniSphere Academic Module</strong> · Notes Marketplace</span>
-          </div>
-          <div className="footer-status-right">
-            <button
-              type="button"
-              onClick={() => setShowUploadModal(true)}
-              className="footer-status-link"
-            >
-              📤 Upload Notes
-            </button>
-            <span>·</span>
-            <span>🔒 {canVerify ? "Faculty Verification Mode Active" : "Peer & Faculty Reviewed"}</span>
-          </div>
-        </div>
+        {/* RESOURCE DETAILS & RATINGS/REVIEWS MODAL */}
+        {syncedDetailsNote && (
+          <ResourceDetailsModal
+            note={syncedDetailsNote}
+            user={user}
+            isPurchased={purchasedNoteIds.has(String(syncedDetailsNote.id))}
+            isDownloaded={
+              downloadedNoteIds.has(syncedDetailsNote.id) ||
+              downloadedNoteIds.has(String(syncedDetailsNote.id))
+            }
+            isFavourite={favouriteNoteIds.has(String(syncedDetailsNote.id))}
+            onClose={() => setDetailsNote(null)}
+            onPreview={(n) => setPreviewItem(n)}
+            onPurchase={handlePurchaseNote}
+            onDownload={handleDownloadMarketplaceNote}
+            onToggleFavourite={handleToggleFavourite}
+            onAddReview={handleAddReview}
+          />
+        )}
+
+        {/* SAMPLE PREVIEW MODAL */}
+        {syncedPreviewItem && (
+          <NotePreviewModal
+            note={syncedPreviewItem}
+            isPurchased={purchasedNoteIds.has(String(syncedPreviewItem.id))}
+            isDownloaded={
+              downloadedNoteIds.has(syncedPreviewItem.id) ||
+              downloadedNoteIds.has(String(syncedPreviewItem.id)) ||
+              downloadedFacultyIds.has(String(syncedPreviewItem.id))
+            }
+            canVerify={
+              canVerify &&
+              Boolean(notes.some((n) => n.id === syncedPreviewItem.id))
+            }
+            onClose={() => setPreviewItem(null)}
+            onPurchase={
+              notes.some((n) => n.id === syncedPreviewItem.id)
+                ? handlePurchaseNote
+                : undefined
+            }
+            onDownload={(n) => {
+              if (notes.some((item) => item.id === n.id)) {
+                handleDownloadMarketplaceNote(n);
+              } else {
+                handleDownloadFacultyItem(n, n.badge || "Teacher Resource");
+              }
+            }}
+            onVerificationChange={handleVerificationChange}
+          />
+        )}
       </div>
     </AppLayout>
   );

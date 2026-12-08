@@ -1,91 +1,185 @@
-import { useState, useMemo, useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
-  Users,
-  Send,
-  ChevronLeft,
-  ChevronRight,
-  Plus,
-  ArrowLeft,
-  Sparkles,
-  BookOpen,
-  Search,
-  RotateCcw,
+  Calendar,
   Clock,
-  FileText,
+  Compass,
+  Globe,
+  Info,
+  KeyRound,
+  Lock,
+  Maximize2,
+  Pause,
   Play,
-  Pause
+  Plus,
+  RotateCcw,
+  Search,
+  Send,
+  ShieldAlert,
+  Sparkles,
+  Users,
+  Video,
+  X
 } from "lucide-react";
 import AppLayout from "../../components/layout/AppLayout";
-import { useAuth } from "../../context/AuthContext";
-import { useLanguage } from "../../context/LanguageContext";
-import { studyRoomsData } from "../../data/groupStudyData";
+import RoomDetailsModal from "../../components/groupStudy/RoomDetailsModal";
+import { useLiveStudy } from "../../context/LiveStudyContext";
 import {
-  CATEGORY_CHIPS,
   MAX_ROOM_CAPACITY,
   MIN_ROOM_CAPACITY,
+  SEMESTER_OPTIONS,
   SUBJECT_OPTIONS,
-  addMessageToRoom,
-  createStudyRoomObject,
-  getStudyUserIdentity,
+  buildInviteLinkForRoom,
+  computeRoomScheduleStatus,
+  evaluateRoomAccess,
+  findRoomByCodeOrInvite,
+  generateUniqueRoomCode,
   isRoomFull,
+  isUserHostOfRoom,
   isUserMemberOfRoom,
-  joinStudyRoom,
-  leaveStudyRoom,
-  loadStoredStudyRooms,
-  matchesCategoryFilter,
-  saveStoredStudyRooms,
+  partitionDashboardRooms,
   validateNewGroupInput
 } from "../../utils/groupStudyStore";
 import "./GroupStudy.css";
 
+function getLocalDateInputDefault() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function getLocalTimeInputDefault() {
+  const d = new Date();
+  const h = String(d.getHours()).padStart(2, "0");
+  const min = String(d.getMinutes()).padStart(2, "0");
+  return `${h}:${min}`;
+}
+
+function formatTimer(secs) {
+  const mins = Math.floor(secs / 60);
+  const rem = secs % 60;
+  return `${String(mins).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
+}
+
+function getCreatedTimestampMs(room) {
+  const idMatch = String(room?.id || "").match(/room-(\d+)/);
+  if (idMatch) return Number(idMatch[1]);
+  const startMs = room?.scheduledStart ? new Date(room.scheduledStart).getTime() : 0;
+  return Number.isFinite(startMs) ? startMs : 0;
+}
+
 export default function GroupStudyPage() {
-  const { user } = useAuth();
-  const { t, td } = useLanguage();
-  const identity = getStudyUserIdentity(user);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const {
+    user,
+    identity,
+    rooms,
+    nowMs,
+    activeMeetingRoom,
+    waitingRoomId,
+    setWaitingRoomId,
+    copiedRoomId,
+    toastMessage,
+    timerMode,
+    pomodoroSeconds,
+    isPomodoroRunning,
+    setIsPomodoroRunning,
+    switchTimerMode,
+    resetTimer,
+    copyInviteLink,
+    attemptEnterRoom,
+    createNewRoom,
+    cancelStudyRoom,
+    submitJoinRequest,
+    expandMeeting
+  } = useLiveStudy();
 
   const createBtnRef = useRef(null);
   const modalTitleInputRef = useRef(null);
+  const exploreSectionRef = useRef(null);
 
-  // Persistent Study Groups State
-  const [rooms, setRooms] = useState(() => loadStoredStudyRooms(studyRoomsData));
-  const [activeRoomId, setActiveRoomId] = useState(() => {
-    const initial = loadStoredStudyRooms(studyRoomsData);
-    return initial[0]?.id || studyRoomsData[0].id;
-  });
-  const [viewMode, setViewMode] = useState("browse"); // "browse" | "details"
+  // My Study Rooms filter tab: "all" | "live" | "upcoming" | "past"
+  const [myRoomsFilter, setMyRoomsFilter] = useState("all");
+
+  // Explore Public Rooms Filters & Sort
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("All Circles");
+  const [subjectFilter, setSubjectFilter] = useState("All");
+  const [semesterFilter, setSemesterFilter] = useState("All");
+  const [sortBy, setSortBy] = useState("relevant"); // "relevant" | "newest"
 
-  // Create Group Modal State
+  // Quick Join by Code / Invite URL
+  const [privateCodeInput, setPrivateCodeInput] = useState("");
+  const [privateJoinError, setPrivateJoinError] = useState("");
+
+  // Selected Room for Room Details Modal
+  const [detailsRoomId, setDetailsRoomId] = useState(null);
+
+  // Create Study Room Modal State
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [formErrors, setFormErrors] = useState({});
-  const [newGroupData, setNewGroupData] = useState({
+  const [newRoomData, setNewRoomData] = useState(() => ({
     title: "",
     subject: SUBJECT_OPTIONS[0],
+    semester: "",
     topic: "",
     description: "",
-    documentTitle: "",
-    schedule: "Daily 5:00 PM",
-    maxMembers: "6"
-  });
+    scheduledDate: getLocalDateInputDefault(),
+    scheduledStartTime: getLocalTimeInputDefault(),
+    scheduledEndTime: "",
+    maxMembers: "8",
+    visibility: "public",
+    code: generateUniqueRoomCode("public")
+  }));
 
-  // Active Room Details & Chat State
-  const activeRoom = rooms.find((r) => r.id === activeRoomId) || rooms[0];
-  const [currentPage, setCurrentPage] = useState(activeRoom?.defaultPage || 1);
-  const [chatInput, setChatInput] = useState("");
-  const [chatError, setChatError] = useState("");
-  const [toastMessage, setToastMessage] = useState(null);
-
-  // Collaborative Pomodoro Focus Timer
-  const [pomodoroSeconds, setPomodoroSeconds] = useState(25 * 60);
-  const [isPomodoroRunning, setIsPomodoroRunning] = useState(false);
-
+  // Handle ?join=CODE invite link cleanly once when URL param appears
+  const handledInviteRef = useRef(null);
   useEffect(() => {
-    saveStoredStudyRooms(rooms);
-  }, [rooms]);
+    const joinParam = searchParams.get("join");
+    if (!joinParam || handledInviteRef.current === joinParam) return;
+    handledInviteRef.current = joinParam;
+
+    const match = findRoomByCodeOrInvite(rooms, joinParam);
+    setSearchParams({}, { replace: true });
+    if (!match.found || !match.room) {
+      setPrivateCodeInput(joinParam);
+      setPrivateJoinError(match.error);
+      return;
+    }
+    attemptEnterRoom(match.room);
+  }, [searchParams, setSearchParams, rooms, attemptEnterRoom]);
 
   useEffect(() => {
     if (!showCreateModal) return undefined;
+
+    const { body, documentElement } = document;
+    const scrollY = window.scrollY;
+    const previousBodyStyles = {
+      position: body.style.position,
+      top: body.style.top,
+      left: body.style.left,
+      right: body.style.right,
+      width: body.style.width,
+      overflow: body.style.overflow,
+      paddingRight: body.style.paddingRight
+    };
+    const previousDocumentOverflow = documentElement.style.overflow;
+    const scrollbarWidth = window.innerWidth - documentElement.clientWidth;
+
+    // Keep the document at its current position while the modal owns vertical scrolling.
+    body.style.position = "fixed";
+    body.style.top = `-${scrollY}px`;
+    body.style.left = "0";
+    body.style.right = "0";
+    body.style.width = "100%";
+    body.style.overflow = "hidden";
+    documentElement.style.overflow = "hidden";
+    if (scrollbarWidth > 0) {
+      const bodyPaddingRight = Number.parseFloat(window.getComputedStyle(body).paddingRight) || 0;
+      body.style.paddingRight = `${bodyPaddingRight + scrollbarWidth}px`;
+    }
+
     modalTitleInputRef.current?.focus();
     const handleKeyDown = (e) => {
       if (e.key === "Escape") {
@@ -95,161 +189,288 @@ export default function GroupStudyPage() {
       }
     };
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      Object.assign(body.style, previousBodyStyles);
+      documentElement.style.overflow = previousDocumentOverflow;
+      window.scrollTo(0, scrollY);
+    };
   }, [showCreateModal]);
 
-  const triggerToast = (msg) => {
-    setToastMessage(msg);
-    setTimeout(() => {
-      setToastMessage((c) => (c === msg ? null : c));
-    }, 3500);
-  };
-
-  useEffect(() => {
-    if (!isPomodoroRunning) return undefined;
-    const interval = setInterval(() => {
-      setPomodoroSeconds((prev) => {
-        if (prev <= 1) {
-          setIsPomodoroRunning(false);
-          triggerToast("⏰ Focus session complete! Take a 5-minute break.");
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [isPomodoroRunning]);
-
-  const formatTimer = (secs) => {
-    const mins = Math.floor(secs / 60);
-    const rem = secs % 60;
-    return `${String(mins).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
-  };
-
-  // Filtered rooms for browse view with fixed category mapping & search
-  const filteredRooms = useMemo(() => {
-    const q = searchQuery.toLowerCase().trim();
-    return rooms.filter((room) => {
-      const matchesCategory = matchesCategoryFilter(room, selectedCategory);
-      const matchesSearch =
-        !q ||
-        room.title.toLowerCase().includes(q) ||
-        room.subject.toLowerCase().includes(q) ||
-        room.category.toLowerCase().includes(q) ||
-        room.description.toLowerCase().includes(q) ||
-        room.code.toLowerCase().includes(q) ||
-        (room.host && room.host.toLowerCase().includes(q));
-
-      return matchesCategory && matchesSearch;
+  const availableSubjects = useMemo(() => {
+    const set = new Set(SUBJECT_OPTIONS);
+    rooms.forEach((r) => {
+      if (r.subject) set.add(r.subject);
     });
-  }, [rooms, searchQuery, selectedCategory]);
+    return Array.from(set);
+  }, [rooms]);
 
-  // Handle Join / Leave Group with strict capacity & identity checks
-  const handleToggleJoin = (roomId) => {
-    const targetRoom = rooms.find((r) => r.id === roomId);
-    if (!targetRoom) return;
+  const availableSemesters = useMemo(() => {
+    const set = new Set();
+    rooms.forEach((r) => {
+      if (r.semester) set.add(r.semester);
+    });
+    return SEMESTER_OPTIONS.filter((s) => set.has(s));
+  }, [rooms]);
 
-    const alreadyJoined = isUserMemberOfRoom(targetRoom, identity.userId);
-    const result = alreadyJoined
-      ? leaveStudyRoom(targetRoom, user)
-      : joinStudyRoom(targetRoom, user);
+  // Partition all rooms cleanly into Active/Upcoming vs History
+  const { activeAndUpcoming, history: historyRooms } = useMemo(
+    () => partitionDashboardRooms(rooms, nowMs),
+    [rooms, nowMs]
+  );
 
-    if (!result.ok) {
-      triggerToast(`⚠️ ${result.reason}`);
-      return;
-    }
-
-    setRooms((prevRooms) =>
-      prevRooms.map((room) => (room.id === roomId ? result.room : room))
+  // C. MY STUDY ROOMS: created or joined by the current user
+  const myActiveAndUpcoming = useMemo(() => {
+    return activeAndUpcoming.filter(
+      (room) => isUserHostOfRoom(room, user) || isUserMemberOfRoom(room, identity.userId)
     );
+  }, [activeAndUpcoming, user, identity.userId]);
 
-    if (alreadyJoined) {
-      triggerToast(`Left "${targetRoom.title}".`);
+  const myPastRooms = useMemo(() => {
+    return historyRooms.filter(
+      (room) => isUserHostOfRoom(room, user) || isUserMemberOfRoom(room, identity.userId)
+    );
+  }, [historyRooms, user, identity.userId]);
+
+  const filteredMyRooms = useMemo(() => {
+    if (myRoomsFilter === "past") return myPastRooms;
+    if (myRoomsFilter === "live") {
+      return myActiveAndUpcoming.filter((r) => computeRoomScheduleStatus(r, nowMs).isLive);
+    }
+    if (myRoomsFilter === "upcoming") {
+      return myActiveAndUpcoming.filter((r) => computeRoomScheduleStatus(r, nowMs).isUpcoming);
+    }
+    // "all" shows active & upcoming rooms cleanly; ended/cancelled meetings live in "Past"
+    return myActiveAndUpcoming;
+  }, [myRoomsFilter, myActiveAndUpcoming, myPastRooms, nowMs]);
+
+  const myCounts = useMemo(() => {
+    const liveCount = myActiveAndUpcoming.filter(
+      (r) => computeRoomScheduleStatus(r, nowMs).isLive
+    ).length;
+    const upcomingCount = myActiveAndUpcoming.filter(
+      (r) => computeRoomScheduleStatus(r, nowMs).isUpcoming
+    ).length;
+    return {
+      all: myActiveAndUpcoming.length,
+      live: liveCount,
+      upcoming: upcomingCount,
+      past: myPastRooms.length
+    };
+  }, [myActiveAndUpcoming, myPastRooms.length, nowMs]);
+
+  // D. EXPLORE PUBLIC ROOMS: strictly public & not ended/cancelled
+  const explorePublicRooms = useMemo(() => {
+    const q = searchQuery.toLowerCase().trim();
+    const list = activeAndUpcoming.filter((room) => {
+      if (room.visibility === "private") return false;
+      if (subjectFilter !== "All" && room.subject !== subjectFilter) return false;
+      if (semesterFilter !== "All" && room.semester !== semesterFilter) return false;
+
+      if (q) {
+        const haystack = [room.title, room.subject, room.topic]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase();
+        if (!haystack.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const sorted = [...list];
+    if (sortBy === "newest") {
+      sorted.sort((a, b) => getCreatedTimestampMs(b) - getCreatedTimestampMs(a));
     } else {
-      triggerToast(`👥 Joined "${targetRoom.title}"!`);
+      // Most relevant: Live first, then upcoming soonest, then higher participant count
+      sorted.sort((a, b) => {
+        const sa = computeRoomScheduleStatus(a, nowMs);
+        const sb = computeRoomScheduleStatus(b, nowMs);
+        if (sa.isLive !== sb.isLive) return sa.isLive ? -1 : 1;
+        if (sa.isUpcoming && sb.isUpcoming) return sa.countdownMs - sb.countdownMs;
+        return (b.activeStudents?.length || 0) - (a.activeStudents?.length || 0);
+      });
     }
-  };
+    return sorted;
+  }, [activeAndUpcoming, subjectFilter, semesterFilter, searchQuery, sortBy, nowMs]);
 
-  // Open Details view for a selected group
-  const handleViewDetails = (roomId) => {
-    setActiveRoomId(roomId);
-    const room = rooms.find((r) => r.id === roomId);
-    if (room) {
-      setCurrentPage(room.defaultPage || 1);
-    }
-    setChatError("");
-    setViewMode("details");
-  };
+  const waitingRoom = useMemo(
+    () => rooms.find((r) => r.id === waitingRoomId) || null,
+    [rooms, waitingRoomId]
+  );
 
-  // Post a validated message in the active room discussion
-  const handleSendMessage = (e) => {
+  const waitingAccess = useMemo(
+    () => (waitingRoom ? evaluateRoomAccess(waitingRoom, user, nowMs) : null),
+    [waitingRoom, user, nowMs]
+  );
+
+  const detailsRoom = useMemo(
+    () => rooms.find((r) => r.id === detailsRoomId) || null,
+    [rooms, detailsRoomId]
+  );
+
+  const handlePrivateCodeSubmit = (e) => {
     e.preventDefault();
-    if (!activeRoom) return;
-
-    const result = addMessageToRoom(activeRoom, chatInput, user);
-    if (!result.ok) {
-      setChatError(result.error);
+    setPrivateJoinError("");
+    const result = findRoomByCodeOrInvite(rooms, privateCodeInput);
+    if (!result.found || !result.room) {
+      setPrivateJoinError(result.error);
       return;
     }
 
-    setRooms((prevRooms) =>
-      prevRooms.map((room) => (room.id === activeRoom.id ? result.room : room))
-    );
-    setChatInput("");
-    setChatError("");
+    setPrivateCodeInput("");
+    attemptEnterRoom(result.room);
   };
 
-  // Handle Create Group Form Submit
-  const handleCreateGroupSubmit = (e) => {
+  const handleOpenCreateModal = () => {
+    setFormErrors({});
+    setNewRoomData({
+      title: "",
+      subject: SUBJECT_OPTIONS[0],
+      semester: "",
+      topic: "",
+      description: "",
+      scheduledDate: getLocalDateInputDefault(),
+      scheduledStartTime: getLocalTimeInputDefault(),
+      scheduledEndTime: "",
+      maxMembers: "8",
+      visibility: "public",
+      code: generateUniqueRoomCode("public")
+    });
+    setShowCreateModal(true);
+  };
+
+  const handleVisibilitySelect = (nextVisibility) => {
+    setNewRoomData((prev) => {
+      if (prev.visibility === nextVisibility) return prev;
+      return {
+        ...prev,
+        visibility: nextVisibility,
+        code: generateUniqueRoomCode(nextVisibility)
+      };
+    });
+  };
+
+  const handleCreateRoomSubmit = (e) => {
     e.preventDefault();
-    const validation = validateNewGroupInput(newGroupData);
+    const validation = validateNewGroupInput(newRoomData, Date.now());
     if (!validation.isValid) {
       setFormErrors(validation.errors);
       return;
     }
 
-    const newRoom = createStudyRoomObject(newGroupData, user);
-
-    setRooms((prev) => [newRoom, ...prev]);
-    setActiveRoomId(newRoom.id);
-    setCurrentPage(1);
+    createNewRoom(newRoomData);
     setShowCreateModal(false);
-    setViewMode("details");
-    setNewGroupData({
-      title: "",
-      subject: SUBJECT_OPTIONS[0],
-      topic: "",
-      description: "",
-      documentTitle: "",
-      schedule: "Daily 5:00 PM",
-      maxMembers: "6"
-    });
     setFormErrors({});
-    triggerToast(`🎉 Study group "${newRoom.title}" created!`);
   };
 
-  const openCreateModal = () => {
-    setFormErrors({});
-    setShowCreateModal(true);
+  const handleScrollToExplore = () => {
+    exploreSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  const closeCreateModal = () => {
-    setShowCreateModal(false);
-    createBtnRef.current?.focus();
+  const renderRoomCard = (room) => {
+    const scheduleInfo = computeRoomScheduleStatus(room, nowMs);
+    const memberCount = room.activeStudents?.length || 0;
+    const isHost = isUserHostOfRoom(room, user);
+    const isJoined = isUserMemberOfRoom(room, identity.userId);
+    const isFull = isRoomFull(room);
+    const isCurrentlyOpen = activeMeetingRoom?.id === room.id;
+
+    const primaryDisabled =
+      !isCurrentlyOpen &&
+      (scheduleInfo.isUpcoming || scheduleInfo.isEnded || (!isJoined && !isHost && isFull));
+
+    let primaryLabel = "Join";
+    if (isCurrentlyOpen) primaryLabel = "Continue";
+    else if (scheduleInfo.isEnded) primaryLabel = room.cancelled ? "Cancelled" : "Ended";
+    else if (scheduleInfo.isUpcoming) primaryLabel = "Upcoming";
+    else if (!isJoined && !isHost && isFull) primaryLabel = "Room Full";
+    else if (isHost && !room.hostPresent) primaryLabel = "Start";
+    else if (isJoined) primaryLabel = "Continue";
+
+    return (
+      <article key={room.id} className="gs-room-card">
+        <div className="gs-card-top">
+          <div className="gs-card-badges">
+            <span className={`visibility-pill ${room.visibility}`}>
+              {room.visibility === "private" ? (
+                <>
+                  <Lock size={10} aria-hidden="true" /> Private
+                </>
+              ) : (
+                <>
+                  <Globe size={10} aria-hidden="true" /> Public
+                </>
+              )}
+            </span>
+            <span
+              className={`group-status-pill ${
+                scheduleInfo.isEnded
+                  ? "status-ended"
+                  : scheduleInfo.isUpcoming
+                  ? "status-upcoming"
+                  : isFull && !isJoined
+                  ? "status-full"
+                  : "status-live"
+              }`}
+            >
+              {room.cancelled
+                ? "Cancelled"
+                : scheduleInfo.isEnded
+                ? "Ended"
+                : scheduleInfo.isUpcoming
+                ? "Upcoming"
+                : "Live"}
+            </span>
+          </div>
+          <span className="gs-card-participants" title="Participants">
+            <Users size={13} aria-hidden="true" />
+            <span>
+              {memberCount}/{room.maxMembers}
+            </span>
+          </span>
+        </div>
+
+        <h3 className="gs-card-title">{room.title}</h3>
+        <p className="gs-card-meta-line">
+          <span className="gs-card-subject">{room.subject}</span>
+          <span aria-hidden="true">·</span>
+          <span>{room.topic}</span>
+        </p>
+
+        <div className="gs-card-details-list">
+          <span>Host: {room.host}</span>
+          {scheduleInfo.scheduledSummary && (
+            <span className="gs-card-sched">
+              <Calendar size={12} aria-hidden="true" />
+              <span>{scheduleInfo.scheduledSummary}</span>
+            </span>
+          )}
+        </div>
+
+        <div className="gs-card-actions">
+          <button
+            type="button"
+            onClick={() => setDetailsRoomId(room.id)}
+            className="btn-gs-secondary"
+          >
+            View Details
+          </button>
+
+          {!scheduleInfo.isEnded && (
+            <button
+              type="button"
+              onClick={() => (isCurrentlyOpen ? expandMeeting() : attemptEnterRoom(room))}
+              disabled={primaryDisabled}
+              className={`btn-gs-primary ${isJoined || isCurrentlyOpen ? "is-continue" : ""}`}
+            >
+              <Video size={13} aria-hidden="true" />
+              <span>{primaryLabel}</span>
+            </button>
+          )}
+        </div>
+      </article>
+    );
   };
-
-  // Find document content for current page
-  const pageSection =
-    activeRoom?.documentSections?.find((s) => s.page === currentPage) || {
-      title: `Page ${currentPage}: Study Material`,
-      text: "Collaborative notes for this study topic.",
-      insight: "Key concept review for semester exam."
-    };
-
-  const activeRoomMemberCount = activeRoom?.activeStudents?.length || 0;
-  const activeRoomCapacity = activeRoom?.maxMembers || 6;
-  const activeRoomIsJoined = isUserMemberOfRoom(activeRoom, identity.userId);
-  const activeRoomIsFull = isRoomFull(activeRoom);
 
   return (
     <AppLayout activePath="/group-study">
@@ -262,484 +483,392 @@ export default function GroupStudyPage() {
           </div>
         )}
 
-        {/* Page Header Banner */}
-        <header className="group-study-header">
-          <div>
-            <div className="study-tag-row">
-              <span className="study-badge">Academic Study Circles</span>
-              <span className="study-status">👥 {rooms.length} Active Circles</span>
+        {/* Active Minimized Session Banner */}
+        {activeMeetingRoom && (
+          <div className="minimized-session-banner" role="region" aria-label="Active study session">
+            <div className="min-banner-left">
+              <span className="floating-live-dot" aria-hidden="true" />
+              <div>
+                <strong>Currently live in: {activeMeetingRoom.title}</strong>
+                <p>
+                  {activeMeetingRoom.subject} · Room Code {activeMeetingRoom.code}
+                </p>
+              </div>
             </div>
-            <h1 className="study-main-title">{t("groupStudy.title", "Group Study Circles")}</h1>
-            <p className="study-sub-text">
-              {t("groupStudy.subtitle", "Join peer-led study groups to revise difficult semester concepts, discuss verified lecture notes, and prepare for exams collaboratively.")}
-            </p>
+            <button type="button" onClick={expandMeeting} className="btn-expand-banner">
+              <Maximize2 size={14} aria-hidden="true" />
+              <span>Return to Meeting</span>
+            </button>
+          </div>
+        )}
+
+        {/* A. COMPACT PAGE HEADER */}
+        <header className="gs-clean-header">
+          <div className="gs-header-copy">
+            <h1 className="gs-page-title">Group Study</h1>
+            <p className="gs-page-subtitle">Study together, collaborate, and share knowledge.</p>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
-            {/* Pomodoro Focus Timer Widget */}
-            <div className="pomodoro-timer-card" aria-label="Pomodoro focus timer">
-              <div className="pomodoro-header">
-                <span className="pomodoro-label">Focus Timer</span>
-                <span className="pomodoro-digits">{formatTimer(pomodoroSeconds)}</span>
-              </div>
-              <div className="pomodoro-controls">
-                <button
-                  type="button"
-                  onClick={() => setIsPomodoroRunning((r) => !r)}
-                  className="pomodoro-btn-run"
-                  aria-label={isPomodoroRunning ? "Pause focus timer" : "Start focus timer"}
-                >
-                  {isPomodoroRunning ? <Pause size={13} aria-hidden="true" /> : <Play size={13} aria-hidden="true" />}
-                  <span>{isPomodoroRunning ? "Pause" : "Focus"}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsPomodoroRunning(false);
-                    setPomodoroSeconds(25 * 60);
-                  }}
-                  className="pomodoro-btn-reset"
-                  aria-label="Reset focus timer"
-                >
-                  <RotateCcw size={13} aria-hidden="true" />
-                </button>
-              </div>
-            </div>
-
-            {viewMode === "details" && (
-              <button
-                type="button"
-                onClick={() => setViewMode("browse")}
-                className="btn-back-to-groups"
-              >
-                <ArrowLeft size={14} aria-hidden="true" />
-                <span>{td("All Study Circles")}</span>
-              </button>
-            )}
+          {/* Compact Pomodoro Study Timer */}
+          <div className="gs-compact-pomo" aria-label="Focus timer">
             <button
-              ref={createBtnRef}
               type="button"
-              onClick={openCreateModal}
-              className="pomodoro-btn-run"
-              style={{ padding: "9px 18px", fontSize: "13px" }}
+              onClick={() => switchTimerMode(timerMode === "focus" ? "break" : "focus")}
+              className={`gs-pomo-mode ${timerMode}`}
+              title="Switch Focus (25m) / Break (5m)"
             >
-              <Plus size={14} aria-hidden="true" />
-              <span>{t("groupStudy.createCircleBtn", "Create Study Group")}</span>
+              {timerMode === "focus" ? "25m Focus" : "5m Break"}
+            </button>
+            <span className="gs-pomo-digits">{formatTimer(pomodoroSeconds)}</span>
+            <button
+              type="button"
+              onClick={() => setIsPomodoroRunning((r) => !r)}
+              className="gs-pomo-icon"
+              aria-label={isPomodoroRunning ? "Pause timer" : "Start timer"}
+              title={isPomodoroRunning ? "Pause timer" : "Start timer"}
+            >
+              {isPomodoroRunning ? <Pause size={13} /> : <Play size={13} />}
+            </button>
+            <button
+              type="button"
+              onClick={resetTimer}
+              className="gs-pomo-icon"
+              aria-label="Reset study timer"
+              title="Reset timer"
+            >
+              <RotateCcw size={13} />
             </button>
           </div>
         </header>
 
-        {/* VIEW 1: BROWSE GROUPS */}
-        {viewMode === "browse" && (
-          <div className="group-study-browse-section">
-            {/* Search and Discovery Head Bar */}
-            <div className="browse-head-bar">
-              <div className="browse-search-box">
-                <Search size={15} style={{ color: "var(--text-muted, #8D857D)" }} aria-hidden="true" />
-                <input
-                  type="text"
-                  aria-label="Search study circles"
-                  placeholder={t("groupStudy.searchPlaceholder", "Search groups by topic, subject, code, or host...")}
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchQuery("")}
-                    aria-label="Clear search query"
-                    style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-muted, #8D857D)" }}
-                  >
-                    ✕
-                  </button>
-                )}
-              </div>
+        {/* B. QUICK ACTIONS + JOIN BY CODE */}
+        <section className="gs-quick-actions-row" aria-label="Quick actions">
+          <button
+            ref={createBtnRef}
+            type="button"
+            onClick={handleOpenCreateModal}
+            className="gs-quick-card is-primary"
+          >
+            <span className="gs-quick-icon">
+              <Plus size={18} aria-hidden="true" />
+            </span>
+            <span className="gs-quick-text">
+              <strong>Create a Room</strong>
+              <span>Host a public or private study session</span>
+            </span>
+          </button>
 
-              <span style={{ fontSize: "13px", color: "var(--text-muted, #8D857D)", fontWeight: "600" }}>
-                {td("Showing")} {filteredRooms.length} {td("of")} {rooms.length} {td("Study Circles")}
-              </span>
+          <button
+            type="button"
+            onClick={handleScrollToExplore}
+            className="gs-quick-card"
+          >
+            <span className="gs-quick-icon">
+              <Compass size={18} aria-hidden="true" />
+            </span>
+            <span className="gs-quick-text">
+              <strong>Explore Rooms</strong>
+              <span>Browse open public study sessions</span>
+            </span>
+          </button>
+
+          <form onSubmit={handlePrivateCodeSubmit} className="gs-code-join-card" noValidate>
+            <label htmlFor="quick-private-code" className="gs-code-label">
+              <KeyRound size={13} aria-hidden="true" />
+              <span>Join with Code or Invite Link</span>
+            </label>
+            <div className="gs-code-input-row">
+              <input
+                id="quick-private-code"
+                type="text"
+                placeholder="e.g. PVT-704"
+                value={privateCodeInput}
+                onChange={(e) => {
+                  setPrivateCodeInput(e.target.value);
+                  if (privateJoinError) setPrivateJoinError("");
+                }}
+                className="gs-code-input"
+              />
+              <button type="submit" className="btn-gs-code-submit">
+                Join
+              </button>
+            </div>
+            {privateJoinError && (
+              <p className="gs-inline-error" role="alert">
+                {privateJoinError}
+              </p>
+            )}
+          </form>
+        </section>
+
+        {/* C. MY STUDY ROOMS */}
+        <section className="gs-section-block" aria-label="My Study Rooms">
+          <div className="gs-section-head">
+            <div>
+              <h2 className="gs-section-title">My Study Rooms</h2>
+              <p className="gs-section-sub">Rooms you created or joined.</p>
             </div>
 
-            {/* Subject Filter Category Pills */}
-            <div className="group-study-subject-filters" role="group" aria-label="Filter study circles by subject">
-              {CATEGORY_CHIPS.map((cat) => (
+            <div className="gs-filter-tabs" role="tablist" aria-label="Filter my study rooms">
+              {[
+                { key: "all", label: `All (${myCounts.all})` },
+                { key: "live", label: `Live (${myCounts.live})` },
+                { key: "upcoming", label: `Upcoming (${myCounts.upcoming})` },
+                { key: "past", label: `Past (${myCounts.past})` }
+              ].map((tab) => (
                 <button
-                  key={cat}
+                  key={tab.key}
                   type="button"
-                  onClick={() => setSelectedCategory(cat)}
-                  className={`group-filter-chip ${selectedCategory === cat ? "active" : ""}`}
-                  aria-pressed={selectedCategory === cat}
+                  role="tab"
+                  aria-selected={myRoomsFilter === tab.key}
+                  onClick={() => setMyRoomsFilter(tab.key)}
+                  className={`gs-filter-tab ${myRoomsFilter === tab.key ? "active" : ""}`}
                 >
-                  {cat === "All Circles" && "📚 "}
-                  {cat === "Data Structures" && "🌳 "}
-                  {cat === "DBMS" && "🗄️ "}
-                  {cat === "Operating Systems" && "⚡ "}
-                  {cat === "Computer Networks" && "🌐 "}
-                  {td(cat)}
+                  {tab.label}
                 </button>
               ))}
             </div>
-
-            {/* Empty State */}
-            {filteredRooms.length === 0 ? (
-              <div className="group-empty-state">
-                <div className="group-empty-icon">
-                  <Users size={36} aria-hidden="true" />
-                </div>
-                <h3>{td("No Study Circles Found")}</h3>
-                <p>
-                  {td("No active study groups match your search or selected subject. You can reset filters or start a new group.")}
-                </p>
-                <div style={{ display: "inline-flex", gap: "10px" }}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSearchQuery("");
-                      setSelectedCategory("All Circles");
-                    }}
-                    className="btn-modal-cancel"
-                    style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
-                  >
-                    <RotateCcw size={13} aria-hidden="true" />
-                    <span>{td("Reset Filters")}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={openCreateModal}
-                    className="btn-modal-submit"
-                    style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
-                  >
-                    <Plus size={13} aria-hidden="true" />
-                    <span>{t("groupStudy.createCircleBtn", "Create Study Group")}</span>
-                  </button>
-                </div>
-              </div>
-            ) : (
-              /* Groups Cards Grid */
-              <div className="groups-grid">
-                {filteredRooms.map((room) => {
-                  const memberCount = room.activeStudents.length;
-                  const maxCap = room.maxMembers;
-                  const isJoined = isUserMemberOfRoom(room, identity.userId);
-                  const isFull = isRoomFull(room);
-
-                  return (
-                    <article key={room.id} className="group-study-card">
-                      {/* Top Row: Subject Tag, Code Pill & Status/Capacity */}
-                      <div className="group-card-top">
-                        <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
-                          <span className="group-subject-tag">{td(room.category)}</span>
-                          <span className="group-code-pill">{room.code}</span>
-                        </div>
-                        <span className={`group-status-pill ${isFull ? "status-full" : ""}`}>
-                          {isFull ? td("Room Full") : td(room.status || "Active Circle")}
-                        </span>
-                      </div>
-
-                      <h3 className="group-card-title">{td(room.title)}</h3>
-                      <p className="group-card-desc">{td(room.description)}</p>
-
-                      {/* Schedule Badge */}
-                      {room.schedule && (
-                        <div style={{ marginBottom: "10px" }}>
-                          <span className="group-schedule-tag">
-                            <Clock size={11} aria-hidden="true" />
-                            <span>{td(room.schedule)}</span>
-                          </span>
-                        </div>
-                      )}
-
-                      {/* Resource Material Pill */}
-                      {room.documentTitle && (
-                        <div className="group-resource-pill">
-                          <FileText size={12} aria-hidden="true" />
-                          <span>{td(room.documentTitle)}</span>
-                        </div>
-                      )}
-
-                      {/* Host & Members Strip */}
-                      <div className="group-card-meta">
-                        <div className="group-host-info">
-                          <span style={{ color: "var(--text-muted, #8D857D)" }}>{t("groupStudy.host", "Host:")}</span>
-                          <span>{room.host}</span>
-                        </div>
-                        <span className={`group-members-badge ${isFull ? "badge-full" : ""}`}>
-                          👥 {memberCount} / {maxCap} {t("groupStudy.members", "Members")}
-                        </span>
-                      </div>
-
-                      {/* Card Actions */}
-                      <div className="group-card-actions">
-                        <button
-                          type="button"
-                          onClick={() => handleViewDetails(room.id)}
-                          className="btn-group-view"
-                          style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "5px" }}
-                        >
-                          <BookOpen size={13} aria-hidden="true" />
-                          <span>{t("groupStudy.viewNotes", "View Notes")}</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => handleToggleJoin(room.id)}
-                          disabled={!isJoined && isFull}
-                          className={`btn-group-join ${isJoined ? "joined" : ""} ${!isJoined && isFull ? "room-full-disabled" : ""}`}
-                          style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "5px" }}
-                          title={!isJoined && isFull ? `Circle at capacity (${memberCount}/${maxCap})` : undefined}
-                        >
-                          {isJoined
-                            ? t("groupStudy.joinedLeave", "✓ Joined (Leave)")
-                            : isFull
-                            ? td("Room Full")
-                            : t("groupStudy.joinGroup", "+ Join Group")}
-                        </button>
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-            )}
           </div>
-        )}
 
-        {/* VIEW 2: GROUP DETAILS & STUDY WORKSPACE */}
-        {viewMode === "details" && activeRoom && (
-          <div>
-            {/* Room Selector Pills */}
-            <div className="rooms-selector-bar">
-              <span className="rooms-label">Available Circles:</span>
-              <div className="rooms-pills-list" role="group" aria-label="Switch active study circle">
-                {rooms.map((room) => {
-                  const isSelected = room.id === activeRoom.id;
-                  const count = room.activeStudents.length;
-                  return (
-                    <button
-                      key={room.id}
-                      type="button"
-                      onClick={() => {
-                        setActiveRoomId(room.id);
-                        setCurrentPage(room.defaultPage || 1);
-                        setChatError("");
-                      }}
-                      className={`room-pill-btn ${isSelected ? "active" : ""}`}
-                      aria-pressed={isSelected}
-                    >
-                      <span className="pill-code">{room.code}</span>
-                      <span className="pill-title">{room.category}</span>
-                      <span className="pill-members">👥 {count}/{room.maxMembers}</span>
-                    </button>
-                  );
-                })}
-              </div>
+          {filteredMyRooms.length === 0 ? (
+            <div className="gs-empty-box">
+              <p>
+                {myRoomsFilter === "past"
+                  ? "No completed or cancelled study sessions yet."
+                  : myRoomsFilter === "live"
+                  ? "None of your rooms are live right now."
+                  : myRoomsFilter === "upcoming"
+                  ? "You have no upcoming scheduled rooms."
+                  : "You haven't created or joined any study rooms yet."}
+              </p>
+              {myRoomsFilter === "all" && (
+                <button type="button" onClick={handleOpenCreateModal} className="btn-gs-primary">
+                  <Plus size={14} aria-hidden="true" />
+                  <span>Create a Room</span>
+                </button>
+              )}
             </div>
+          ) : (
+            <div className="gs-cards-grid">{filteredMyRooms.map(renderRoomCard)}</div>
+          )}
+        </section>
 
-            {/* Main Collaboration Workspace Grid */}
-            <div className="study-workspace-grid">
-              {/* Study Document Canvas (Left Column) */}
-              <div className="study-document-canvas">
-                <div className="canvas-header-bar">
-                  <div className="doc-meta-info">
-                    <span className="doc-title">{activeRoom.title}</span>
-                    <span className="doc-subject">
-                      {activeRoom.subject} · {activeRoom.documentTitle}
-                    </span>
-                  </div>
+        {/* D. EXPLORE PUBLIC ROOMS */}
+        <section
+          ref={exploreSectionRef}
+          id="explore-rooms-section"
+          className="gs-section-block"
+          aria-label="Explore Public Rooms"
+        >
+          <div className="gs-section-head">
+            <div>
+              <h2 className="gs-section-title">Explore Public Rooms</h2>
+              <p className="gs-section-sub">Open study sessions available to join.</p>
+            </div>
+            <span className="gs-count-caption">
+              {explorePublicRooms.length} {explorePublicRooms.length === 1 ? "room" : "rooms"}
+            </span>
+          </div>
 
-                  {/* Page Controls */}
-                  <div className="doc-page-controls">
-                    <button
-                      type="button"
-                      onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                      disabled={currentPage <= 1}
-                      className="page-nav-btn"
-                      aria-label="Previous page"
-                    >
-                      <ChevronLeft size={16} aria-hidden="true" />
-                    </button>
-                    <span className="page-indicator">
-                      Page {currentPage} of {activeRoom.totalPages || 1}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setCurrentPage((p) =>
-                          Math.min(activeRoom.totalPages || 1, p + 1)
-                        )
-                      }
-                      disabled={currentPage >= (activeRoom.totalPages || 1)}
-                      className="page-nav-btn"
-                      aria-label="Next page"
-                    >
-                      <ChevronRight size={16} aria-hidden="true" />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Clean Document Content Sheet */}
-                <div className="document-sheet">
-                  <div className="document-inner-text">
-                    <h3 className="sheet-heading">{pageSection.title}</h3>
-                    <div className="sheet-divider" />
-                    <p className="sheet-body-text">{pageSection.text}</p>
-
-                    {pageSection.insight && (
-                      <div className="sheet-callout-box">
-                        <span className="callout-title">Exam Revision Key Insight:</span>
-                        <p className="callout-text">{pageSection.insight}</p>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* Bottom Bar in Canvas */}
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    gap: "12px",
-                    flexWrap: "wrap",
-                    paddingTop: "14px",
-                    borderTop: "1px solid var(--border-color, #D6D0C8)",
-                    fontSize: "12.5px",
-                    color: "var(--text-muted, #8D857D)"
-                  }}
+          <div className="gs-explore-toolbar">
+            <div className="gs-search-field">
+              <Search size={15} aria-hidden="true" />
+              <input
+                type="text"
+                aria-label="Search public rooms by name, subject, or topic"
+                placeholder="Search by room name, subject, or topic..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  aria-label="Clear search"
+                  className="gs-clear-btn"
                 >
-                  <span>
-                    Study Resource: <strong>{activeRoom.documentTitle}</strong> · Host: <strong>{activeRoom.host}</strong>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handleToggleJoin(activeRoom.id)}
-                    disabled={!activeRoomIsJoined && activeRoomIsFull}
-                    className={`btn-group-join ${activeRoomIsJoined ? "joined" : ""} ${!activeRoomIsJoined && activeRoomIsFull ? "room-full-disabled" : ""}`}
-                    style={{ padding: "6px 14px", fontSize: "12px" }}
-                  >
-                    {activeRoomIsJoined
-                      ? "✓ Joined (Leave)"
-                      : activeRoomIsFull
-                      ? `Room Full (${activeRoomMemberCount}/${activeRoomCapacity})`
-                      : "+ Join This Group"}
-                  </button>
-                </div>
-              </div>
+                  <X size={13} />
+                </button>
+              )}
+            </div>
 
-              {/* Participants & Discussion (Right Column) */}
-              <div className="study-sidebar-column">
-                {/* Participants Card */}
-                <div className="participants-card">
-                  <div className="card-section-title" style={{ justifyContent: "space-between" }}>
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-                      <Users size={16} aria-hidden="true" />
-                      <span>
-                        Participants ({activeRoomMemberCount} / {activeRoomCapacity})
-                      </span>
-                    </span>
-                    {activeRoomIsFull && (
-                      <span className="group-status-pill status-full">Full</span>
-                    )}
-                  </div>
+            <div className="gs-toolbar-selects">
+              <select
+                aria-label="Filter by subject"
+                value={subjectFilter}
+                onChange={(e) => setSubjectFilter(e.target.value)}
+                className="gs-select"
+              >
+                <option value="All">All Subjects</option>
+                {availableSubjects.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
 
-                  <div className="participants-list">
-                    {activeRoom.activeStudents.map((student) => {
-                      const isSelf = student.userId === identity.userId;
-                      return (
-                        <div key={student.id} className="participant-row">
-                          <div className="participant-avatar" aria-hidden="true">
-                            {student.initials}
-                          </div>
-                          <div className="participant-info">
-                            <div className="participant-name-row">
-                              <span className="participant-name">
-                                {student.name}
-                              </span>
-                              {isSelf && (
-                                <span className="you-chip">You</span>
-                              )}
-                            </div>
-                            <div className="participant-status-row">
-                              <span className="status-online-dot" aria-hidden="true" />
-                              <span className="status-online-text">
-                                {student.status}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
+              {availableSemesters.length > 0 && (
+                <select
+                  aria-label="Filter by semester"
+                  value={semesterFilter}
+                  onChange={(e) => setSemesterFilter(e.target.value)}
+                  className="gs-select"
+                >
+                  <option value="All">All Semesters</option>
+                  {availableSemesters.map((sem) => (
+                    <option key={sem} value={sem}>
+                      {sem}
+                    </option>
+                  ))}
+                </select>
+              )}
 
-                {/* Room Discussion / Doubts */}
-                <div className="study-chat-card">
-                  <div className="card-section-title" style={{ justifyContent: "space-between" }}>
-                    <span>Room Discussion &amp; Doubts</span>
-                    <span style={{ fontSize: "11px", fontWeight: 600, color: "var(--text-muted, #8D857D)" }}>
-                      {activeRoom.chat.length} {activeRoom.chat.length === 1 ? "msg" : "msgs"}
-                    </span>
-                  </div>
-
-                  <div className="chat-messages-container" aria-live="polite">
-                    {activeRoom.chat.map((msg) => (
-                      <div key={msg.id} className="chat-msg-row">
-                        <div className="msg-avatar" aria-hidden="true">{msg.avatar}</div>
-                        <div className="msg-bubble">
-                          <div className="msg-header">
-                            <span className="msg-sender">
-                              {msg.sender}
-                              {msg.senderId === identity.userId ? " (You)" : ""}
-                            </span>
-                            <span className="msg-time">{msg.time}</span>
-                          </div>
-                          <p className="msg-text">{msg.text}</p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  {chatError && (
-                    <div className="chat-inline-error" role="alert">
-                      {chatError}
-                    </div>
-                  )}
-
-                  <form onSubmit={handleSendMessage} noValidate className="chat-input-form">
-                    <input
-                      type="text"
-                      aria-label="Post a doubt or note for this circle"
-                      placeholder="Post a doubt or note for this circle..."
-                      value={chatInput}
-                      onChange={(e) => {
-                        setChatInput(e.target.value);
-                        if (chatError) setChatError("");
-                      }}
-                      className={`chat-input-field ${chatError ? "input-invalid" : ""}`}
-                      aria-invalid={!!chatError}
-                    />
-                    <button
-                      type="submit"
-                      className="chat-send-btn"
-                      aria-label="Send message"
-                    >
-                      <Send size={14} aria-hidden="true" />
-                    </button>
-                  </form>
-                </div>
-              </div>
+              <select
+                aria-label="Sort public rooms"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+                className="gs-select"
+              >
+                <option value="relevant">Sort: Most Relevant</option>
+                <option value="newest">Sort: Newest</option>
+              </select>
             </div>
           </div>
-        )}
 
-        {/* CREATE STUDY GROUP MODAL */}
-        {showCreateModal && (
+          {explorePublicRooms.length === 0 ? (
+            <div className="gs-empty-box">
+              <p>No public study rooms match your current search or filters.</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery("");
+                  setSubjectFilter("All");
+                  setSemesterFilter("All");
+                }}
+                className="btn-gs-secondary"
+              >
+                Reset Filters
+              </button>
+            </div>
+          ) : (
+            <div className="gs-cards-grid">{explorePublicRooms.map(renderRoomCard)}</div>
+          )}
+        </section>
+
+        {/* 2. ROOM DETAILS MODAL */}
+        <RoomDetailsModal
+          room={detailsRoom}
+          user={user}
+          identity={identity}
+          nowMs={nowMs}
+          activeMeetingRoomId={activeMeetingRoom?.id}
+          copiedRoomId={copiedRoomId}
+          onClose={() => setDetailsRoomId(null)}
+          onCopyInvite={copyInviteLink}
+          onEnterRoom={attemptEnterRoom}
+          onExpandMeeting={expandMeeting}
+          onSubmitJoinRequest={submitJoinRequest}
+          onCancelRoom={cancelStudyRoom}
+        />
+
+        {/* WAITING / PRIVATE ENTRY ACCESS MODAL */}
+        {waitingRoom && waitingAccess && (
           <div
             className="group-modal-overlay"
-            onClick={closeCreateModal}
+            onClick={() => setWaitingRoomId(null)}
             role="presentation"
           >
             <div
-              className="group-modal-box"
+              className="group-modal-box waiting-room-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="waiting-room-modal-title"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="group-modal-header">
+                <div>
+                  <h3 id="waiting-room-modal-title">{waitingRoom.title}</h3>
+                  <p>
+                    {waitingRoom.subject} · Host: {waitingRoom.host} · Code {waitingRoom.code}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setWaitingRoomId(null)}
+                  className="group-modal-close"
+                  aria-label="Close room access dialog"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <div className={`waiting-status-box state-${waitingAccess.reasonCode.toLowerCase()}`}>
+                <p className="waiting-primary-msg">{waitingAccess.message}</p>
+                {waitingAccess.scheduleInfo?.isUpcoming && (
+                  <p className="waiting-countdown-line">
+                    <Clock size={14} aria-hidden="true" />{" "}
+                    <span>{waitingAccess.scheduleInfo.countdownText}</span>
+                  </p>
+                )}
+              </div>
+
+              {waitingRoom.visibility === "private" && (
+                <div className="waiting-prototype-note" role="note">
+                  <ShieldAlert size={14} aria-hidden="true" />
+                  <span>
+                    Frontend Prototype Note: Room state is persisted in localStorage across this
+                    browser. Real cross-device host presence &amp; private meeting verification
+                    require a backend server.
+                  </span>
+                </div>
+              )}
+
+              <div className="group-modal-actions">
+                <button
+                  type="button"
+                  onClick={() => setWaitingRoomId(null)}
+                  className="btn-modal-cancel"
+                >
+                  Close
+                </button>
+
+                {waitingAccess.reasonCode === "NEEDS_APPROVAL" && waitingAccess.canRequest && (
+                  <button
+                    type="button"
+                    onClick={() => submitJoinRequest(waitingRoom.id)}
+                    className="btn-modal-submit"
+                    style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+                  >
+                    <Send size={14} aria-hidden="true" />
+                    <span>Request Host Approval</span>
+                  </button>
+                )}
+
+                {waitingAccess.allowed && (
+                  <button
+                    type="button"
+                    onClick={() => attemptEnterRoom(waitingRoom)}
+                    className="btn-modal-submit"
+                    style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+                  >
+                    <Video size={14} aria-hidden="true" />
+                    <span>Enter Live Meeting</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* E. CREATE ROOM MODAL (Basic Information -> Room Settings -> Access) */}
+        {showCreateModal && (
+          <div
+            className="group-modal-overlay"
+            onClick={() => setShowCreateModal(false)}
+            role="presentation"
+          >
+            <div
+              className="group-modal-box create-room-modal"
               role="dialog"
               aria-modal="true"
               aria-labelledby="create-group-modal-title"
@@ -747,170 +876,303 @@ export default function GroupStudyPage() {
             >
               <div className="group-modal-header">
                 <div>
-                  <h3 id="create-group-modal-title">Create New Study Group</h3>
-                  <p>Start a peer study circle for your semester subject.</p>
+                  <h3 id="create-group-modal-title">Create Study Room</h3>
+                  <p>Set up a live video room and invite peers to collaborate.</p>
                 </div>
                 <button
                   type="button"
-                  onClick={closeCreateModal}
+                  onClick={() => setShowCreateModal(false)}
                   className="group-modal-close"
-                  aria-label="Close create study group modal"
+                  aria-label="Close create study room modal"
                 >
-                  ✕
+                  <X size={18} />
                 </button>
               </div>
 
-              {(formErrors.title || formErrors.topic || formErrors.subject || formErrors.maxMembers) && (
-                <div className="group-form-error" role="alert">
-                  Please fix the highlighted fields before creating the study group.
-                </div>
-              )}
-
-              <form onSubmit={handleCreateGroupSubmit} noValidate>
-                <div className="group-form-group">
-                  <label htmlFor="group-title-input">Group Title *</label>
-                  <input
-                    ref={modalTitleInputRef}
-                    id="group-title-input"
-                    type="text"
-                    required
-                    placeholder="e.g. Graph Algorithms & Dijkstra Walkthrough"
-                    value={newGroupData.title}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setNewGroupData((prev) => ({ ...prev, title: val }));
-                      if (formErrors.title) setFormErrors((prev) => ({ ...prev, title: "" }));
-                    }}
-                    className={`group-form-input ${formErrors.title ? "input-invalid" : ""}`}
-                    aria-invalid={!!formErrors.title}
-                  />
-                  {formErrors.title && (
-                    <span className="group-field-error">{formErrors.title}</span>
+              <form onSubmit={handleCreateRoomSubmit} noValidate className="create-room-form">
+                <div className="create-room-scroll">
+                  {Object.values(formErrors).some(Boolean) && (
+                    <div className="group-form-error" role="alert">
+                      Please fix the highlighted fields below before creating your room.
+                    </div>
                   )}
-                </div>
 
-                <div style={{ display: "grid", gridTemplateColumns: "1.4fr 1fr", gap: "12px" }}>
-                  <div className="group-form-group">
-                    <label htmlFor="group-subject-select">Subject Course *</label>
-                    <select
-                      id="group-subject-select"
-                      value={newGroupData.subject}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setNewGroupData((prev) => ({ ...prev, subject: val }));
-                        if (formErrors.subject) setFormErrors((prev) => ({ ...prev, subject: "" }));
-                      }}
-                      className="group-form-select"
-                    >
-                      {SUBJECT_OPTIONS.map((subj) => (
-                        <option key={subj} value={subj}>
-                          {subj}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  {/* GROUP 1: BASIC INFORMATION */}
+                  <fieldset className="form-group-box">
+                  <legend className="form-group-legend">Basic Information</legend>
 
                   <div className="group-form-group">
-                    <label htmlFor="group-capacity-input">
-                      Max Capacity ({MIN_ROOM_CAPACITY}–{MAX_ROOM_CAPACITY}) *
-                    </label>
+                    <label htmlFor="group-title-input">Room Name *</label>
                     <input
-                      id="group-capacity-input"
-                      type="number"
-                      min={MIN_ROOM_CAPACITY}
-                      max={MAX_ROOM_CAPACITY}
-                      step="1"
-                      value={newGroupData.maxMembers}
+                      ref={modalTitleInputRef}
+                      id="group-title-input"
+                      type="text"
+                      required
+                      placeholder="e.g. DBMS Normalization & SQL Prep"
+                      value={newRoomData.title}
                       onChange={(e) => {
                         const val = e.target.value;
-                        setNewGroupData((prev) => ({ ...prev, maxMembers: val }));
-                        if (formErrors.maxMembers) setFormErrors((prev) => ({ ...prev, maxMembers: "" }));
+                        setNewRoomData((prev) => ({ ...prev, title: val }));
+                        if (formErrors.title) setFormErrors((prev) => ({ ...prev, title: "" }));
                       }}
-                      className={`group-form-input ${formErrors.maxMembers ? "input-invalid" : ""}`}
-                      aria-invalid={!!formErrors.maxMembers}
+                      className={`group-form-input ${formErrors.title ? "input-invalid" : ""}`}
+                      aria-invalid={!!formErrors.title}
                     />
-                    {formErrors.maxMembers && (
-                      <span className="group-field-error">{formErrors.maxMembers}</span>
+                    {formErrors.title && (
+                      <span className="group-field-error">{formErrors.title}</span>
                     )}
                   </div>
-                </div>
 
-                <div className="group-form-group">
-                  <label htmlFor="group-topic-input">Syllabus Topic / Focus Area *</label>
-                  <input
-                    id="group-topic-input"
-                    type="text"
-                    required
-                    placeholder="e.g. Shortest Path Trees, Adjacency Lists, Priority Queues"
-                    value={newGroupData.topic}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setNewGroupData((prev) => ({ ...prev, topic: val }));
-                      if (formErrors.topic) setFormErrors((prev) => ({ ...prev, topic: "" }));
-                    }}
-                    className={`group-form-input ${formErrors.topic ? "input-invalid" : ""}`}
-                    aria-invalid={!!formErrors.topic}
-                  />
-                  {formErrors.topic && (
-                    <span className="group-field-error">{formErrors.topic}</span>
-                  )}
-                </div>
+                  <div className="form-grid-two-cols">
+                    <div className="group-form-group">
+                      <label htmlFor="group-subject-select">Subject *</label>
+                      <select
+                        id="group-subject-select"
+                        value={newRoomData.subject}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setNewRoomData((prev) => ({ ...prev, subject: val }));
+                          if (formErrors.subject) {
+                            setFormErrors((prev) => ({ ...prev, subject: "" }));
+                          }
+                        }}
+                        className="group-form-select"
+                      >
+                        {SUBJECT_OPTIONS.map((subj) => (
+                          <option key={subj} value={subj}>
+                            {subj}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
 
-                <div className="group-form-group">
-                  <label htmlFor="group-schedule-input">Schedule / Meeting Timing (Optional)</label>
-                  <input
-                    id="group-schedule-input"
-                    type="text"
-                    placeholder="e.g. Daily 5:00 PM – 6:30 PM or Weekends 11 AM"
-                    value={newGroupData.schedule}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setNewGroupData((prev) => ({ ...prev, schedule: val }));
-                    }}
-                    className="group-form-input"
-                  />
-                </div>
+                    <div className="group-form-group">
+                      <label htmlFor="group-semester-select">Semester (Optional)</label>
+                      <select
+                        id="group-semester-select"
+                        value={newRoomData.semester}
+                        onChange={(e) =>
+                          setNewRoomData((prev) => ({ ...prev, semester: e.target.value }))
+                        }
+                        className="group-form-select"
+                      >
+                        <option value="">Not Specified</option>
+                        {SEMESTER_OPTIONS.map((sem) => (
+                          <option key={sem} value={sem}>
+                            {sem}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
 
-                <div className="group-form-group">
-                  <label htmlFor="group-description-input">Brief Description (Optional)</label>
-                  <textarea
-                    id="group-description-input"
-                    rows={2}
-                    placeholder="Briefly describe what this group will revise together..."
-                    value={newGroupData.description}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setNewGroupData((prev) => ({ ...prev, description: val }));
-                    }}
-                    className="group-form-textarea"
-                  />
-                </div>
+                  <div className="group-form-group">
+                    <label htmlFor="group-topic-input">Topic *</label>
+                    <input
+                      id="group-topic-input"
+                      type="text"
+                      required
+                      placeholder="e.g. BCNF & Transaction Isolation"
+                      value={newRoomData.topic}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setNewRoomData((prev) => ({ ...prev, topic: val }));
+                        if (formErrors.topic) setFormErrors((prev) => ({ ...prev, topic: "" }));
+                      }}
+                      className={`group-form-input ${formErrors.topic ? "input-invalid" : ""}`}
+                      aria-invalid={!!formErrors.topic}
+                    />
+                    {formErrors.topic && (
+                      <span className="group-field-error">{formErrors.topic}</span>
+                    )}
+                  </div>
 
-                <div className="group-form-group">
-                  <label htmlFor="group-doc-input">Referenced Notes / Document Title (Optional)</label>
-                  <input
-                    id="group-doc-input"
-                    type="text"
-                    placeholder="e.g. Unit 4: Graphs & Greedy Algorithms.pdf"
-                    value={newGroupData.documentTitle}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setNewGroupData((prev) => ({ ...prev, documentTitle: val }));
-                    }}
-                    className="group-form-input"
-                  />
+                  <div className="group-form-group">
+                    <label htmlFor="group-description-input">Description (Optional)</label>
+                    <textarea
+                      id="group-description-input"
+                      rows={2}
+                      placeholder="Briefly describe what your group will revise together..."
+                      value={newRoomData.description}
+                      onChange={(e) =>
+                        setNewRoomData((prev) => ({ ...prev, description: e.target.value }))
+                      }
+                      className="group-form-textarea"
+                    />
+                  </div>
+                </fieldset>
+
+                {/* GROUP 2: ROOM SETTINGS */}
+                <fieldset className="form-group-box">
+                  <legend className="form-group-legend">Room Settings</legend>
+
+                  <div className="group-form-group">
+                    <label>Room Privacy *</label>
+                    <div
+                      className="visibility-radio-row"
+                      role="radiogroup"
+                      aria-label="Room visibility"
+                    >
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={newRoomData.visibility === "public"}
+                        className={`visibility-option-btn ${
+                          newRoomData.visibility === "public" ? "active" : ""
+                        }`}
+                        onClick={() => handleVisibilitySelect("public")}
+                      >
+                        <Globe size={14} aria-hidden="true" />
+                        <span>Public (Discoverable)</span>
+                      </button>
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={newRoomData.visibility === "private"}
+                        className={`visibility-option-btn ${
+                          newRoomData.visibility === "private" ? "active" : ""
+                        }`}
+                        onClick={() => handleVisibilitySelect("private")}
+                      >
+                        <Lock size={14} aria-hidden="true" />
+                        <span>Private (Host Approval)</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="form-grid-two-cols">
+                    <div className="group-form-group">
+                      <label htmlFor="group-capacity-input">
+                        Max Participants ({MIN_ROOM_CAPACITY}–{MAX_ROOM_CAPACITY}) *
+                      </label>
+                      <input
+                        id="group-capacity-input"
+                        type="number"
+                        min={MIN_ROOM_CAPACITY}
+                        max={MAX_ROOM_CAPACITY}
+                        step="1"
+                        value={newRoomData.maxMembers}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setNewRoomData((prev) => ({ ...prev, maxMembers: val }));
+                          if (formErrors.maxMembers) {
+                            setFormErrors((prev) => ({ ...prev, maxMembers: "" }));
+                          }
+                        }}
+                        className={`group-form-input ${
+                          formErrors.maxMembers ? "input-invalid" : ""
+                        }`}
+                        aria-invalid={!!formErrors.maxMembers}
+                      />
+                      {formErrors.maxMembers && (
+                        <span className="group-field-error">{formErrors.maxMembers}</span>
+                      )}
+                    </div>
+
+                    <div className="group-form-group">
+                      <label htmlFor="group-sched-date">Scheduled Date *</label>
+                      <input
+                        id="group-sched-date"
+                        type="date"
+                        value={newRoomData.scheduledDate}
+                        min={getLocalDateInputDefault()}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setNewRoomData((prev) => ({ ...prev, scheduledDate: val }));
+                          setFormErrors((prev) => ({
+                            ...prev,
+                            scheduledDate: "",
+                            scheduledStartTime: ""
+                          }));
+                        }}
+                        className={`group-form-input ${
+                          formErrors.scheduledDate ? "input-invalid" : ""
+                        }`}
+                      />
+                      {formErrors.scheduledDate && (
+                        <span className="group-field-error">{formErrors.scheduledDate}</span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="form-grid-two-cols">
+                    <div className="group-form-group">
+                      <label htmlFor="group-sched-start">Start Time *</label>
+                      <input
+                        id="group-sched-start"
+                        type="time"
+                        value={newRoomData.scheduledStartTime}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setNewRoomData((prev) => ({ ...prev, scheduledStartTime: val }));
+                          setFormErrors((prev) => ({
+                            ...prev,
+                            scheduledStartTime: "",
+                            scheduledEndTime: ""
+                          }));
+                        }}
+                        className={`group-form-input ${
+                          formErrors.scheduledStartTime ? "input-invalid" : ""
+                        }`}
+                      />
+                      {formErrors.scheduledStartTime && (
+                        <span className="group-field-error">{formErrors.scheduledStartTime}</span>
+                      )}
+                    </div>
+
+                    <div className="group-form-group">
+                      <label htmlFor="group-sched-end">End Time (Optional)</label>
+                      <input
+                        id="group-sched-end"
+                        type="time"
+                        value={newRoomData.scheduledEndTime}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setNewRoomData((prev) => ({ ...prev, scheduledEndTime: val }));
+                          setFormErrors((prev) => ({ ...prev, scheduledEndTime: "" }));
+                        }}
+                        className={`group-form-input ${
+                          formErrors.scheduledEndTime ? "input-invalid" : ""
+                        }`}
+                      />
+                      {formErrors.scheduledEndTime && (
+                        <span className="group-field-error">{formErrors.scheduledEndTime}</span>
+                      )}
+                    </div>
+                  </div>
+                </fieldset>
+
+                {/* GROUP 3: ACCESS */}
+                <fieldset className="form-group-box">
+                  <legend className="form-group-legend">Access</legend>
+                  <div className="create-access-preview">
+                    <div className="access-code-line">
+                      <span className="rdm-kv-label">Generated Room Code</span>
+                      <strong className="rdm-code-text">{newRoomData.code}</strong>
+                    </div>
+                    <p className="rdm-invite-url">
+                      Invite Link: {buildInviteLinkForRoom(newRoomData.code)}
+                    </p>
+                    {newRoomData.visibility === "private" && (
+                      <p className="visibility-info-caption">
+                        <Info size={12} aria-hidden="true" />
+                        <span>Host must enter first and approve join requests.</span>
+                      </p>
+                    )}
+                  </div>
+                  </fieldset>
                 </div>
 
                 <div className="group-modal-actions">
                   <button
                     type="button"
-                    onClick={closeCreateModal}
+                    onClick={() => setShowCreateModal(false)}
                     className="btn-modal-cancel"
                   >
                     Cancel
                   </button>
                   <button type="submit" className="btn-modal-submit">
-                    Create &amp; Start Circle
+                    Create Study Room
                   </button>
                 </div>
               </form>
