@@ -4,9 +4,11 @@ import { VERIFICATION_STATUSES } from "../../utils/notesFileStore";
 export default function NotePreviewModal({
   note,
   isDownloaded,
+  isPurchased,
   canVerify,
   onClose,
   onDownload,
+  onPurchase,
   onVerificationChange
 }) {
   const closeBtnRef = useRef(null);
@@ -16,6 +18,8 @@ export default function NotePreviewModal({
 
   const verificationStatus = note.verificationStatus || VERIFICATION_STATUSES.VERIFIED;
   const isRejected = verificationStatus === VERIFICATION_STATUSES.REJECTED;
+  const isPaid = Number(note.price) > 0;
+  const needsPurchase = isPaid && !isPurchased && typeof onPurchase === "function";
 
   useEffect(() => {
     closeBtnRef.current?.focus();
@@ -34,8 +38,8 @@ export default function NotePreviewModal({
     docPage: 1,
     label: "Page 1",
     title: `${note.subject} — Preview`,
-    content: "Preview content is not available for this note yet.",
-    highlight: "Use Download Notes to view the full attached file."
+    content: "Preview content is not available for this resource yet.",
+    highlight: "Use Download to view the full attached file."
   };
 
   const decreaseZoom = () => setZoom((value) => Math.max(80, value - 10));
@@ -52,14 +56,17 @@ export default function NotePreviewModal({
       >
         <div className="modal-top">
           <div className="modal-title-wrap">
-            <span className="modal-icon" aria-hidden="true">📖</span>
+            <span className="modal-icon" aria-hidden="true">
+              📖
+            </span>
             <div>
               <span className="badge-pill">
-                {note.subject} · {verificationStatus}
+                {note.semester || "All Semesters"} · {note.subject} · {verificationStatus}
               </span>
               <h3 id="note-preview-modal-title">{note.title}</h3>
               <p className="reader-author-info">
-                By {note.seller} · {note.pages} pages · {note.semester}
+                By {note.uploadedBy || note.seller}
+                {note.pages ? ` · ${note.pages} pages` : ""}
                 {note.fileName ? ` · 📎 ${note.fileName}` : ""}
               </p>
             </div>
@@ -109,7 +116,9 @@ export default function NotePreviewModal({
                   className={`sidebar-page-pill ${selectedIndex === index ? "active" : ""}`}
                   aria-current={selectedIndex === index ? "page" : undefined}
                 >
-                  <span className="pg-num">{page.label || `Page ${page.docPage || page.pageNumber}`}</span>
+                  <span className="pg-num">
+                    {page.label || `Page ${page.docPage || page.pageNumber}`}
+                  </span>
                   <span className="pg-topic">{page.title}</span>
                 </button>
               ))}
@@ -117,7 +126,7 @@ export default function NotePreviewModal({
             <p className="reader-sidebar-note">
               {note.fileName
                 ? `Attached document: ${note.fileName}${note.fileSizeLabel ? ` (${note.fileSizeLabel})` : ""}.`
-                : "Preview includes sample pages. Click Download Notes to save the complete study pack."}
+                : "Preview includes sample pages. Click Download to save the complete study pack."}
             </p>
           </aside>
 
@@ -125,13 +134,26 @@ export default function NotePreviewModal({
             <article className={`reader-paper zoom-${zoom}`}>
               <div className="paper-head-watermark">
                 <span>UNISPHERE · ACADEMIC RESOURCE PREVIEW</span>
-                <span>{selectedPage.label || `PAGE ${selectedPage.docPage || selectedPage.pageNumber}`}</span>
+                <span>
+                  {selectedPage.label || `PAGE ${selectedPage.docPage || selectedPage.pageNumber}`}
+                </span>
               </div>
               <h2 className="paper-title">{selectedPage.title}</h2>
+
+              {selectedPage.isImage && selectedPage.imageDataUrl && (
+                <div className="reader-image-frame">
+                  <img
+                    src={selectedPage.imageDataUrl}
+                    alt={selectedPage.title}
+                    className="reader-image-preview"
+                  />
+                </div>
+              )}
+
               <div className="paper-body-text">{selectedPage.content}</div>
               {selectedPage.highlight && (
                 <div className="paper-exam-tip">
-                  <strong>💡 Exam Tip:</strong> {selectedPage.highlight}
+                  <strong>💡 Note:</strong> {selectedPage.highlight}
                 </div>
               )}
             </article>
@@ -142,8 +164,10 @@ export default function NotePreviewModal({
           <span className="reader-footer-note">
             {isRejected
               ? "⚠️ This note was rejected during faculty review and cannot be downloaded."
+              : needsPurchase
+              ? `Paid note (₹${note.price}) — Purchase to download the complete file and leave a verified review.`
               : isDownloaded
-              ? "✓ Saved in your student locker. You can re-download anytime."
+              ? "✓ Saved in your accessed resources. You can re-download anytime."
               : `Previewing sample pages (${previewPages.length} pages available).`}
           </span>
 
@@ -154,7 +178,9 @@ export default function NotePreviewModal({
                   type="button"
                   onClick={() => onVerificationChange(note.id, VERIFICATION_STATUSES.VERIFIED)}
                   disabled={verificationStatus === VERIFICATION_STATUSES.VERIFIED}
-                  className={`btn-verify-action verify ${verificationStatus === VERIFICATION_STATUSES.VERIFIED ? "active" : ""}`}
+                  className={`btn-verify-action verify ${
+                    verificationStatus === VERIFICATION_STATUSES.VERIFIED ? "active" : ""
+                  }`}
                 >
                   Verify
                 </button>
@@ -162,25 +188,37 @@ export default function NotePreviewModal({
                   type="button"
                   onClick={() => onVerificationChange(note.id, VERIFICATION_STATUSES.REJECTED)}
                   disabled={verificationStatus === VERIFICATION_STATUSES.REJECTED}
-                  className={`btn-verify-action reject ${verificationStatus === VERIFICATION_STATUSES.REJECTED ? "active" : ""}`}
+                  className={`btn-verify-action reject ${
+                    verificationStatus === VERIFICATION_STATUSES.REJECTED ? "active" : ""
+                  }`}
                 >
                   Reject
                 </button>
               </div>
             )}
 
-            <button
-              type="button"
-              onClick={() => onDownload(note)}
-              disabled={isRejected}
-              className={`btn-buy-from-preview ${isRejected ? "disabled-rejected" : ""}`}
-            >
-              {isRejected
-                ? "Unavailable (Rejected)"
-                : isDownloaded
-                ? "✓ Download Again"
-                : "Download Notes"}
-            </button>
+            {needsPurchase && !isRejected ? (
+              <button
+                type="button"
+                onClick={() => onPurchase(note)}
+                className="btn-buy-from-preview"
+              >
+                Purchase for ₹{note.price}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onDownload(note)}
+                disabled={isRejected}
+                className={`btn-buy-from-preview ${isRejected ? "disabled-rejected" : ""}`}
+              >
+                {isRejected
+                  ? "Unavailable (Rejected)"
+                  : isDownloaded
+                  ? "✓ Download Again"
+                  : "Download Notes"}
+              </button>
+            )}
           </div>
         </div>
       </div>

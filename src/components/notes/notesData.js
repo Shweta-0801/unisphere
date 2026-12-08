@@ -3,13 +3,25 @@ export const INITIAL_NOTES = [
     id: 1,
     title: "Complete DBMS Notes & SQL Cheatsheet",
     subject: "DBMS",
+    category: "Handwritten Notes",
     topic: "SQL, Normalization (1NF-BCNF), Indexing & Transactions",
     description: "Crisp handwritten + typed revision notes covering ER diagrams, Relational Algebra, B+ Trees, Concurrency Control & ACID properties with 50+ solved semester questions.",
     seller: "Aanya Sharma",
     sellerCollege: "IIT Delhi '25",
+    uploadedBy: "Aanya Sharma",
+    uploadDate: "2026-03-10",
+    fileFormat: "PDF",
+    fileSize: 2516582,
+    fileSizeLabel: "2.40 MB",
     price: 49,
     rating: 4.8,
-    reviews: 28,
+    reviews: 4,
+    reviewsList: [
+      { id: "rev-1-1", userKey: "stu:rohan_mehta", userName: "Rohan Mehta", rating: 5, comment: "BCNF decomposition steps and SQL window query examples saved me before mid-terms.", createdAt: "2026-03-14", verifiedPurchase: true },
+      { id: "rev-1-2", userKey: "stu:sneha_kapoor", userName: "Sneha Kapoor", rating: 5, comment: "Super clean B+ tree trace diagrams and viva questions at the end of every unit.", createdAt: "2026-03-18", verifiedPurchase: true },
+      { id: "rev-1-3", userKey: "stu:kabir_nair", userName: "Kabir Nair", rating: 5, comment: "Very well structured handwritten sheets, easy to revise in 2 hours.", createdAt: "2026-03-22", verifiedPurchase: true },
+      { id: "rev-1-4", userKey: "stu:divya_singh", userName: "Divya Singh", rating: 4, comment: "Great SQL cheatsheet! Would love a few more transaction schedule numericals.", createdAt: "2026-03-25", verifiedPurchase: true }
+    ],
     semester: "4th Sem",
     course: "B.Tech CSE",
     pages: 22,
@@ -71,13 +83,26 @@ export const INITIAL_NOTES = [
     id: 2,
     title: "Data Structures & Algorithms in Java",
     subject: "Data Structures",
+    category: "Digital Notes",
     topic: "Trees, Graphs, DP, Sorting & Complexity Analysis",
     description: "Complete DSA notes with clean Java code snippets, visual memory diagrams for LinkedLists, recursion trees, and dynamic programming state transitions.",
     seller: "Rahul Verma",
     sellerCollege: "NIT Trichy '24",
+    uploadedBy: "Rahul Verma",
+    uploadDate: "2026-03-18",
+    fileFormat: "PDF",
+    fileSize: 3460300,
+    fileSizeLabel: "3.30 MB",
     price: 69,
-    rating: 4.9,
-    reviews: 42,
+    rating: 4.8,
+    reviews: 5,
+    reviewsList: [
+      { id: "rev-2-1", userKey: "stu:ishaan_verma", userName: "Ishaan Verma", rating: 5, comment: "Recursion tree traces and DP state transition tables are crystal clear.", createdAt: "2026-03-21", verifiedPurchase: true },
+      { id: "rev-2-2", userKey: "stu:meera_iyer", userName: "Meera Iyer", rating: 5, comment: "Best Java implementations for Dijkstra and segment trees.", createdAt: "2026-03-24", verifiedPurchase: true },
+      { id: "rev-2-3", userKey: "stu:tarun_malhotra", userName: "Tarun Malhotra", rating: 5, comment: "Worth it for graph algorithms and complexity cheat sheet alone.", createdAt: "2026-03-27", verifiedPurchase: true },
+      { id: "rev-2-4", userKey: "stu:ananya_roy", userName: "Ananya Roy", rating: 5, comment: "Very clean formatting and zero typos in Java code.", createdAt: "2026-03-29", verifiedPurchase: true },
+      { id: "rev-2-5", userKey: "stu:dev_patel", userName: "Dev Patel", rating: 4, comment: "Comprehensive coverage of trees and DP.", createdAt: "2026-04-01", verifiedPurchase: true }
+    ],
     semester: "3rd Sem",
     course: "B.Tech CSE/IT",
     pages: 35,
@@ -139,13 +164,24 @@ export const INITIAL_NOTES = [
     id: 3,
     title: "Operating Systems: Core Concepts & CPU Scheduling",
     subject: "Operating Systems",
+    category: "Study Guides",
     topic: "Processes, Threads, Semaphores, Deadlocks & Virtual Memory",
     description: "In-depth university exam prep covering Process Synchronization, Paging, TLB, Page Replacement (LRU/FIFO) and Inode structures.",
     seller: "Priya Patel",
     sellerCollege: "DTU Delhi '25",
+    uploadedBy: "Priya Patel",
+    uploadDate: "2026-03-14",
+    fileFormat: "PDF",
+    fileSize: 2883584,
+    fileSizeLabel: "2.75 MB",
     price: 39,
     rating: 4.7,
-    reviews: 19,
+    reviews: 3,
+    reviewsList: [
+      { id: "rev-3-1", userKey: "stu:kunal_bhatia", userName: "Kunal Bhatia", rating: 5, comment: "Banker's algorithm walkthrough and TLB formulas helped me score 27/30.", createdAt: "2026-03-19", verifiedPurchase: true },
+      { id: "rev-3-2", userKey: "stu:riya_sen", userName: "Riya Sen", rating: 5, comment: "Belady's anomaly example and Gantt charts are super easy to follow.", createdAt: "2026-03-23", verifiedPurchase: true },
+      { id: "rev-3-3", userKey: "stu:aman_joshi", userName: "Aman Joshi", rating: 4, comment: "Great summary for semaphores and page replacement.", createdAt: "2026-03-28", verifiedPurchase: true }
+    ],
     semester: "4th Sem",
     course: "B.Tech CSE",
     pages: 28,
@@ -207,13 +243,25 @@ export const INITIAL_NOTES = [
     id: 4,
     title: "Computer Networks: Top-Down Approach Notes",
     subject: "Computer Networks",
+    category: "Subject Summaries",
     topic: "OSI & TCP/IP Layers, Subnetting (CIDR), Routing Protocols",
     description: "Illustrated guide to OSI 7 Layers, TCP 3-Way Handshake, Sliding Window Protocols, IPv4/IPv6 Subnetting tricks, and DNS.",
     seller: "Arjun Mehta",
     sellerCollege: "IIIT Hyderabad '24",
+    uploadedBy: "Arjun Mehta",
+    uploadDate: "2026-03-26",
+    fileFormat: "PDF",
+    fileSize: 3145728,
+    fileSizeLabel: "3.00 MB",
     price: 0,
-    rating: 4.9,
-    reviews: 55,
+    rating: 4.8,
+    reviews: 4,
+    reviewsList: [
+      { id: "rev-4-1", userKey: "stu:pooja_nair", userName: "Pooja Nair", rating: 5, comment: "Free gem! The CIDR subnetting shortcuts alone are gold.", createdAt: "2026-03-28", verifiedPurchase: true },
+      { id: "rev-4-2", userKey: "stu:nikhil_rao", userName: "Nikhil Rao", rating: 5, comment: "TCP handshake and GBN vs SR comparison table is super helpful.", createdAt: "2026-03-30", verifiedPurchase: true },
+      { id: "rev-4-3", userKey: "stu:saumya_das", userName: "Saumya Das", rating: 5, comment: "Cleanest CN notes on UniSphere.", createdAt: "2026-04-02", verifiedPurchase: true },
+      { id: "rev-4-4", userKey: "stu:harshit_bansal", userName: "Harshit Bansal", rating: 4, comment: "Very concise routing protocol summaries.", createdAt: "2026-04-03", verifiedPurchase: true }
+    ],
     semester: "5th Sem",
     course: "B.Tech CSE/ECE",
     pages: 30,
@@ -272,6 +320,222 @@ export const INITIAL_NOTES = [
     ]
   }
 ];
+
+export const SEMESTER_LIST = [
+  "Semester 1",
+  "Semester 2",
+  "Semester 3",
+  "Semester 4",
+  "Semester 5",
+  "Semester 6",
+  "Semester 7",
+  "Semester 8"
+];
+
+export const SEMESTER_CURRICULUM = {
+  "Semester 1": [
+    {
+      code: "MA-101",
+      name: "Engineering Mathematics I",
+      icon: "📐",
+      description: "Linear algebra, calculus, matrices, and differential equations."
+    },
+    {
+      code: "CS-101",
+      name: "Programming in C",
+      icon: "💻",
+      description: "Pointers, arrays, functions, structures, and file handling."
+    },
+    {
+      code: "EC-102",
+      name: "Digital Logic Design",
+      icon: "🔌",
+      description: "Boolean algebra, K-maps, combinational & sequential circuits."
+    },
+    {
+      code: "EE-101",
+      name: "Basic Electrical Engineering",
+      icon: "⚡",
+      description: "DC/AC circuits, transformers, and network theorems."
+    }
+  ],
+  "Semester 2": [
+    {
+      code: "MA-201",
+      name: "Engineering Mathematics II",
+      icon: "📊",
+      description: "Probability, Laplace transforms, and complex analysis."
+    },
+    {
+      code: "CS-201",
+      name: "OOPS with Java",
+      icon: "☕",
+      description: "Classes, inheritance, polymorphism, exceptions, and collections."
+    },
+    {
+      code: "CS-202",
+      name: "Discrete Mathematics",
+      icon: "🔢",
+      description: "Propositional logic, relations, sets, combinatorics, and graphs."
+    },
+    {
+      code: "CS-203",
+      name: "Data Structures Foundations",
+      icon: "🧱",
+      description: "Arrays, linked lists, stacks, queues, and recursion."
+    }
+  ],
+  "Semester 3": [
+    {
+      code: "CS-301",
+      name: "Data Structures",
+      icon: "🌳",
+      description: "Trees, AVL rotations, graphs, dynamic programming & complexity."
+    },
+    {
+      code: "CS-302",
+      name: "Discrete Structures",
+      icon: "🧮",
+      description: "Algebraic structures, lattices, recurrence relations & graph theory."
+    },
+    {
+      code: "CS-303",
+      name: "Object-Oriented Programming",
+      icon: "🧩",
+      description: "Design patterns, interfaces, generics, and SOLID principles."
+    },
+    {
+      code: "CS-304",
+      name: "Frontend Development",
+      icon: "🎨",
+      description: "Semantic HTML, modern CSS, JavaScript ES6+, and React fundamentals."
+    }
+  ],
+  "Semester 4": [
+    {
+      code: "CS-401",
+      name: "DBMS",
+      icon: "🗄️",
+      description: "ER modeling, SQL, normalization (1NF–BCNF), indexing & ACID."
+    },
+    {
+      code: "CS-402",
+      name: "Operating Systems",
+      icon: "⚙️",
+      description: "CPU scheduling, semaphores, deadlocks & virtual memory paging."
+    },
+    {
+      code: "CS-403",
+      name: "Design & Analysis of Algorithms",
+      icon: "📈",
+      description: "Divide & conquer, greedy, DP, backtracking & NP-completeness."
+    },
+    {
+      code: "CS-404",
+      name: "Software Engineering",
+      icon: "🛠️",
+      description: "SDLC, agile methodologies, UML modeling, and software testing."
+    }
+  ],
+  "Semester 5": [
+    {
+      code: "CS-501",
+      name: "Computer Networks",
+      icon: "🌐",
+      description: "OSI & TCP/IP layers, CIDR subnetting, routing & transport protocols."
+    },
+    {
+      code: "CS-502",
+      name: "Theory of Computation",
+      icon: "🔄",
+      description: "Finite automata, context-free grammars & Turing machines."
+    },
+    {
+      code: "CS-503",
+      name: "Web Engineering",
+      icon: "🕸️",
+      description: "REST APIs, authentication, state architecture, and deployment."
+    },
+    {
+      code: "CS-504",
+      name: "Computer Architecture",
+      icon: "🖥️",
+      description: "Pipelining, cache coherence, instruction sets & memory hierarchy."
+    }
+  ],
+  "Semester 6": [
+    {
+      code: "CS-601",
+      name: "AI & Machine Learning",
+      icon: "🤖",
+      description: "Search algorithms, supervised/unsupervised learning & neural nets."
+    },
+    {
+      code: "CS-602",
+      name: "Compiler Design",
+      icon: "🛠️",
+      description: "Lexical analysis, LL/LR parsing, semantic checks & code generation."
+    },
+    {
+      code: "CS-603",
+      name: "Cloud Computing",
+      icon: "☁️",
+      description: "Virtualization, containers, serverless & distributed storage."
+    },
+    {
+      code: "CS-604",
+      name: "Information Security",
+      icon: "🔐",
+      description: "Symmetric/asymmetric cryptography, TLS, PKI & network defense."
+    }
+  ],
+  "Semester 7": [
+    {
+      code: "CS-701",
+      name: "Distributed Systems",
+      icon: "🔗",
+      description: "Consensus (Raft/Paxos), replication, logical clocks & CAP theorem."
+    },
+    {
+      code: "CS-702",
+      name: "Deep Learning",
+      icon: "🧠",
+      description: "CNNs, RNNs, transformers, attention & backpropagation."
+    },
+    {
+      code: "CS-703",
+      name: "Big Data Analytics",
+      icon: "📉",
+      description: "MapReduce, Spark streaming, NoSQL & data pipelines."
+    },
+    {
+      code: "CS-704",
+      name: "DevOps & Microservices",
+      icon: "🚀",
+      description: "CI/CD pipelines, Kubernetes orchestration & observability."
+    }
+  ],
+  "Semester 8": [
+    {
+      code: "CS-801",
+      name: "Natural Language Processing",
+      icon: "💬",
+      description: "Tokenization, embeddings, sequence models & LLM architectures."
+    },
+    {
+      code: "CS-802",
+      name: "Blockchain & Web3",
+      icon: "⛓️",
+      description: "Smart contracts, cryptographic ledgers & decentralized consensus."
+    },
+    {
+      code: "CS-803",
+      name: "Capstone Project & Ethics",
+      icon: "🎓",
+      description: "System design documentation, viva preparation & AI ethics."
+    }
+  ]
+};
 
 export const SUBJECTS_LIST = [
   "All Subjects",
@@ -341,6 +605,352 @@ export const INITIAL_STUDY_ROOMS = [
         sender: "Rahul Verma",
         text: "Kruskal is optimal for sparse graphs O(E log V).",
         time: "11:02 AM"
+      }
+    ]
+  }
+];
+
+function offsetIsoDate(daysFromToday) {
+  const d = new Date();
+  d.setDate(d.getDate() + daysFromToday);
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+export const TEACHER_RESOURCE_CATEGORIES = [
+  "Assignments",
+  "Lecture Notes",
+  "Question Banks",
+  "Presentations",
+  "Reference Materials"
+];
+
+export const MARKETPLACE_CATEGORIES = [
+  "Handwritten Notes",
+  "Digital Notes",
+  "Previous Year Question Papers",
+  "Study Guides",
+  "PPT Presentations",
+  "Project Documentation",
+  "Subject Summaries",
+  "Other Academic Resources"
+];
+
+export const INITIAL_FACULTY_MATERIALS = [
+  {
+    id: "fac-mat-1",
+    category: "Presentations",
+    title: "Module 3 Lecture Slides: B-Trees, BCNF & Query Optimization",
+    semester: "Semester 4",
+    subject: "DBMS",
+    facultyName: "Dr. Evelyn Reed",
+    facultyRole: "Professor & Head of Department",
+    uploadDate: offsetIsoDate(-12),
+    fileName: "CS401_Module3_BCNF_BPlusTrees.pdf",
+    fileType: "application/pdf",
+    fileSize: 2450000,
+    fileSizeLabel: "2.34 MB",
+    pages: 28,
+    description: "Official faculty lecture deck covering lossless join decomposition, dependency preservation, and B+ tree insertion/splitting.",
+    previewPages: [
+      {
+        pageNumber: 1,
+        docPage: 1,
+        label: "Slide 1",
+        title: "BCNF vs 3NF Decomposition Criteria",
+        content: "• 3NF: For every X -> Y, X is a superkey OR Y is a prime attribute.\n• BCNF: For every non-trivial X -> Y, X MUST be a superkey.\n• Key Trade-off: 3NF always preserves dependencies; BCNF guarantees zero FD-based redundancy.",
+        highlight: "Faculty Note: Expect 1 decomposition proof in End-Term Section B."
+      },
+      {
+        pageNumber: 2,
+        docPage: 2,
+        label: "Slide 2",
+        title: "B+ Tree Indexing & Order Calculations",
+        content: "• Internal nodes store routing keys + child pointers only.\n• Leaf nodes store data pointers and are linked sequentially for range queries.\n• Minimum fill factor: ceil(p/2) pointers per internal node.",
+        highlight: "Compare sequential scan cost vs B+ Tree height O(log_p N)."
+      }
+    ]
+  },
+  {
+    id: "fac-mat-2",
+    category: "Presentations",
+    title: "Lecture Presentation: Process Synchronization & Semaphores",
+    semester: "Semester 4",
+    subject: "Operating Systems",
+    facultyName: "Dr. Ananya Sharma",
+    facultyRole: "Associate Professor",
+    uploadDate: offsetIsoDate(-8),
+    fileName: "CS402_Synchronization_Semaphores.pptx",
+    fileType: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    fileSize: 1840000,
+    fileSizeLabel: "1.75 MB",
+    pages: 22,
+    description: "Complete PPT slides on critical section requirements, mutex locks, Producer-Consumer semaphores, and Readers-Writers.",
+    previewPages: [
+      {
+        pageNumber: 1,
+        docPage: 1,
+        label: "Slide 1",
+        title: "Critical Section Problem Criteria",
+        content: "1. Mutual Exclusion: At most one process inside CS.\n2. Progress: Selection cannot be postponed indefinitely.\n3. Bounded Waiting: Limit on how many times others enter before a waiting process.",
+        highlight: "Review Peterson's 2-process software solution before Lab 4."
+      }
+    ]
+  },
+  {
+    id: "fac-mat-3",
+    category: "Lecture Notes",
+    title: "Official DSA Lecture Pack: AVL Trees & Graph Traversals",
+    semester: "Semester 3",
+    subject: "Data Structures",
+    facultyName: "Dr. Ananya Sharma",
+    facultyRole: "Associate Professor",
+    uploadDate: offsetIsoDate(-6),
+    fileName: "CS301_AVL_Trees_BFS_DFS.pdf",
+    fileType: "application/pdf",
+    fileSize: 3120000,
+    fileSizeLabel: "2.98 MB",
+    pages: 32,
+    description: "Department-approved lecture slides for LL/RR/LR/RL rotations, BFS shortest paths, and DFS topological sorting.",
+    previewPages: [
+      {
+        pageNumber: 1,
+        docPage: 1,
+        label: "Slide 1",
+        title: "AVL Balance Factor & Rotation Triggers",
+        content: "• Balance Factor = height(left) - height(right) ∈ {-1, 0, +1}.\n• LR Rotation: Rotate Left child Left, then Root Right.\n• RL Rotation: Rotate Right child Right, then Root Left.",
+        highlight: "Always annotate node heights after each insertion step."
+      }
+    ]
+  },
+  {
+    id: "fac-mat-4",
+    category: "Lecture Notes",
+    title: "Java Collections, Generics & Exception Hierarchy Deck",
+    semester: "Semester 2",
+    subject: "OOPS with Java",
+    facultyName: "Prof. Vikramaditya Rao",
+    facultyRole: "Assistant Professor",
+    uploadDate: offsetIsoDate(-10),
+    fileName: "CS201_Java_Collections_Generics.pdf",
+    fileType: "application/pdf",
+    fileSize: 1540000,
+    fileSizeLabel: "1.47 MB",
+    pages: 24,
+    description: "Faculty slides covering ArrayList vs LinkedList, HashMap internals, checked vs unchecked exceptions, and Comparable vs Comparator.",
+    previewPages: [
+      {
+        pageNumber: 1,
+        docPage: 1,
+        label: "Slide 1",
+        title: "HashMap Internal Working in Java",
+        content: "• Uses hashCode() to compute bucket index and equals() to resolve collisions.\n• Treeify threshold = 8 entries per bucket (converts linked list to balanced RB-Tree).",
+        highlight: "Remember the equals() and hashCode() contract for custom keys."
+      }
+    ]
+  }
+];
+
+export const INITIAL_FACULTY_ASSIGNMENTS = [
+  {
+    id: "tc-asg-1",
+    category: "Assignments",
+    title: "Assignment 4: Normal Forms & BCNF Decomposition",
+    semester: "Semester 4",
+    subject: "DBMS",
+    facultyName: "Dr. Evelyn Reed",
+    description: "Decompose the given university course-registration schema into 3NF and BCNF, proving lossless join and dependency preservation.",
+    assignedDate: offsetIsoDate(-7),
+    dueDate: offsetIsoDate(2), // Approaching deadline (2 days left)
+    submissionInstructions: "Upload a single PDF containing relational schemas, FD closures, and chase test tables named <RollNo>_BCNF.pdf.",
+    fileName: "DBMS_Assignment4_Schema_Sheet.pdf",
+    fileType: "application/pdf",
+    fileSize: 640000,
+    fileSizeLabel: "625.0 KB",
+    totalMarks: 25,
+    submissions: {}
+  },
+  {
+    id: "tc-asg-2",
+    category: "Assignments",
+    title: "Lab Task 3: SQL Joins & Window Functions",
+    semester: "Semester 4",
+    subject: "DBMS",
+    facultyName: "Dr. Evelyn Reed",
+    description: "Write optimized SQL queries using CTEs, DENSE_RANK(), and correlated subqueries on the sample employee dataset.",
+    assignedDate: offsetIsoDate(-14),
+    dueDate: offsetIsoDate(-3), // Overdue unless submitted
+    submissionInstructions: "Attach your .sql or .txt script file with sample query outputs included as comments.",
+    fileName: "DBMS_Lab3_Window_Functions.txt",
+    fileType: "text/plain",
+    fileSize: 4200,
+    fileSizeLabel: "4.1 KB",
+    totalMarks: 20,
+    submissions: {}
+  },
+  {
+    id: "tc-asg-3",
+    category: "Assignments",
+    title: "Assignment 5: Banker's Algorithm & Page Replacement",
+    semester: "Semester 4",
+    subject: "Operating Systems",
+    facultyName: "Dr. Ananya Sharma",
+    description: "Compute safe sequence matrices for 5 processes and compare FIFO vs LRU page fault counts on the reference string.",
+    assignedDate: offsetIsoDate(-2),
+    dueDate: offsetIsoDate(9), // Pending (9 days left)
+    submissionInstructions: "Submit neatly scanned handwritten steps or typed PDF showing Need matrix and frame allocation table.",
+    fileName: "OS_Assignment5_Deadlocks_Paging.pdf",
+    fileType: "application/pdf",
+    fileSize: 510000,
+    fileSizeLabel: "498.0 KB",
+    totalMarks: 30,
+    submissions: {}
+  },
+  {
+    id: "tc-asg-4",
+    category: "Assignments",
+    title: "Problem Set 3: AVL Tree Rotations & Dijkstra Implementation",
+    semester: "Semester 3",
+    subject: "Data Structures",
+    facultyName: "Dr. Ananya Sharma",
+    description: "Implement self-balancing AVL insert/delete and benchmark Dijkstra with binary min-heap on sparse graphs.",
+    assignedDate: offsetIsoDate(-5),
+    dueDate: offsetIsoDate(2), // Approaching deadline
+    submissionInstructions: "Submit source code or documented PDF walkthrough with time complexity proofs.",
+    fileName: "CS301_PS3_AVL_Dijkstra.pdf",
+    fileType: "application/pdf",
+    fileSize: 720000,
+    fileSizeLabel: "703.1 KB",
+    totalMarks: 30,
+    submissions: {}
+  }
+];
+
+export const INITIAL_ADDITIONAL_RESOURCES = [
+  {
+    id: "fac-res-1",
+    category: "Question Banks",
+    title: "DBMS End-Term High-Yield 50 Questions Bank",
+    semester: "Semester 4",
+    subject: "DBMS",
+    facultyName: "Dr. Evelyn Reed",
+    uploadDate: offsetIsoDate(-4),
+    description: "Curated unit-wise viva and long-answer questions covering ER-to-Relational mapping, 2PL, timestamp ordering, and BCNF.",
+    fileName: "DBMS_Important_Questions_2026.pdf",
+    fileType: "application/pdf",
+    fileSize: 890000,
+    fileSizeLabel: "869.1 KB",
+    pages: 12,
+    previewPages: [
+      {
+        pageNumber: 1,
+        docPage: 1,
+        label: "Unit 1–3",
+        title: "Top Important Questions: Normalization & Transactions",
+        content: "Q1. Prove that every 2-attribute relation is always in BCNF.\nQ2. Differentiate Conflict Serializability vs View Serializability with an example schedule.\nQ3. Explain Strict 2PL and why it prevents cascading aborts.",
+        highlight: "Focus on precedence graph cycle detection for 10-mark problems."
+      }
+    ]
+  },
+  {
+    id: "fac-res-2",
+    category: "Question Banks",
+    title: "DBMS University End-Term Paper (2024 & 2025 Solved)",
+    semester: "Semester 4",
+    subject: "DBMS",
+    facultyName: "Dr. Evelyn Reed",
+    uploadDate: offsetIsoDate(-9),
+    description: "Previous 2 years' university question papers with official marking scheme and model SQL solutions.",
+    fileName: "DBMS_PYQ_2024_2025_Solved.pdf",
+    fileType: "application/pdf",
+    fileSize: 2150000,
+    fileSizeLabel: "2.05 MB",
+    pages: 18,
+    previewPages: [
+      {
+        pageNumber: 1,
+        docPage: 1,
+        label: "Paper 2025",
+        title: "2025 End-Term Examination Paper — Section A",
+        content: "1(a) Define Physical vs Logical Data Independence (4 Marks).\n1(b) Given R(A,B,C,D,E) and FDs {AB->C, C->D, D->E}, find all candidate keys (6 Marks).",
+        highlight: "Model answer key included on Pages 10–18."
+      }
+    ]
+  },
+  {
+    id: "fac-res-3",
+    category: "Reference Materials",
+    title: "Extra Doubt-Clearing Lab Session & Viva Guidelines",
+    semester: "Semester 4",
+    subject: "DBMS",
+    facultyName: "Dr. Evelyn Reed",
+    uploadDate: offsetIsoDate(-1),
+    description: "Friday 03:30 PM – 05:00 PM in Database Lab 2. Bring your Assignment 4 schema derivations and SQL lab journal for pre-viva sign-off.",
+    fileName: null,
+    fileType: null,
+    fileSize: null,
+    fileSizeLabel: null,
+    pages: 1,
+    previewPages: [
+      {
+        pageNumber: 1,
+        docPage: 1,
+        label: "Notice",
+        title: "Faculty Announcement: Viva & Lab Sign-Off Schedule",
+        content: "• Venue: Database Lab 2 (Academic Block B)\n• Timing: Friday 03:30 PM – 05:00 PM\n• Mandatory Items: Practical record + Assignment 4 printout/PDF.",
+        highlight: "Attendance will be recorded for viva readiness."
+      }
+    ]
+  },
+  {
+    id: "fac-res-4",
+    category: "Reference Materials",
+    title: "Operating Systems Quick Reference: Deadlocks & Memory Formulas",
+    semester: "Semester 4",
+    subject: "Operating Systems",
+    facultyName: "Dr. Ananya Sharma",
+    uploadDate: offsetIsoDate(-5),
+    description: "One-page formula sheet for EAT (Effective Access Time), TLB hit ratio, and multilevel paging address split.",
+    fileName: "OS_Memory_Formulas_Ref.pdf",
+    fileType: "application/pdf",
+    fileSize: 420000,
+    fileSizeLabel: "410.2 KB",
+    pages: 4,
+    previewPages: [
+      {
+        pageNumber: 1,
+        docPage: 1,
+        label: "Formula Sheet",
+        title: "TLB & Virtual Memory Formulas",
+        content: "• EAT = α(TLB + Mem) + (1 - α)(TLB + 2·Mem)\n• Page Offset bits = log2(Page Size)\n• Number of Pages = Virtual Address Space / Page Size",
+        highlight: "Verify whether page table levels add extra memory lookups."
+      }
+    ]
+  },
+  {
+    id: "fac-res-5",
+    category: "Lecture Notes",
+    title: "Data Structures Unit 4: Dynamic Programming & Memoization Notes",
+    semester: "Semester 3",
+    subject: "Data Structures",
+    facultyName: "Dr. Ananya Sharma",
+    uploadDate: offsetIsoDate(-3),
+    description: "Annotated faculty notes comparing top-down memoization vs bottom-up tabulation for LCS, LIS, and Matrix Chain Multiplication.",
+    fileName: "CS301_DP_Faculty_Notes.pdf",
+    fileType: "application/pdf",
+    fileSize: 1680000,
+    fileSizeLabel: "1.60 MB",
+    pages: 16,
+    previewPages: [
+      {
+        pageNumber: 1,
+        docPage: 1,
+        label: "Unit 4",
+        title: "Matrix Chain Multiplication Recurrence",
+        content: "m[i][j] = min_{i <= k < j} (m[i][k] + m[k+1][j] + p[i-1]*p[k]*p[j])\nTime Complexity: O(n^3), Space Complexity: O(n^2).",
+        highlight: "Show parenthesization split table k[i][j] in exams."
       }
     ]
   }
