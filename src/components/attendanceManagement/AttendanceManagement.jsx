@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import AttendanceNavbar from "./AttendanceNavbar";
 import AttendanceOverview from "./AttendanceOverview";
 import ClassAttendance from "./ClassAttendance";
@@ -6,10 +6,10 @@ import StudentAttendance from "./StudentAttendance";
 import AttendanceCalendar from "./AttendanceCalendar";
 import AttendanceStats from "./AttendanceStats";
 import {
-  teacherProfile,
   classesList,
   loadStoredStudents,
-  saveStoredStudents,
+  loadRollCallSessions,
+  saveClassRollCallSession,
   getTeacherDashboardStats
 } from "../../data/teacherDashboardData";
 import "./AttendanceManagement.css";
@@ -21,56 +21,37 @@ export default function AttendanceManagement() {
   // Selected class for student-level attendance or calendar: "CSE-A", "CSE-B", "CSE-C", "CSE-D"
   const [selectedClass, setSelectedClass] = useState(classesList[0]);
 
-  // Students dataset loaded from localStorage or default
+  // Students dataset and saved roll call sessions loaded from localStorage
   const [students, setStudents] = useState(() => loadStoredStudents());
+  const [rollCallSessions, setRollCallSessions] = useState(() => loadRollCallSessions());
 
-  // Listen to cross-component sync
+  // Listen to cross-component / cross-tab updates in teacher attendance & enrollment
   useEffect(() => {
     const handleSync = () => {
       setStudents(loadStoredStudents());
+      setRollCallSessions(loadRollCallSessions());
     };
     window.addEventListener("storage", handleSync);
-    return () => window.removeEventListener("storage", handleSync);
+    window.addEventListener("unisphere:student-enrolled", handleSync);
+    window.addEventListener("unisphere:student-removed", handleSync);
+    return () => {
+      window.removeEventListener("storage", handleSync);
+      window.removeEventListener("unisphere:student-enrolled", handleSync);
+      window.removeEventListener("unisphere:student-removed", handleSync);
+    };
   }, []);
 
   // Compute live dashboard stats
   const stats = getTeacherDashboardStats(students);
 
-  // Update attendance for a single student (toggle or increment/decrement)
-  const handleUpdateAttendance = (studentId, forceStatus) => {
-    setStudents((prev) => {
-      const updated = prev.map((st) => {
-        if (st.id === studentId) {
-          let newPresent = st.attendance.present;
-          if (forceStatus === true) {
-            newPresent = Math.min(st.attendance.total, st.attendance.present + 1);
-          } else if (forceStatus === false) {
-            newPresent = Math.max(0, st.attendance.present - 1);
-          } else {
-            // Toggle
-            newPresent = st.attendance.present < st.attendance.total
-              ? st.attendance.present + 1
-              : Math.max(0, st.attendance.present - 1);
-          }
-          return {
-            ...st,
-            attendance: {
-              ...st.attendance,
-              present: newPresent
-            }
-          };
-        }
-        return st;
-      });
-
-      saveStoredStudents(updated);
-      return updated;
-    });
-  };
-
-  // Save roll call attendance session
-  const handleSaveAttendance = (className, date) => {
-    saveStoredStudents(students);
+  // Save roll call attendance session for a specific class and date
+  const handleSaveAttendance = (className, date, statusByStudentId) => {
+    const result = saveClassRollCallSession(students, className, date, statusByStudentId);
+    if (result.ok) {
+      setStudents(result.students);
+      setRollCallSessions(result.sessions);
+    }
+    return result;
   };
 
   return (
@@ -105,8 +86,8 @@ export default function AttendanceManagement() {
           <StudentAttendance
             students={students}
             selectedClass={selectedClass}
+            rollCallSessions={rollCallSessions}
             onSelectClass={setSelectedClass}
-            onUpdateAttendance={handleUpdateAttendance}
             onSaveAttendance={handleSaveAttendance}
           />
         )}
@@ -115,6 +96,7 @@ export default function AttendanceManagement() {
           <AttendanceCalendar
             students={students}
             selectedClass={selectedClass}
+            rollCallSessions={rollCallSessions}
             onSelectClass={setSelectedClass}
           />
         )}

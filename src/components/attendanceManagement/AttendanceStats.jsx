@@ -1,12 +1,10 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import {
-  BarChart3,
   TrendingUp,
   AlertTriangle,
   Award,
   Send,
-  CheckCircle2,
-  Users
+  CheckCircle2
 } from "lucide-react";
 import {
   teacherProfile,

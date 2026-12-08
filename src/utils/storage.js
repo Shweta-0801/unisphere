@@ -15,8 +15,10 @@ export function loadFromStorage(key, fallback) {
 export function saveToStorage(key, value) {
   try {
     localStorage.setItem(key, JSON.stringify(value));
+    return true;
   } catch (err) {
     console.error(`Failed to save "${key}" to storage`, err);
+    return false;
   }
 }
 

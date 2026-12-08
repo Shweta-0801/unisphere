@@ -1,5 +1,4 @@
-import React from "react";
-import { LayoutDashboard, Users, CheckCircle2, Calendar, BarChart3, AlertTriangle } from "lucide-react";
+import { LayoutDashboard, Users, CheckCircle2, Calendar, BarChart3 } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
 
 /**
@@ -20,19 +19,19 @@ export default function AttendanceNavbar({ activeTab, onTabChange, stats }) {
       id: "classes",
       label: t("attendanceMgmt.classesTab", "Classes"),
       icon: Users,
-      badge: "4 Sections"
+      badge: `${stats?.totalClasses || 4} Sections`
     },
     {
       id: "attendance",
       label: t("attendanceMgmt.markTab", "Attendance"),
       icon: CheckCircle2,
-      badge: `${stats?.totalStudents || 80} Students`
+      badge: `${stats?.totalStudents ?? 80} Students`
     },
     {
       id: "calendar",
       label: t("attendanceMgmt.calendarTab", "Calendar"),
       icon: Calendar,
-      badge: "18 Lectures"
+      badge: `${stats?.totalLecturesConducted ?? 72} Total Lec`
     },
     {
       id: "statistics",

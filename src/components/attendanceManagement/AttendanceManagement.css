@@ -2274,3 +2274,185 @@
   color: #73686D;
 }
 
+/* ==========================================================================
+   14. ROLL CALL SESSION STATUS, SAVED DATES & NATIVE DIALOG
+   ========================================================================== */
+.tchr-btn-toggle-pres.is-selected {
+  background: #4F7A5A;
+  color: #FAF9F6;
+  border-color: #3E6448;
+  box-shadow: 0 1px 4px rgba(79, 122, 90, 0.25);
+}
+
+.tchr-btn-toggle-abs.is-selected {
+  background: #8C2A3E;
+  color: #FAF9F6;
+  border-color: #6F1D2E;
+  box-shadow: 0 1px 4px rgba(140, 42, 62, 0.25);
+}
+
+.tchr-btn-toggle-pres:focus-visible,
+.tchr-btn-toggle-abs:focus-visible,
+.tchr-saved-date-chip:focus-visible {
+  outline: 2px solid #3B302A;
+  outline-offset: 2px;
+}
+
+.tchr-session-status-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid #EFEAE4;
+}
+
+.tchr-session-status-left {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.tchr-session-pill {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 9999px;
+}
+
+.tchr-session-pill.is-saved {
+  background: #EBF3ED;
+  color: #274730;
+  border: 1px solid #C8DACD;
+}
+
+.tchr-session-pill.is-draft {
+  background: #EFEAE4;
+  color: #3B302A;
+  border: 1px solid #D6D0C8;
+}
+
+.tchr-session-counts {
+  font-size: 0.74rem;
+  color: #5A514C;
+}
+
+.tchr-scope-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.71rem;
+  color: #73686D;
+}
+
+.tchr-saved-dates-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tchr-saved-dates-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.tchr-saved-date-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 9999px;
+  background: #FAF9F6;
+  border: 1px solid #D6D0C8;
+  font-size: 0.71rem;
+  font-weight: 700;
+  color: #3B302A;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.tchr-saved-date-chip:hover {
+  border-color: #3B302A;
+  background: #EFEAE4;
+}
+
+.tchr-saved-date-chip.active {
+  background: #3B302A;
+  border-color: #3B302A;
+  color: #FAF9F6;
+}
+
+.tchr-saved-date-tally {
+  font-size: 0.66rem;
+  opacity: 0.85;
+}
+
+.tchr-alert-toast--error {
+  border-color: #ECCBCB;
+  background: #FAF0F0;
+  color: #8C2A3E;
+}
+
+.tchr-native-dialog {
+  border: none;
+  padding: 0;
+  background: transparent;
+  max-width: 460px;
+  width: calc(100% - 32px);
+}
+
+.tchr-native-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+.tchr-native-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+[data-theme="dark"] .tchr-session-status-row {
+  border-bottom-color: #41343D;
+}
+
+[data-theme="dark"] .tchr-session-pill.is-saved {
+  background: #25382B;
+  color: #8CD39B;
+  border-color: #36503E;
+}
+
+[data-theme="dark"] .tchr-session-pill.is-draft {
+  background: #271F25;
+  color: #F2E8EB;
+  border-color: #41343D;
+}
+
+[data-theme="dark"] .tchr-session-counts,
+[data-theme="dark"] .tchr-scope-note {
+  color: #C0ADB5;
+}
+
+[data-theme="dark"] .tchr-saved-date-chip {
+  background: #271F25;
+  border-color: #41343D;
+  color: #F2E8EB;
+}
+
+[data-theme="dark"] .tchr-saved-date-chip.active {
+  background: #A45E77;
+  border-color: #A45E77;
+  color: #FAF9F6;
+}
+
+[data-theme="dark"] .tchr-alert-toast--error {
+  background: #3D1E26;
+  border-color: #8C2A3E;
+  color: #F6C5CC;
+}
+
