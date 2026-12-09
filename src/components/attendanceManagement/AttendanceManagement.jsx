@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import AttendanceNavbar from "./AttendanceNavbar";
 import AttendanceOverview from "./AttendanceOverview";
 import ClassAttendance from "./ClassAttendance";
@@ -6,52 +6,84 @@ import StudentAttendance from "./StudentAttendance";
 import AttendanceCalendar from "./AttendanceCalendar";
 import AttendanceStats from "./AttendanceStats";
 import {
-  teacherProfile,
-  classesList,
-  loadStoredStudents,
-  saveStoredStudents,
+  classesList as fallbackClassesList,
   getTeacherDashboardStats
 } from "../../data/teacherDashboardData";
+import {
+  fetchClassesFromSupabase,
+  fetchAttendanceRoster,
+  persistStudentAttendance
+} from "../../services/attendanceService";
 import "./AttendanceManagement.css";
 
 export default function AttendanceManagement() {
-  // Navigation tab state: "overview" | "classes" | "attendance" | "calendar" | "statistics"
   const [activeTab, setActiveTab] = useState("overview");
+  const [classNames, setClassNames] = useState(fallbackClassesList);
+  const [selectedClass, setSelectedClass] = useState(fallbackClassesList[0]);
 
-  // Selected class for student-level attendance or calendar: "CSE-A", "CSE-B", "CSE-C", "CSE-D"
-  const [selectedClass, setSelectedClass] = useState(classesList[0]);
+  const [students, setStudents] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
 
-  // Students dataset loaded from localStorage or default
-  const [students, setStudents] = useState(() => loadStoredStudents());
+  const refreshFromStore = useCallback(async () => {
+    setLoadError(null);
+    try {
+      const [clsRows, rosterRows] = await Promise.all([
+        fetchClassesFromSupabase(),
+        fetchAttendanceRoster()
+      ]);
+      const names = clsRows.map((c) => c.id);
+      if (names.length > 0) {
+        setClassNames(names);
+        setSelectedClass((prev) => (names.includes(prev) ? prev : names[0]));
+      }
+      setStudents(rosterRows);
+    } catch (err) {
+      console.error("Failed to load Attendance Register:", err);
+      setLoadError(err?.message || "Unable to load Attendance Register.");
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    Promise.resolve().then(() => refreshFromStore());
+  }, [refreshFromStore]);
 
   // Listen to cross-component sync
   useEffect(() => {
     const handleSync = () => {
-      setStudents(loadStoredStudents());
+      refreshFromStore();
     };
+    window.addEventListener("unisphere:roster-updated", handleSync);
     window.addEventListener("storage", handleSync);
-    return () => window.removeEventListener("storage", handleSync);
-  }, []);
+    return () => {
+      window.removeEventListener("unisphere:roster-updated", handleSync);
+      window.removeEventListener("storage", handleSync);
+    };
+  }, [refreshFromStore]);
 
-  // Compute live dashboard stats
   const stats = getTeacherDashboardStats(students);
 
-  // Update attendance for a single student (toggle or increment/decrement)
-  const handleUpdateAttendance = (studentId, forceStatus) => {
-    setStudents((prev) => {
-      const updated = prev.map((st) => {
+  // Update attendance for a single student
+  const handleUpdateAttendance = async (studentId, forceStatus) => {
+    let targetStudent = null;
+    let newPresent = 0;
+
+    setStudents((prev) =>
+      prev.map((st) => {
         if (st.id === studentId) {
-          let newPresent = st.attendance.present;
           if (forceStatus === true) {
             newPresent = Math.min(st.attendance.total, st.attendance.present + 1);
           } else if (forceStatus === false) {
             newPresent = Math.max(0, st.attendance.present - 1);
           } else {
-            // Toggle
-            newPresent = st.attendance.present < st.attendance.total
-              ? st.attendance.present + 1
-              : Math.max(0, st.attendance.present - 1);
+            newPresent =
+              st.attendance.present < st.attendance.total
+                ? st.attendance.present + 1
+                : Math.max(0, st.attendance.present - 1);
           }
+          targetStudent = st;
           return {
             ...st,
             attendance: {
@@ -61,70 +93,135 @@ export default function AttendanceManagement() {
           };
         }
         return st;
-      });
+      })
+    );
 
-      saveStoredStudents(updated);
-      return updated;
-    });
+    if (targetStudent) {
+      try {
+        await persistStudentAttendance({
+          studentId: targetStudent.id,
+          classId: targetStudent.classId || targetStudent.className,
+          present: newPresent,
+          total: targetStudent.attendance.total
+        });
+      } catch (err) {
+        console.error("Attendance update error:", err);
+        setLoadError(err?.message || "Failed to save attendance change.");
+        refreshFromStore();
+      }
+    }
   };
 
-  // Save roll call attendance session
-  const handleSaveAttendance = (className, date) => {
-    saveStoredStudents(students);
+  // Persist current roll-call totals for a class
+  const handleSaveAttendance = async (className) => {
+    const classStudents = students.filter((s) => s.className === className);
+    await Promise.all(
+      classStudents.map((st) =>
+        persistStudentAttendance({
+          studentId: st.id,
+          classId: st.classId || st.className,
+          present: st.attendance.present,
+          total: st.attendance.total
+        })
+      )
+    );
   };
 
   return (
     <div className="att-mgmt-page-root">
-      {/* ================= TOP SUB-NAVBAR ================= */}
       <AttendanceNavbar
         activeTab={activeTab}
         onTabChange={setActiveTab}
         stats={stats}
       />
 
-      {/* ================= TAB CONTENT ================= */}
       <main className="att-mgmt-body">
-        {activeTab === "overview" && (
-          <AttendanceOverview
-            students={students}
-            stats={stats}
-            onSelectClass={setSelectedClass}
-            onTabChange={setActiveTab}
-          />
+        {loadError && (
+          <div
+            style={{
+              padding: "12px 16px",
+              marginBottom: "16px",
+              borderRadius: "10px",
+              background: "rgba(180, 35, 60, 0.12)",
+              border: "1px solid rgba(180, 35, 60, 0.35)",
+              color: "var(--text-primary, #241A1C)",
+              fontSize: "13px",
+              fontWeight: 600,
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              gap: "12px"
+            }}
+          >
+            <span>{loadError}</span>
+            <button
+              type="button"
+              onClick={refreshFromStore}
+              className="tchr-btn-outline sm"
+            >
+              Retry
+            </button>
+          </div>
         )}
 
-        {activeTab === "classes" && (
-          <ClassAttendance
-            students={students}
-            onSelectClass={setSelectedClass}
-            onTabChange={setActiveTab}
-          />
-        )}
+        {isLoading && students.length === 0 ? (
+          <div
+            style={{
+              padding: "40px",
+              textAlign: "center",
+              fontSize: "14px",
+              color: "var(--text-secondary, #73686D)"
+            }}
+          >
+            Loading Attendance Register...
+          </div>
+        ) : (
+          <>
+            {activeTab === "overview" && (
+              <AttendanceOverview
+                students={students}
+                stats={stats}
+                onSelectClass={setSelectedClass}
+                onTabChange={setActiveTab}
+              />
+            )}
 
-        {activeTab === "attendance" && (
-          <StudentAttendance
-            students={students}
-            selectedClass={selectedClass}
-            onSelectClass={setSelectedClass}
-            onUpdateAttendance={handleUpdateAttendance}
-            onSaveAttendance={handleSaveAttendance}
-          />
-        )}
+            {activeTab === "classes" && (
+              <ClassAttendance
+                students={students}
+                onSelectClass={setSelectedClass}
+                onTabChange={setActiveTab}
+              />
+            )}
 
-        {activeTab === "calendar" && (
-          <AttendanceCalendar
-            students={students}
-            selectedClass={selectedClass}
-            onSelectClass={setSelectedClass}
-          />
-        )}
+            {activeTab === "attendance" && (
+              <StudentAttendance
+                students={students}
+                classes={classNames}
+                selectedClass={selectedClass}
+                onSelectClass={setSelectedClass}
+                onUpdateAttendance={handleUpdateAttendance}
+                onSaveAttendance={handleSaveAttendance}
+                onRefreshRoster={refreshFromStore}
+              />
+            )}
 
-        {activeTab === "statistics" && (
-          <AttendanceStats
-            students={students}
-            onSelectClass={setSelectedClass}
-            onTabChange={setActiveTab}
-          />
+            {activeTab === "calendar" && (
+              <AttendanceCalendar
+                students={students}
+                selectedClass={selectedClass}
+                onSelectClass={setSelectedClass}
+              />
+            )}
+
+            {activeTab === "statistics" && (
+              <AttendanceStats
+                students={students}
+                onSelectClass={setSelectedClass}
+                onTabChange={setActiveTab}
+              />
+            )}
+          </>
         )}
       </main>
     </div>

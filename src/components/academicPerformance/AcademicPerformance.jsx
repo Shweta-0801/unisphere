@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import PerformanceNavbar from "./PerformanceNavbar";
 import PerformanceOverview from "./PerformanceOverview";
 import ClassPerformance from "./ClassPerformance";
@@ -6,55 +6,79 @@ import StudentMarks from "./StudentMarks";
 import PerformanceAnalysis from "./PerformanceAnalysis";
 import PerformanceStats from "./PerformanceStats";
 import {
-  teacherProfile,
-  classesList,
-  loadStoredStudents,
-  saveStoredStudents,
+  classesList as fallbackClassesList,
   getTeacherDashboardStats
 } from "../../data/teacherDashboardData";
+import {
+  fetchAttendanceRoster,
+  persistStudentMarks
+} from "../../services/attendanceService";
 import "./AcademicPerformance.css";
 
 export default function AcademicPerformance() {
-  // Active sub-navigation tab: "overview" | "classes" | "marks" | "performance" | "statistics"
   const [activeTab, setActiveTab] = useState("overview");
+  const [selectedClass, setSelectedClass] = useState(fallbackClassesList[0]);
 
-  // Selected class section: "CSE-A", "CSE-B", "CSE-C", "CSE-D"
-  const [selectedClass, setSelectedClass] = useState(classesList[0]);
+  const [students, setStudents] = useState([]);
 
-  // Students dataset loaded from localStorage or default
-  const [students, setStudents] = useState(() => loadStoredStudents());
-
-  // Listen to cross-component sync
-  useEffect(() => {
-    const handleSync = () => {
-      setStudents(loadStoredStudents());
-    };
-    window.addEventListener("storage", handleSync);
-    return () => window.removeEventListener("storage", handleSync);
+  const loadRoster = useCallback(async () => {
+    try {
+      const roster = await fetchAttendanceRoster();
+      setStudents(roster);
+    } catch (err) {
+      console.error("Unable to load Academic Performance roster:", err);
+    }
   }, []);
 
-  // Compute live dashboard stats
+  useEffect(() => {
+    Promise.resolve().then(() => loadRoster());
+    const handleSync = () => loadRoster();
+    window.addEventListener("unisphere:roster-updated", handleSync);
+    window.addEventListener("storage", handleSync);
+    return () => {
+      window.removeEventListener("unisphere:roster-updated", handleSync);
+      window.removeEventListener("storage", handleSync);
+    };
+  }, [loadRoster]);
+
   const stats = getTeacherDashboardStats(students);
 
   // Update marks for a specific student
-  const handleUpdateMarks = (studentId, updatedMarks) => {
-    setStudents((prev) => {
-      const updated = prev.map((st) => {
+  const handleUpdateMarks = async (studentId, updatedMarks) => {
+    let targetStudent = null;
+    let mergedMarks = null;
+
+    setStudents((prev) =>
+      prev.map((st) => {
         if (st.id === studentId) {
+          targetStudent = st;
+          mergedMarks = {
+            ...st.marks,
+            ...updatedMarks
+          };
           return {
             ...st,
-            marks: {
-              ...st.marks,
-              ...updatedMarks
-            }
+            marks: mergedMarks
           };
         }
         return st;
-      });
+      })
+    );
 
-      saveStoredStudents(updated);
-      return updated;
-    });
+    if (targetStudent && mergedMarks) {
+      try {
+        await persistStudentMarks({
+          studentId: targetStudent.id,
+          classId: targetStudent.classId || targetStudent.className,
+          internal: mergedMarks.internal,
+          midTerm: mergedMarks.midTerm,
+          endTerm: mergedMarks.endTerm
+        });
+      } catch (err) {
+        console.error("Failed to save marks:", err);
+        loadRoster();
+      }
+    }
   };
 
   return (

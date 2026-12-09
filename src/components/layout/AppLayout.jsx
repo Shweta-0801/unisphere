@@ -37,6 +37,7 @@ export default function AppLayout({ children, activePath }) {
   const studentNavItems = [
     { label: t("nav.dashboard", "Dashboard"), icon: LayoutDashboard, path: "/dashboard" },
     { label: t("nav.attendance", "Attendance Hub"), icon: CalendarCheck, path: "/attendance" },
+    { label: t("nav.assignments", "Assignments"), icon: FileText, path: "/assignments" },
     { label: t("nav.complaints", "Complaints Portal"), icon: MessageSquare, path: "/complaints" },
     { label: t("nav.lostFound", "Lost & Found"), icon: Search, path: "/lost-found" },
     { label: t("nav.notes", "Notes Marketplace"), icon: BookOpen, path: "/notes" },

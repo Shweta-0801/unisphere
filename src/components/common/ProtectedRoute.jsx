@@ -3,10 +3,7 @@ import { useAuth } from "../../context/AuthContext";
 
 /**
  * ProtectedRoute Component
- * Restricts access to authenticated users only.
- * Supports role-based protection (e.g., requiredRole="Faculty").
- * If unauthenticated, redirects to /login with state preserved.
- * If role unauthorized, redirects safely to /dashboard.
+ * Restricts access to authenticated local demo sessions and enforces Student vs Faculty portal routing.
  */
 export default function ProtectedRoute({ children, requiredRole }) {
   const { isAuthenticated, isInitialized, user } = useAuth();
