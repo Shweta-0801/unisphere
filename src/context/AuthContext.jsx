@@ -9,13 +9,17 @@ import {
   signInLocalAccount
 } from "../services/authService";
 import { updateTeacherProfile } from "../data/teacherDashboardData";
+import { getCanonicalUserId } from "../utils/userIdentity";
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
     const saved = loadStoredAuthSession();
-    if (saved) updateTeacherProfile(saved);
+    if (saved) {
+      if (!saved.userId) saved.userId = getCanonicalUserId(saved);
+      updateTeacherProfile(saved);
+    }
     return saved;
   });
 
@@ -23,13 +27,22 @@ export function AuthProvider({ children }) {
     const handleStorageChange = (e) => {
       if (e.key === "unisphere_auth_user") {
         const refreshed = loadStoredAuthSession();
+        if (refreshed) {
+          if (!refreshed.userId) refreshed.userId = getCanonicalUserId(refreshed);
+          updateTeacherProfile(refreshed);
+        }
         setUser(refreshed);
-        if (refreshed) updateTeacherProfile(refreshed);
       }
     };
     window.addEventListener("storage", handleStorageChange);
     return () => window.removeEventListener("storage", handleStorageChange);
   }, []);
+
+  useEffect(() => {
+    if (user) {
+      updateTeacherProfile(user);
+    }
+  }, [user]);
 
   const refreshProfile = async () => {
     const saved = loadStoredAuthSession();
@@ -91,7 +104,12 @@ export function AuthProvider({ children }) {
 
   const updateUser = (updatedFields) => {
     setUser((prev) => {
-      const updated = buildSessionProfile({ ...(prev || {}), ...updatedFields });
+      const merged = { ...(prev || {}), ...updatedFields };
+      const built = buildSessionProfile(merged);
+      const updated = {
+        ...built,
+        userId: getCanonicalUserId(built)
+      };
       updateTeacherProfile(updated);
       saveStoredAuthSession(updated);
       return updated;

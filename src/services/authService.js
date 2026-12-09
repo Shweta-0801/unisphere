@@ -4,6 +4,7 @@ import {
   getRosterSnapshot,
   initializeClassesStore
 } from "./attendanceService";
+import { getCanonicalUserId } from "../utils/userIdentity";
 
 const ACCOUNTS_STORE_KEY = "unisphere_demo_accounts_v2";
 const LEGACY_ACCOUNTS_KEY = "unisphere_registered_users";
@@ -127,7 +128,7 @@ function findMatchingRosterStudent({ email, rollNo }) {
 export function buildSessionProfile(account) {
   const isFaculty = account.role === "Faculty" || account.role === "Teacher";
   if (isFaculty) {
-    return {
+    const baseFaculty = {
       id: account.id || "fac-demo",
       teacherId: account.teacherId || account.id || "fac-ananya",
       role: "Faculty",
@@ -140,6 +141,10 @@ export function buildSessionProfile(account) {
       initials: getInitials(account.name, "FA"),
       isDemoAuth: true
     };
+    return {
+      ...baseFaculty,
+      userId: getCanonicalUserId(baseFaculty)
+    };
   }
 
   const matchedStudent = findMatchingRosterStudent({
@@ -151,7 +156,7 @@ export function buildSessionProfile(account) {
     matchedStudent?.classId || account.primaryClassId || account.classIds?.[0] || "CSE-A"
   );
 
-  return {
+  const baseStudent = {
     id: matchedStudent?.id || account.studentId || account.id || `std-${Date.now()}`,
     studentId: matchedStudent?.id || account.studentId || extractNumericRoll(account.rollNo) || 101,
     role: "Student",
@@ -165,6 +170,10 @@ export function buildSessionProfile(account) {
     primaryClassId: classId,
     initials: getInitials(account.name || matchedStudent?.name, "ST"),
     isDemoAuth: true
+  };
+  return {
+    ...baseStudent,
+    userId: getCanonicalUserId(baseStudent)
   };
 }
 

@@ -141,7 +141,7 @@ class TranslationService {
       // Fallback to original text if API failed or returned warning
       resolve(text);
     } catch (err) {
-      console.warn(`[TranslationService] API request failed for "${text}":`, err.message);
+      console.warn("[TranslationService] API request failed:", err.message);
       // Fallback safely to original text
       resolve(text);
     } finally {

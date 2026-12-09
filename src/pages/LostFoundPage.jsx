@@ -1,7 +1,24 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import AppLayout from "../components/layout/AppLayout";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
+import {
+  getCanonicalUserId,
+  getUserInitials,
+} from "../utils/userIdentity";
+import {
+  REPORTS_STORAGE_KEY,
+  MAX_PHOTO_BYTES,
+  getLedgerStorageKey,
+  loadReports,
+  loadUserLedger,
+  getUserReports,
+  isReportOwnedByUser,
+  isReportExpired as checkReportExpired,
+  createAndPersistReport,
+  resolveReportAndAwardPoints,
+  redeemVoucherReward,
+} from "../utils/lostFoundService";
 import "../components/lostfound/LostFound.css";
 
 import CampusMap from "../components/lostfound/CampusMap";
@@ -85,65 +102,8 @@ const LOCATION_COORDINATES = {
   "Sports Ground": { x: 86, y: 48 },
 };
 
-const DEFAULT_REPORTS = [
-  {
-    id: "rep-1",
-    type: "lost",
-    itemName: "Casio Scientific Calculator",
-    description: "Black Casio fx-991EX calculator with blue sticker on the back. Left on desk row 4.",
-    location: "Turing Block",
-    markerNote: "Reported missing in Turing Block Room 204",
-    photo: null,
-    createdAt: Date.now() - 1.2 * 60 * 60 * 1000,
-    status: "active",
-    reportedBy: "Aanvi Palia",
-    pointsAwarded: false,
-  },
-  {
-    id: "rep-2",
-    type: "found",
-    itemName: "Stainless Steel Water Bottle",
-    description: "Silver Milton 750ml insulated bottle found on study desk.",
-    location: "Library",
-    markerNote: "Found near Library 1st Floor Study Hall",
-    photo: null,
-    createdAt: Date.now() - 0.8 * 60 * 60 * 1000,
-    status: "active",
-    reportedBy: "Aanvi Palia",
-    pointsAwarded: false,
-  },
-  {
-    id: "rep-3",
-    type: "lost",
-    itemName: "College ID Card & Lanyard",
-    description: "Blue UniSphere lanyard with CSE student RFID pass.",
-    location: "Cafeteria",
-    markerNote: "Lost near counter 2 during lunch hour",
-    photo: null,
-    createdAt: Date.now() - 2.1 * 60 * 60 * 1000,
-    status: "active",
-    reportedBy: "Rohan Sharma",
-    pointsAwarded: false,
-  },
-  {
-    id: "rep-4",
-    type: "found",
-    itemName: "Black Leather Wallet",
-    description: "Black wallet containing student bus pass and metro card.",
-    location: "Academic Block",
-    markerNote: "Returned to owner via Academic Office",
-    photo: null,
-    createdAt: Date.now() - 4.5 * 60 * 60 * 1000,
-    status: "resolved",
-    reportedBy: "Aanvi Palia",
-    pointsAwarded: true,
-    receiverName: "Simran Kaur",
-    receiverRollNo: "2024-CSE-112",
-  },
-];
-
-function formatTimeAgo(timestamp) {
-  const diff = Math.floor((Date.now() - timestamp) / (60 * 1000));
+function formatTimeAgo(timestamp, referenceTime) {
+  const diff = Math.max(0, Math.floor((referenceTime - timestamp) / (60 * 1000)));
   if (diff < 2) return "Just now";
   if (diff < 60) return `${diff} mins ago`;
   const hours = Math.floor(diff / 60);
@@ -165,44 +125,31 @@ function formatDate(timestamp) {
   });
 }
 
-export default function LostFoundPage({ currentUser }) {
-  const { user } = useAuth();
-  const { t } = useLanguage();
-  const currentStudent = {
-    name: currentUser?.name || user?.name || "Student",
-    rollNumber: currentUser?.rollNo || user?.rollNo || "2024-CSE-042",
-    department: currentUser?.department || user?.department || "Computer Science & Engineering",
-    semester: currentUser?.semester || user?.semester || "4th Semester",
-  };
+function LostFoundPortalContent({ currentStudent }) {
+  const { t, td, tl } = useLanguage();
+  const currentUserId = currentStudent.userId;
 
+  const [now, setNow] = useState(() => Date.now());
   const [activeSection, setActiveSection] = useState("map");
 
   const [reports, setReports] = useState(() => {
-    try {
-      const saved = localStorage.getItem("unisphere_lostfound_reports");
-      return saved ? JSON.parse(saved) : DEFAULT_REPORTS;
-    } catch {
-      return DEFAULT_REPORTS;
-    }
+    const loaded = loadReports();
+    return loaded.reports;
   });
 
-  const pointsStorageKey = `unisphere_points_${currentStudent.rollNumber}`;
-  const [points, setPoints] = useState(() => {
-    try {
-      const saved = localStorage.getItem(pointsStorageKey) || localStorage.getItem("unisphere_aanvi_points") || localStorage.getItem("unisphere_alex_points");
-      return saved !== null ? parseInt(saved, 10) : 900;
-    } catch {
-      return 900;
-    }
+  const [ledger, setLedger] = useState(() => {
+    const loaded = loadUserLedger(currentUserId);
+    return loaded.ledger;
   });
 
-  const [reward, setReward] = useState(() => {
-    try {
-      const saved = localStorage.getItem("unisphere_food_reward");
-      return saved ? JSON.parse(saved) : null;
-    } catch {
-      return null;
+  const [storageWarning, setStorageWarning] = useState(() => {
+    const repCheck = loadReports();
+    if (!repCheck.ok) return repCheck.error;
+    if (currentUserId) {
+      const ledgerCheck = loadUserLedger(currentUserId);
+      if (!ledgerCheck.ok) return ledgerCheck.error;
     }
+    return "";
   });
 
   const [mapFilter, setMapFilter] = useState("all");
@@ -217,6 +164,8 @@ export default function LostFoundPage({ currentUser }) {
   const [formMarkerNote, setFormMarkerNote] = useState("");
   const [formPhoto, setFormPhoto] = useState(null);
   const [formError, setFormError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [isSubmittingReport, setIsSubmittingReport] = useState(false);
 
   // Receiver Confirmation Workflow State
   const [confirmingItem, setConfirmingItem] = useState(null);
@@ -225,52 +174,92 @@ export default function LostFoundPage({ currentUser }) {
   const [receiverNote, setReceiverNote] = useState("");
   const [receiverAcknowledged, setReceiverAcknowledged] = useState(false);
   const [confirmationError, setConfirmationError] = useState("");
+  const [confirmationFieldErrors, setConfirmationFieldErrors] = useState({});
+  const [isConfirmingHandover, setIsConfirmingHandover] = useState(false);
+
+  // Reward Redemption State
+  const [isRedeeming, setIsRedeeming] = useState(false);
+  const [redeemError, setRedeemError] = useState("");
 
   // Toast State
-  const [toastMessage, setToastMessage] = useState(null);
-  const showToast = (msg) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3500);
+  const [toast, setToast] = useState(null);
+
+  const toastTimerRef = useRef(null);
+  const fileInputRef = useRef(null);
+  const submitLockRef = useRef(false);
+  const confirmLockRef = useRef(false);
+  const redeemLockRef = useRef(false);
+  const receiverNameInputRef = useRef(null);
+  const lastTriggerElementRef = useRef(null);
+
+  const showToast = (message, variant = "success") => {
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+    }
+    setToast({ message, variant });
+    toastTimerRef.current = setTimeout(() => {
+      setToast(null);
+      toastTimerRef.current = null;
+    }, 3800);
   };
 
-  // Sync to LocalStorage
   useEffect(() => {
-    localStorage.setItem("unisphere_lostfound_reports", JSON.stringify(reports));
-  }, [reports]);
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
 
+  // Periodic time tick so 3h/24h expirations stay pure and accurate
   useEffect(() => {
-    localStorage.setItem(pointsStorageKey, points.toString());
-    localStorage.setItem("unisphere_aanvi_points", points.toString());
-  }, [points, pointsStorageKey]);
+    const interval = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(interval);
+  }, []);
 
+  // Synchronize reports and current user's ledger across browser tabs
   useEffect(() => {
-    if (reward) {
-      localStorage.setItem("unisphere_food_reward", JSON.stringify(reward));
-    }
-  }, [reward]);
+    const userLedgerKey = getLedgerStorageKey(currentUserId);
+    const handleStorage = (e) => {
+      if (e.key === REPORTS_STORAGE_KEY) {
+        const refreshed = loadReports();
+        if (refreshed.ok) {
+          setReports(refreshed.reports);
+        }
+      }
+      if (userLedgerKey && e.key === userLedgerKey) {
+        const refreshedLedger = loadUserLedger(currentUserId);
+        if (refreshedLedger.ok) {
+          setLedger(refreshedLedger.ledger);
+        }
+      }
+    };
+    window.addEventListener("storage", handleStorage);
+    return () => window.removeEventListener("storage", handleStorage);
+  }, [currentUserId]);
 
-  // Automatic Reward Unlock at 1,000 Points
+  // Modal focus management and Escape key closing
   useEffect(() => {
-    if (points >= 1000 && !reward) {
-      const issuedAt = Date.now();
-      const newReward = {
-        id: "rew-" + Date.now().toString(36),
-        outlet: "Campus Food Court & Cafe",
-        discount: "25% OFF Meal Voucher (Max ₹100)",
-        voucherCode: "UNIS-FOOD-" + Math.floor(1000 + Math.random() * 9000),
-        issuedAt,
-        expiresAt: issuedAt + 24 * 60 * 60 * 1000, // Exactly 1-day (24 hours) validity
-        validityHours: 24,
-      };
-      setReward(newReward);
-      showToast("🎉 Congratulations! You reached 1,000 points and unlocked a 1-day Campus Food Voucher!");
-    }
-  }, [points, reward]);
+    if (!confirmingItem) return undefined;
+    const focusTimer = setTimeout(() => {
+      receiverNameInputRef.current?.focus();
+    }, 10);
 
-  const THREE_HOURS = 3 * 60 * 60 * 1000;
-  const isReportExpired = (item) => Date.now() - item.createdAt > THREE_HOURS;
-  const isRewardExpired = reward ? Date.now() > reward.expiresAt : false;
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") {
+        setConfirmingItem(null);
+        lastTriggerElementRef.current?.focus?.();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      clearTimeout(focusTimer);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [confirmingItem]);
 
+  const isReportExpired = (item) => checkReportExpired(item, now);
+
+  const myReports = getUserReports(reports, currentUserId);
+  const resolvedCount = myReports.filter((r) => r.status === "resolved").length;
   const activeMapReports = reports.filter((item) => {
     if (item.status === "resolved") return false;
     if (isReportExpired(item)) return false;
@@ -279,275 +268,456 @@ export default function LostFoundPage({ currentUser }) {
     return true;
   });
 
-  const resolvedCount = reports.filter((r) => r.status === "resolved").length;
+  const points = ledger.points;
+  const userRewards = ledger.rewards || [];
+  const activeReward = userRewards.length > 0 ? userRewards[0] : null;
 
-  // Open Receiver Confirmation Modal
+  const closeConfirmModal = () => {
+    setConfirmingItem(null);
+    setConfirmationError("");
+    setConfirmationFieldErrors({});
+    lastTriggerElementRef.current?.focus?.();
+  };
+
+  // Open Receiver Confirmation Modal (Owner-only check)
   const handleInitiateResolve = (reportId, reportItem) => {
     const target = reportItem || reports.find((item) => item.id === reportId);
     if (!target) return;
+
+    if (!isReportOwnedByUser(target, currentUserId)) {
+      showToast(
+        td("Only the user who submitted this report can confirm handover and claim points."),
+        "error"
+      );
+      return;
+    }
+
+    if (target.status === "resolved") {
+      showToast(td("This report has already been resolved."), "error");
+      return;
+    }
+
+    lastTriggerElementRef.current = document.activeElement;
     setConfirmingItem(target);
     setReceiverName("");
     setReceiverRollNo("");
     setReceiverNote("");
     setReceiverAcknowledged(false);
     setConfirmationError("");
+    setConfirmationFieldErrors({});
   };
 
-  // Confirm Receiver & Handover Action -> Awards 100 Points
+  // Confirm Receiver & Handover Action -> Persists first, then awards +100 Points once
   const handleConfirmHandover = (e) => {
     e.preventDefault();
-    if (!receiverName.trim()) {
-      setConfirmationError("Please enter the receiver student's name.");
-      return;
-    }
-    if (!receiverRollNo.trim()) {
-      setConfirmationError("Please enter the receiver's student roll / ID number.");
-      return;
-    }
-    if (!receiverAcknowledged) {
-      setConfirmationError("Please check the verification acknowledgment box.");
-      return;
-    }
+    if (!confirmingItem || confirmLockRef.current) return;
 
-    const reportId = confirmingItem.id;
-    const shouldAward = !confirmingItem.pointsAwarded;
+    confirmLockRef.current = true;
+    setIsConfirmingHandover(true);
 
-    setReports((current) =>
-      current.map((item) =>
-        item.id === reportId
-          ? {
-              ...item,
-              status: "resolved",
-              pointsAwarded: true,
-              receiverName: receiverName.trim(),
-              receiverRollNo: receiverRollNo.trim(),
-              handoverNote: receiverNote.trim() || "Item verified and handed over successfully.",
-              resolvedAt: Date.now(),
-            }
-          : item
-      )
-    );
+    try {
+      const actionNow = Date.now();
+      setNow(actionNow);
 
-    if (selectedMarkerReport && selectedMarkerReport.id === reportId) {
-      setSelectedMarkerReport({
-        ...selectedMarkerReport,
-        status: "resolved",
-        pointsAwarded: true,
-        receiverName: receiverName.trim(),
-        receiverRollNo: receiverRollNo.trim(),
+      const result = resolveReportAndAwardPoints({
+        reportId: confirmingItem.id,
+        currentUserId,
+        receiverName,
+        receiverRollNo,
+        receiverNote,
+        receiverAcknowledged,
+        reports,
+        now: actionNow,
       });
-    }
 
-    if (shouldAward) {
-      setPoints((current) => current + 100);
-      showToast(`✓ Receiver verified! +100 Points awarded to ${currentStudent.name}.`);
-    } else {
-      showToast("Item marked as resolved.");
-    }
+      if (!result.ok) {
+        setConfirmationFieldErrors(result.fieldErrors || {});
+        setConfirmationError(result.error);
+        return;
+      }
 
-    setConfirmingItem(null);
+      setReports(result.reports);
+      setLedger(result.ledger);
+      setStorageWarning("");
+
+      if (selectedMarkerReport && selectedMarkerReport.id === confirmingItem.id) {
+        setSelectedMarkerReport(result.updatedReport);
+      }
+
+      if (result.awardedPoints > 0) {
+        showToast(
+          `✓ ${td("Receiver verified!")} +${result.awardedPoints} ${td("Points awarded to")} ${currentStudent.name}.`
+        );
+      } else {
+        showToast(td("Item marked as resolved."));
+      }
+
+      setConfirmingItem(null);
+      setConfirmationError("");
+      setConfirmationFieldErrors({});
+      lastTriggerElementRef.current?.focus?.();
+    } finally {
+      confirmLockRef.current = false;
+      setIsConfirmingHandover(false);
+    }
   };
 
-  // Photo Upload Handler
+  // Photo Upload Handler with MIME and Size Validation
   const handlePhotoUpload = (e) => {
-    const file = e.target.files[0];
+    const file = e.target.files?.[0];
     if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        photo: "Please select a valid image file (PNG, JPG, GIF, or WebP).",
+      }));
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
+
+    if (file.size > MAX_PHOTO_BYTES) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        photo: "Image file is too large. Please upload a photo smaller than 2MB.",
+      }));
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
+
     const reader = new FileReader();
-    reader.onloadend = () => setFormPhoto(reader.result);
+    reader.onloadend = () => {
+      if (typeof reader.result === "string") {
+        setFormPhoto(reader.result);
+        setFieldErrors((prev) => {
+          const next = { ...prev };
+          delete next.photo;
+          return next;
+        });
+      }
+    };
+    reader.onerror = () => {
+      setFieldErrors((prev) => ({
+        ...prev,
+        photo: "Could not read the selected image file. Please try another photo.",
+      }));
+    };
     reader.readAsDataURL(file);
   };
 
-  // Create Report Handler
+  // Create Report Handler -> Persist before clearing form or showing success
   const handleCreateReport = (e) => {
     e.preventDefault();
-    if (!formItemName.trim()) {
-      setFormError("Please enter the item name.");
-      return;
-    }
-    if (!formDescription.trim()) {
-      setFormError("Please enter an item description.");
-      return;
-    }
-    if (!formMarkerNote.trim()) {
-      setFormError("Please add a short note for the map marker.");
-      return;
-    }
+    if (submitLockRef.current) return;
 
-    const newReport = {
-      id: "rep-" + Date.now().toString(36),
-      type: formType,
-      itemName: formItemName.trim(),
-      description: formDescription.trim(),
-      location: formLocation,
-      markerNote: formMarkerNote.trim(),
-      photo: formPhoto,
-      createdAt: Date.now(),
-      status: "active",
-      reportedBy: currentStudent.name,
-      pointsAwarded: false,
-    };
+    submitLockRef.current = true;
+    setIsSubmittingReport(true);
 
-    setReports((current) => [newReport, ...current]);
-    setFormItemName("");
-    setFormDescription("");
-    setFormMarkerNote("");
-    setFormPhoto(null);
-    setFormError("");
-    setActiveSection("map");
-    showToast(`✓ ${formType === "lost" ? "Lost" : "Found"} report published! Marker active on campus map.`);
+    try {
+      const actionNow = Date.now();
+      setNow(actionNow);
+
+      const result = createAndPersistReport({
+        currentUser: currentStudent,
+        userId: currentUserId,
+        existingReports: reports,
+        formValues: {
+          type: formType,
+          itemName: formItemName,
+          description: formDescription,
+          location: formLocation,
+          markerNote: formMarkerNote,
+          photo: formPhoto,
+        },
+        now: actionNow,
+      });
+
+      if (!result.ok) {
+        setFieldErrors(result.fieldErrors || {});
+        setFormError(result.error);
+        showToast(td(result.error), "error");
+        return;
+      }
+
+      setReports(result.reports);
+      setStorageWarning("");
+      setFormItemName("");
+      setFormDescription("");
+      setFormMarkerNote("");
+      setFormPhoto(null);
+      setFormError("");
+      setFieldErrors({});
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+      setActiveSection("map");
+      showToast(
+        `✓ ${
+          formType === "lost" ? td("Lost report published!") : td("Found report published!")
+        } ${td("Marker active on campus map.")}`
+      );
+    } finally {
+      submitLockRef.current = false;
+      setIsSubmittingReport(false);
+    }
+  };
+
+  // Explicit Voucher Redemption Handler -> Deducts points ONLY after persistence succeeds
+  const handleRedeemReward = () => {
+    if (redeemLockRef.current) return;
+
+    redeemLockRef.current = true;
+    setIsRedeeming(true);
+    setRedeemError("");
+
+    try {
+      const actionNow = Date.now();
+      setNow(actionNow);
+
+      const result = redeemVoucherReward({
+        currentUserId,
+        now: actionNow,
+      });
+
+      if (!result.ok) {
+        if (result.ledger) {
+          setLedger(result.ledger);
+        }
+        setRedeemError(result.error);
+        showToast(td(result.error), "error");
+        return;
+      }
+
+      setLedger(result.ledger);
+      setRedeemError("");
+      setStorageWarning("");
+      showToast(
+        `🎉 ${td("Reward redeemed!")} ${td("Voucher code:")} ${result.reward.voucherCode}`
+      );
+    } finally {
+      redeemLockRef.current = false;
+      setIsRedeeming(false);
+    }
   };
 
   return (
-    <AppLayout activePath="/lost-found">
     <div className="lostfound-portal-wrapper">
       {/* Toast Notification */}
-      {toastMessage && (
-        <div className="lostfound-toast">
-          <span>{toastMessage}</span>
+      {toast && (
+        <div
+          className={`lostfound-toast ${
+            toast.variant === "error" ? "lostfound-toast-error" : ""
+          }`}
+          role={toast.variant === "error" ? "alert" : "status"}
+          aria-live={toast.variant === "error" ? "assertive" : "polite"}
+        >
+          <span>{toast.message}</span>
         </div>
       )}
 
       {/* Header Bar */}
       <header className="lostfound-top-bar">
         <div className="lostfound-top-left">
-          <div className="lostfound-top-icon">
+          <div className="lostfound-top-icon" aria-hidden="true">
             <span>📍</span>
           </div>
           <div>
-            <h1 className="lostfound-top-title">{t("lostFound.title", "Lost & Found Portal")}</h1>
+            <h1 className="lostfound-top-title">
+              {t("lostFound.title", "Lost & Found Portal")}
+            </h1>
             <p className="lostfound-top-subtitle">
-              {t("lostFound.subtitle", "Campus Belongings Network • Red Pins for Lost, Green for Found")}
+              {t(
+                "lostFound.subtitle",
+                "Campus Belongings Network • Red Pins for Lost, Green for Found"
+              )}
             </p>
           </div>
         </div>
 
         <div className="lostfound-top-right">
           <div className="lostfound-top-user">
-            <div className="lostfound-top-avatar">
-              {currentStudent.name.split(" ").map((n) => n[0]).join("")}
+            <div className="lostfound-top-avatar" aria-hidden="true">
+              {getUserInitials(currentStudent.name)}
             </div>
             <div className="lostfound-user-details">
               <span className="lostfound-user-name">{currentStudent.name}</span>
               <span className="lostfound-user-role">{currentStudent.rollNumber}</span>
             </div>
           </div>
-          <div className="points-pill-badge">
-            <span className="points-star">⭐</span>
-            <span className="points-count">{points} {t("lostFound.pts", "Pts")}</span>
+          <div
+            className="points-pill-badge"
+            aria-label={`${points} ${t("lostFound.pts", "Pts")}`}
+          >
+            <span className="points-star" aria-hidden="true">⭐</span>
+            <span className="points-count">
+              {points} {t("lostFound.pts", "Pts")}
+            </span>
           </div>
         </div>
       </header>
 
       <div className="lostfound-container">
+        {storageWarning && (
+          <div className="form-error-alert" role="alert">
+            <span>{td(storageWarning)}</span>
+          </div>
+        )}
+
         {/* Navigation Tabs */}
-        <div className="lostfound-tabs-nav">
+        <div
+          className="lostfound-tabs-nav"
+          role="tablist"
+          aria-label={td("Lost and Found sections")}
+        >
           <button
+            id="tab-map"
             type="button"
+            role="tab"
+            aria-selected={activeSection === "map"}
+            aria-controls="panel-map"
             className={`lostfound-tab-btn ${activeSection === "map" ? "active" : ""}`}
             onClick={() => setActiveSection("map")}
           >
-            🗺️ {t("lostFound.campusMapTab", "Campus Map & Listings")}
+            <span aria-hidden="true">🗺️ </span>
+            {t("lostFound.campusMapTab", "Campus Map & Listings")}
           </button>
 
           <button
+            id="tab-report"
             type="button"
+            role="tab"
+            aria-selected={activeSection === "report"}
+            aria-controls="panel-report"
             className={`lostfound-tab-btn ${activeSection === "report" ? "active" : ""}`}
             onClick={() => setActiveSection("report")}
           >
-            ➕ {t("lostFound.reportItemTab", "Report Item")}
+            <span aria-hidden="true">➕ </span>
+            {t("lostFound.reportItemTab", "Report Item")}
           </button>
 
           <button
+            id="tab-my-reports"
             type="button"
+            role="tab"
+            aria-selected={activeSection === "my-reports"}
+            aria-controls="panel-my-reports"
             className={`lostfound-tab-btn ${activeSection === "my-reports" ? "active" : ""}`}
             onClick={() => setActiveSection("my-reports")}
           >
-            📋 {t("lostFound.myReportsTab", "My Reports")} ({reports.length})
+            <span aria-hidden="true">📋 </span>
+            {t("lostFound.myReportsTab", "My Reports")} ({myReports.length})
           </button>
 
           <button
+            id="tab-my-points"
             type="button"
+            role="tab"
+            aria-selected={activeSection === "my-points"}
+            aria-controls="panel-my-points"
             className={`lostfound-tab-btn ${activeSection === "my-points" ? "active" : ""}`}
             onClick={() => setActiveSection("my-points")}
           >
-            🎁 {t("lostFound.myPointsTab", "My Points & Rewards")} ({points} {t("lostFound.pts", "Pts")})
+            <span aria-hidden="true">🎁 </span>
+            {t("lostFound.myPointsTab", "My Points & Rewards")} ({points}{" "}
+            {t("lostFound.pts", "Pts")})
           </button>
         </div>
 
         {/* Section 1: Campus Map & Listings */}
         {activeSection === "map" && (
-          <CampusMap
-            activeMapReports={activeMapReports}
-            mapFilter={mapFilter}
-            setMapFilter={setMapFilter}
-            selectedMarkerReport={selectedMarkerReport}
-            setSelectedMarkerReport={setSelectedMarkerReport}
-            handleMarkAsFound={handleInitiateResolve}
-            campusBuildings={CAMPUS_BUILDINGS}
-            locationCoordinates={LOCATION_COORDINATES}
-            formatTimeAgo={formatTimeAgo}
-            setActiveSection={setActiveSection}
-          />
+          <div id="panel-map" role="tabpanel" aria-labelledby="tab-map">
+            <CampusMap
+              activeMapReports={activeMapReports}
+              mapFilter={mapFilter}
+              setMapFilter={setMapFilter}
+              selectedMarkerReport={selectedMarkerReport}
+              setSelectedMarkerReport={setSelectedMarkerReport}
+              handleMarkAsFound={handleInitiateResolve}
+              campusBuildings={CAMPUS_BUILDINGS}
+              locationCoordinates={LOCATION_COORDINATES}
+              formatTimeAgo={(ts) => formatTimeAgo(ts, now)}
+              setActiveSection={setActiveSection}
+              currentUserId={currentUserId}
+            />
+          </div>
         )}
 
         {/* Section 2: Report Item Form */}
         {activeSection === "report" && (
-          <ReportItemForm
-            formType={formType}
-            setFormType={setFormType}
-            formItemName={formItemName}
-            setFormItemName={setFormItemName}
-            formDescription={formDescription}
-            setFormDescription={setFormDescription}
-            formLocation={formLocation}
-            setFormLocation={setFormLocation}
-            formMarkerNote={formMarkerNote}
-            setFormMarkerNote={setFormMarkerNote}
-            formPhoto={formPhoto}
-            setFormPhoto={setFormPhoto}
-            formError={formError}
-            setFormError={setFormError}
-            handlePhotoUpload={handlePhotoUpload}
-            handleCreateReport={handleCreateReport}
-          />
+          <div id="panel-report" role="tabpanel" aria-labelledby="tab-report">
+            <ReportItemForm
+              formType={formType}
+              setFormType={setFormType}
+              formItemName={formItemName}
+              setFormItemName={setFormItemName}
+              formDescription={formDescription}
+              setFormDescription={setFormDescription}
+              formLocation={formLocation}
+              setFormLocation={setFormLocation}
+              formMarkerNote={formMarkerNote}
+              setFormMarkerNote={setFormMarkerNote}
+              formPhoto={formPhoto}
+              setFormPhoto={setFormPhoto}
+              formError={formError}
+              setFormError={setFormError}
+              fieldErrors={fieldErrors}
+              setFieldErrors={setFieldErrors}
+              isSubmitting={isSubmittingReport}
+              fileInputRef={fileInputRef}
+              handlePhotoUpload={handlePhotoUpload}
+              handleCreateReport={handleCreateReport}
+            />
+          </div>
         )}
 
-        {/* Section 3: My Reports (Separate View) */}
+        {/* Section 3: My Reports (Strictly User-Scoped View) */}
         {activeSection === "my-reports" && (
-          <MyReportsPoints
-            activeSection={activeSection}
-            reports={reports}
-            reportsFilter={reportsFilter}
-            setReportsFilter={setReportsFilter}
-            resolvedCount={resolvedCount}
-            isReportExpired={isReportExpired}
-            formatTimeAgo={formatTimeAgo}
-            formatDate={formatDate}
-            handleMarkAsFound={handleInitiateResolve}
-            points={points}
-            reward={reward}
-            isRewardExpired={isRewardExpired}
-            studentName={currentStudent.name}
-          />
+          <div id="panel-my-reports" role="tabpanel" aria-labelledby="tab-my-reports">
+            <MyReportsPoints
+              activeSection={activeSection}
+              reports={myReports}
+              reportsFilter={reportsFilter}
+              setReportsFilter={setReportsFilter}
+              resolvedCount={resolvedCount}
+              isReportExpired={isReportExpired}
+              formatTimeAgo={(ts) => formatTimeAgo(ts, now)}
+              formatDate={formatDate}
+              handleMarkAsFound={handleInitiateResolve}
+              points={points}
+              reward={activeReward}
+              rewards={userRewards}
+              now={now}
+              studentName={currentStudent.name}
+              onRedeemReward={handleRedeemReward}
+              isRedeeming={isRedeeming}
+              redeemError={redeemError}
+            />
+          </div>
         )}
 
-        {/* Section 4: My Points & Rewards (Separate View) */}
+        {/* Section 4: My Points & Rewards (Strictly User-Scoped View) */}
         {activeSection === "my-points" && (
-          <MyReportsPoints
-            activeSection={activeSection}
-            reports={reports}
-            reportsFilter={reportsFilter}
-            setReportsFilter={setReportsFilter}
-            resolvedCount={resolvedCount}
-            isReportExpired={isReportExpired}
-            formatTimeAgo={formatTimeAgo}
-            formatDate={formatDate}
-            handleMarkAsFound={handleInitiateResolve}
-            points={points}
-            reward={reward}
-            isRewardExpired={isRewardExpired}
-            studentName={currentStudent.name}
-          />
+          <div id="panel-my-points" role="tabpanel" aria-labelledby="tab-my-points">
+            <MyReportsPoints
+              activeSection={activeSection}
+              reports={myReports}
+              reportsFilter={reportsFilter}
+              setReportsFilter={setReportsFilter}
+              resolvedCount={resolvedCount}
+              isReportExpired={isReportExpired}
+              formatTimeAgo={(ts) => formatTimeAgo(ts, now)}
+              formatDate={formatDate}
+              handleMarkAsFound={handleInitiateResolve}
+              points={points}
+              reward={activeReward}
+              rewards={userRewards}
+              now={now}
+              studentName={currentStudent.name}
+              onRedeemReward={handleRedeemReward}
+              isRedeeming={isRedeeming}
+              redeemError={redeemError}
+            />
+          </div>
         )}
       </div>
 
@@ -556,87 +726,170 @@ export default function LostFoundPage({ currentUser }) {
           Points are awarded ONLY AFTER receiver confirmation!
           ======================================================= */}
       {confirmingItem && (
-        <div className="unisphere-modal-overlay">
-          <div className="unisphere-modal-box">
+        <div
+          className="unisphere-modal-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="receiver-modal-heading"
+          aria-describedby="receiver-modal-subtitle"
+          onClick={closeConfirmModal}
+        >
+          <div className="unisphere-modal-box" onClick={(e) => e.stopPropagation()}>
             <div className="modal-top-bar">
               <div className="modal-type-wrap">
                 <span className={`status-pill pill-${confirmingItem.type}`}>
-                  {confirmingItem.type === "lost" ? "LOST ITEM RECOVERY" : "FOUND ITEM RETURN"}
+                  {confirmingItem.type === "lost"
+                    ? td("LOST ITEM RECOVERY")
+                    : td("FOUND ITEM RETURN")}
                 </span>
-                <span className="modal-loc-tag">📍 {confirmingItem.location}</span>
+                <span className="modal-loc-tag">
+                  <span aria-hidden="true">📍 </span>
+                  {tl(confirmingItem.location)}
+                </span>
               </div>
               <button
                 type="button"
                 className="modal-close-btn"
-                onClick={() => setConfirmingItem(null)}
+                aria-label={td("Close receiver confirmation dialog")}
+                onClick={closeConfirmModal}
               >
-                ✕
+                <span aria-hidden="true">✕</span>
               </button>
             </div>
 
             <div className="receiver-modal-content">
-              <h3 className="modal-heading">Receiver Confirmation &amp; Verification</h3>
-              <p className="modal-subtitle">
-                To prevent false claims and award the <strong>+100 Points</strong> reward, please record receiver verification details confirming the item was returned.
+              <h2 id="receiver-modal-heading" className="modal-heading">
+                {td("Receiver Confirmation & Verification")}
+              </h2>
+              <p id="receiver-modal-subtitle" className="modal-subtitle">
+                {td(
+                  "To prevent false claims and award the +100 Points reward, please record receiver verification details confirming the item was returned."
+                )}
               </p>
 
+              {/* User-entered report fields are never passed to external translation APIs */}
               <div className="modal-item-summary">
                 <div className="summary-field">
-                  <span className="summary-label">Item:</span>
-                  <span className="summary-val font-semibold">{confirmingItem.itemName}</span>
+                  <span className="summary-label">{td("Item:")}</span>
+                  <span className="summary-val font-semibold">
+                    {confirmingItem.itemName}
+                  </span>
                 </div>
                 <div className="summary-field">
-                  <span className="summary-label">Description:</span>
+                  <span className="summary-label">{td("Description:")}</span>
                   <span className="summary-val">{confirmingItem.description}</span>
                 </div>
                 <div className="summary-field">
-                  <span className="summary-label">Original Reporter:</span>
+                  <span className="summary-label">{td("Original Reporter:")}</span>
                   <span className="summary-val">{confirmingItem.reportedBy}</span>
                 </div>
               </div>
 
               {confirmationError && (
-                <div className="form-error-alert" style={{ marginBottom: "1rem" }}>
-                  <span>{confirmationError}</span>
+                <div
+                  className="form-error-alert"
+                  style={{ marginBottom: "1rem" }}
+                  role="alert"
+                  aria-live="assertive"
+                >
+                  <span>{td(confirmationError)}</span>
                 </div>
               )}
 
-              <form onSubmit={handleConfirmHandover} className="receiver-confirmation-form">
+              <form
+                onSubmit={handleConfirmHandover}
+                className="receiver-confirmation-form"
+                noValidate
+              >
                 <div className="form-group">
-                  <label className="form-label">
-                    Receiver Full Name <span className="req-star">*</span>
+                  <label className="form-label" htmlFor="receiverName">
+                    {td("Receiver Full Name")}{" "}
+                    <span className="req-star" aria-hidden="true">*</span>
+                    <span className="sr-only"> ({td("required")})</span>
                   </label>
                   <input
+                    ref={receiverNameInputRef}
+                    id="receiverName"
                     type="text"
                     required
-                    placeholder="e.g. Rohan Sharma"
-                    className="form-text-input"
+                    aria-required="true"
+                    aria-invalid={Boolean(confirmationFieldErrors.receiverName)}
+                    aria-describedby={
+                      confirmationFieldErrors.receiverName
+                        ? "receiverName-error"
+                        : undefined
+                    }
+                    placeholder={td("e.g. Rohan Sharma")}
+                    className={`form-text-input ${
+                      confirmationFieldErrors.receiverName ? "form-input-error" : ""
+                    }`}
                     value={receiverName}
-                    onChange={(e) => setReceiverName(e.target.value)}
+                    onChange={(e) => {
+                      setReceiverName(e.target.value);
+                      if (confirmationFieldErrors.receiverName) {
+                        setConfirmationFieldErrors((p) => {
+                          const n = { ...p };
+                          delete n.receiverName;
+                          return n;
+                        });
+                      }
+                    }}
                   />
+                  {confirmationFieldErrors.receiverName && (
+                    <p id="receiverName-error" className="field-error-text" role="alert">
+                      {td(confirmationFieldErrors.receiverName)}
+                    </p>
+                  )}
                 </div>
 
                 <div className="form-group">
-                  <label className="form-label">
-                    Receiver Student Roll / ID No <span className="req-star">*</span>
+                  <label className="form-label" htmlFor="receiverRollNo">
+                    {td("Receiver Student Roll / ID No")}{" "}
+                    <span className="req-star" aria-hidden="true">*</span>
+                    <span className="sr-only"> ({td("required")})</span>
                   </label>
                   <input
+                    id="receiverRollNo"
                     type="text"
                     required
-                    placeholder="e.g. 2024-CSE-089"
-                    className="form-text-input"
+                    aria-required="true"
+                    aria-invalid={Boolean(confirmationFieldErrors.receiverRollNo)}
+                    aria-describedby={
+                      confirmationFieldErrors.receiverRollNo
+                        ? "receiverRollNo-error"
+                        : undefined
+                    }
+                    placeholder={td("e.g. 2024-CSE-089")}
+                    className={`form-text-input ${
+                      confirmationFieldErrors.receiverRollNo ? "form-input-error" : ""
+                    }`}
                     value={receiverRollNo}
-                    onChange={(e) => setReceiverRollNo(e.target.value)}
+                    onChange={(e) => {
+                      setReceiverRollNo(e.target.value);
+                      if (confirmationFieldErrors.receiverRollNo) {
+                        setConfirmationFieldErrors((p) => {
+                          const n = { ...p };
+                          delete n.receiverRollNo;
+                          return n;
+                        });
+                      }
+                    }}
                   />
+                  {confirmationFieldErrors.receiverRollNo && (
+                    <p id="receiverRollNo-error" className="field-error-text" role="alert">
+                      {td(confirmationFieldErrors.receiverRollNo)}
+                    </p>
+                  )}
                 </div>
 
                 <div className="form-group">
-                  <label className="form-label">
-                    Handover Location &amp; Remarks (Optional)
+                  <label className="form-label" htmlFor="receiverNote">
+                    {td("Handover Location & Remarks (Optional)")}
                   </label>
                   <input
+                    id="receiverNote"
                     type="text"
-                    placeholder="e.g. Handed over at Central Library Desk 14"
+                    placeholder={td("e.g. Handed over at Central Library Desk 14")}
                     className="form-text-input"
                     value={receiverNote}
                     onChange={(e) => setReceiverNote(e.target.value)}
@@ -644,33 +897,76 @@ export default function LostFoundPage({ currentUser }) {
                 </div>
 
                 <div className="form-checkbox-group" style={{ margin: "1rem 0" }}>
-                  <label className="checkbox-label" style={{ display: "flex", gap: "0.5rem", alignItems: "flex-start", cursor: "pointer", fontSize: "13px" }}>
+                  <label
+                    htmlFor="receiverAcknowledge"
+                    className="checkbox-label"
+                    style={{
+                      display: "flex",
+                      gap: "0.5rem",
+                      alignItems: "flex-start",
+                      cursor: "pointer",
+                      fontSize: "13px",
+                    }}
+                  >
                     <input
+                      id="receiverAcknowledge"
                       type="checkbox"
                       checked={receiverAcknowledged}
-                      onChange={(e) => setReceiverAcknowledged(e.target.checked)}
+                      aria-required="true"
+                      aria-invalid={Boolean(confirmationFieldErrors.receiverAcknowledged)}
+                      aria-describedby={
+                        confirmationFieldErrors.receiverAcknowledged
+                          ? "receiverAcknowledge-error"
+                          : undefined
+                      }
+                      onChange={(e) => {
+                        setReceiverAcknowledged(e.target.checked);
+                        if (confirmationFieldErrors.receiverAcknowledged) {
+                          setConfirmationFieldErrors((p) => {
+                            const n = { ...p };
+                            delete n.receiverAcknowledged;
+                            return n;
+                          });
+                        }
+                      }}
                       style={{ marginTop: "3px" }}
                     />
                     <span>
-                      I confirm that the owner/receiver has verified the item and confirmed its safe return. Award <strong>100 community points</strong> to the reporter.
+                      {td(
+                        "I confirm that the owner/receiver has verified the item and confirmed its safe return. Award 100 community points to the reporter."
+                      )}
                     </span>
                   </label>
+                  {confirmationFieldErrors.receiverAcknowledged && (
+                    <p
+                      id="receiverAcknowledge-error"
+                      className="field-error-text"
+                      role="alert"
+                    >
+                      {td(confirmationFieldErrors.receiverAcknowledged)}
+                    </p>
+                  )}
                 </div>
 
                 <div className="modal-buttons-row">
                   <button
                     type="submit"
+                    disabled={isConfirmingHandover}
+                    aria-busy={isConfirmingHandover}
                     className="unisphere-btn unisphere-btn-success"
                     style={{ flex: 1 }}
                   >
-                    Confirm Handover &amp; Award 100 Pts
+                    {isConfirmingHandover
+                      ? td("Verifying Handover...")
+                      : td("Confirm Handover & Award 100 Pts")}
                   </button>
                   <button
                     type="button"
+                    disabled={isConfirmingHandover}
                     className="unisphere-btn unisphere-btn-outline"
-                    onClick={() => setConfirmingItem(null)}
+                    onClick={closeConfirmModal}
                   >
-                    Cancel
+                    {td("Cancel")}
                   </button>
                 </div>
               </form>
@@ -679,6 +975,30 @@ export default function LostFoundPage({ currentUser }) {
         </div>
       )}
     </div>
+  );
+}
+
+export default function LostFoundPage({ currentUser }) {
+  const { user } = useAuth();
+  const activeProfile = currentUser || user;
+  const currentUserId = getCanonicalUserId(activeProfile);
+  const currentStudent = {
+    userId: currentUserId,
+    name: currentUser?.name || user?.name || "Student",
+    rollNumber: currentUser?.rollNo || user?.rollNo || "2024-CSE-042",
+    department:
+      currentUser?.department ||
+      user?.department ||
+      "Computer Science & Engineering",
+    semester: currentUser?.semester || user?.semester || "4th Semester",
+  };
+
+  return (
+    <AppLayout activePath="/lost-found">
+      <LostFoundPortalContent
+        key={currentUserId || "guest"}
+        currentStudent={currentStudent}
+      />
     </AppLayout>
   );
 }

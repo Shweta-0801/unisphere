@@ -153,13 +153,13 @@ export function ComplaintsList({
                     )}
                   </div>
 
-                  <h4 className="ticket-subject">{td(item.subject)}</h4>
-                  <p className="ticket-desc">{td(item.description)}</p>
+                  <h4 className="ticket-subject">{item.subject}</h4>
+                  <p className="ticket-desc">{item.description}</p>
                 </div>
 
                 <div>
                   <div className="ticket-meta">
-                    <span>📍 {td(item.location)}</span>
+                    <span>📍 {item.location}</span>
                     <span>📅 {item.date}</span>
                     <span>⚡ {td(item.priority || 'Medium')}</span>
                     {item.reportedBy && <span>👤 {item.reportedBy}</span>}
@@ -217,7 +217,7 @@ export function ComplaintsList({
                   {td('TICKET')} #{selectedComplaint.id}
                 </span>
                 <h1 id="complaint-dialog-title" className="complaint-modal-title">
-                  {td(selectedComplaint.subject)}
+                  {selectedComplaint.subject}
                 </h1>
               </div>
               <button
@@ -241,7 +241,7 @@ export function ComplaintsList({
                 </div>
               )}
               <div className="complaint-modal-detail-row">
-                <strong>{td('Location:')}</strong> {td(selectedComplaint.location)}
+                <strong>{td('Location:')}</strong> {selectedComplaint.location}
               </div>
               <div className="complaint-modal-detail-row">
                 <strong>{td('Date Reported:')}</strong> {selectedComplaint.date}
@@ -266,7 +266,7 @@ export function ComplaintsList({
             <div className="complaint-modal-section">
               <h2 className="complaint-modal-section-title">{td('Description:')}</h2>
               <p className="complaint-modal-description">
-                {td(selectedComplaint.description)}
+                {selectedComplaint.description}
               </p>
             </div>
 
