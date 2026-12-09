@@ -7,7 +7,8 @@ import PerformanceAnalysis from "./PerformanceAnalysis";
 import PerformanceStats from "./PerformanceStats";
 import {
   classesList as fallbackClassesList,
-  getTeacherDashboardStats
+  getTeacherDashboardStats,
+  validateStudentMarks
 } from "../../data/teacherDashboardData";
 import {
   fetchAttendanceRoster,
@@ -43,8 +44,13 @@ export default function AcademicPerformance() {
 
   const stats = getTeacherDashboardStats(students);
 
-  // Update marks for a specific student
-  const handleUpdateMarks = async (studentId, updatedMarks) => {
+  // Validate synchronously (required by StudentMarks) and persist to unified localStorage roster
+  const handleUpdateMarks = (studentId, updatedMarks) => {
+    const validation = validateStudentMarks(updatedMarks);
+    if (!validation.isValid) {
+      return { success: false, errors: validation.errors };
+    }
+
     let targetStudent = null;
     let mergedMarks = null;
 
@@ -54,7 +60,7 @@ export default function AcademicPerformance() {
           targetStudent = st;
           mergedMarks = {
             ...st.marks,
-            ...updatedMarks
+            ...validation.parsed
           };
           return {
             ...st,
@@ -66,19 +72,19 @@ export default function AcademicPerformance() {
     );
 
     if (targetStudent && mergedMarks) {
-      try {
-        await persistStudentMarks({
-          studentId: targetStudent.id,
-          classId: targetStudent.classId || targetStudent.className,
-          internal: mergedMarks.internal,
-          midTerm: mergedMarks.midTerm,
-          endTerm: mergedMarks.endTerm
-        });
-      } catch (err) {
+      persistStudentMarks({
+        studentId: targetStudent.id,
+        classId: targetStudent.classId || targetStudent.className,
+        internal: mergedMarks.internal,
+        midTerm: mergedMarks.midTerm,
+        endTerm: mergedMarks.endTerm
+      }).catch((err) => {
         console.error("Failed to save marks:", err);
         loadRoster();
-      }
+      });
     }
+
+    return { success: true, parsed: validation.parsed };
   };
 
   return (

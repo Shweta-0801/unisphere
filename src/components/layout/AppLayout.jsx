@@ -52,7 +52,8 @@ export default function AppLayout({ children, activePath }) {
     { label: t("nav.attendance", "Attendance Hub"), icon: CalendarCheck, path: "/attendance" },
     { label: t("nav.assignments", "Assignments Portal"), icon: FileText, path: "/teacher/assignments" },
     { label: t("nav.performance", "Academic Performance"), icon: Award, path: "/academic-performance" },
-    { label: t("nav.attendanceMgmt", "Attendance Management"), icon: CalendarCheck, path: "/attendance-management" }
+    { label: t("nav.attendanceMgmt", "Attendance Management"), icon: CalendarCheck, path: "/attendance-management" },
+    { label: t("nav.notes", "Notes Marketplace"), icon: BookOpen, path: "/notes" }
   ];
 
   const navItems = isFaculty ? facultyNavItems : studentNavItems;

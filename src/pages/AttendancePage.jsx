@@ -24,6 +24,7 @@ import AddSubjectModal from "../components/attendance/AddSubjectModal";
 import { loadFromStorage, saveToStorage } from "../utils/storage";
 import AppLayout from "../components/layout/AppLayout";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../context/LanguageContext";
 import { getStoredAttendanceHistory } from "../data/teacherData";
 import "../components/attendance/Attendance.css";
 

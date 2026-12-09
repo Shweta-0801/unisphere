@@ -78,7 +78,7 @@ export const initialStudents = [
     name: "Aarav Sharma",
     className: "CSE-A",
     attendance: { present: 16, total: 18 },
-    marks: { internal: 24, midTerm: 22, endTerm: 43 }
+    marks: { internal: 24, midTerm: 22, endTerm: 37 }
   },
   {
     id: 102,
@@ -86,7 +86,7 @@ export const initialStudents = [
     name: "Riya Gupta",
     className: "CSE-A",
     attendance: { present: 17, total: 18 },
-    marks: { internal: 27, midTerm: 24, endTerm: 46 }
+    marks: { internal: 27, midTerm: 24, endTerm: 40 }
   },
   {
     id: 103,
@@ -102,7 +102,7 @@ export const initialStudents = [
     name: "Ananya Kapoor",
     className: "CSE-A",
     attendance: { present: 15, total: 18 },
-    marks: { internal: 22, midTerm: 20, endTerm: 41 }
+    marks: { internal: 22, midTerm: 20, endTerm: 35 }
   },
   {
     id: 105,
@@ -110,7 +110,7 @@ export const initialStudents = [
     name: "Rohan Mehta",
     className: "CSE-A",
     attendance: { present: 18, total: 18 },
-    marks: { internal: 26, midTerm: 25, endTerm: 44 }
+    marks: { internal: 26, midTerm: 25, endTerm: 38 }
   },
   {
     id: 106,
@@ -134,7 +134,7 @@ export const initialStudents = [
     name: "Ishaan Joshi",
     className: "CSE-A",
     attendance: { present: 17, total: 18 },
-    marks: { internal: 25, midTerm: 23, endTerm: 42 }
+    marks: { internal: 25, midTerm: 23, endTerm: 36 }
   },
   {
     id: 109,
@@ -142,7 +142,7 @@ export const initialStudents = [
     name: "Kavya Iyer",
     className: "CSE-A",
     attendance: { present: 18, total: 18 },
-    marks: { internal: 28, midTerm: 26, endTerm: 45 }
+    marks: { internal: 28, midTerm: 26, endTerm: 39 }
   },
   {
     id: 110,
@@ -174,7 +174,7 @@ export const initialStudents = [
     name: "Tanvi Deshmukh",
     className: "CSE-A",
     attendance: { present: 17, total: 18 },
-    marks: { internal: 26, midTerm: 24, endTerm: 43 }
+    marks: { internal: 26, midTerm: 24, endTerm: 37 }
   },
   {
     id: 114,
@@ -206,7 +206,7 @@ export const initialStudents = [
     name: "Meera Nambiar",
     className: "CSE-A",
     attendance: { present: 18, total: 18 },
-    marks: { internal: 27, midTerm: 25, endTerm: 44 }
+    marks: { internal: 27, midTerm: 25, endTerm: 38 }
   },
   {
     id: 118,
@@ -214,7 +214,7 @@ export const initialStudents = [
     name: "Ayush Saxena",
     className: "CSE-A",
     attendance: { present: 16, total: 18 },
-    marks: { internal: 24, midTerm: 22, endTerm: 41 }
+    marks: { internal: 24, midTerm: 22, endTerm: 35 }
   },
   {
     id: 119,
@@ -222,7 +222,7 @@ export const initialStudents = [
     name: "Neha Tiwari",
     className: "CSE-A",
     attendance: { present: 17, total: 18 },
-    marks: { internal: 25, midTerm: 24, endTerm: 42 }
+    marks: { internal: 25, midTerm: 24, endTerm: 36 }
   },
   {
     id: 120,
@@ -250,7 +250,7 @@ export const initialStudents = [
     name: "Deepika Padukone",
     className: "CSE-B",
     attendance: { present: 17, total: 18 },
-    marks: { internal: 26, midTerm: 24, endTerm: 44 }
+    marks: { internal: 26, midTerm: 24, endTerm: 38 }
   },
   {
     id: 203,
@@ -282,7 +282,7 @@ export const initialStudents = [
     name: "Divya Reddy",
     className: "CSE-B",
     attendance: { present: 18, total: 18 },
-    marks: { internal: 28, midTerm: 25, endTerm: 45 }
+    marks: { internal: 28, midTerm: 25, endTerm: 39 }
   },
   {
     id: 207,
@@ -298,7 +298,7 @@ export const initialStudents = [
     name: "Pallavi Ghosh",
     className: "CSE-B",
     attendance: { present: 17, total: 18 },
-    marks: { internal: 25, midTerm: 23, endTerm: 41 }
+    marks: { internal: 25, midTerm: 23, endTerm: 35 }
   },
   {
     id: 209,
@@ -314,7 +314,7 @@ export const initialStudents = [
     name: "Aparna Sundaram",
     className: "CSE-B",
     attendance: { present: 17, total: 18 },
-    marks: { internal: 26, midTerm: 24, endTerm: 43 }
+    marks: { internal: 26, midTerm: 24, endTerm: 37 }
   },
   {
     id: 211,
@@ -330,7 +330,7 @@ export const initialStudents = [
     name: "Shreya Chawla",
     className: "CSE-B",
     attendance: { present: 16, total: 18 },
-    marks: { internal: 24, midTerm: 22, endTerm: 41 }
+    marks: { internal: 24, midTerm: 22, endTerm: 35 }
   },
   {
     id: 213,
@@ -346,7 +346,7 @@ export const initialStudents = [
     name: "Anusha Hegde",
     className: "CSE-B",
     attendance: { present: 17, total: 18 },
-    marks: { internal: 25, midTerm: 23, endTerm: 42 }
+    marks: { internal: 25, midTerm: 23, endTerm: 36 }
   },
   {
     id: 215,
@@ -378,7 +378,7 @@ export const initialStudents = [
     name: "Komal Swaminathan",
     className: "CSE-B",
     attendance: { present: 18, total: 18 },
-    marks: { internal: 27, midTerm: 25, endTerm: 44 }
+    marks: { internal: 27, midTerm: 25, endTerm: 38 }
   },
   {
     id: 219,
@@ -406,7 +406,7 @@ export const initialStudents = [
     name: "Akash Singhal",
     className: "CSE-C",
     attendance: { present: 17, total: 18 },
-    marks: { internal: 26, midTerm: 24, endTerm: 43 }
+    marks: { internal: 26, midTerm: 24, endTerm: 37 }
   },
   {
     id: 302,
@@ -414,7 +414,7 @@ export const initialStudents = [
     name: "Trisha Mukherjee",
     className: "CSE-C",
     attendance: { present: 18, total: 18 },
-    marks: { internal: 29, midTerm: 26, endTerm: 46 }
+    marks: { internal: 29, midTerm: 26, endTerm: 40 }
   },
   {
     id: 303,
@@ -430,7 +430,7 @@ export const initialStudents = [
     name: "Nandini Rathi",
     className: "CSE-C",
     attendance: { present: 17, total: 18 },
-    marks: { internal: 25, midTerm: 24, endTerm: 42 }
+    marks: { internal: 25, midTerm: 24, endTerm: 36 }
   },
   {
     id: 305,
@@ -446,7 +446,7 @@ export const initialStudents = [
     name: "Kritika Soni",
     className: "CSE-C",
     attendance: { present: 18, total: 18 },
-    marks: { internal: 28, midTerm: 25, endTerm: 45 }
+    marks: { internal: 28, midTerm: 25, endTerm: 39 }
   },
   {
     id: 307,
@@ -462,7 +462,7 @@ export const initialStudents = [
     name: "Garima Kaushik",
     className: "CSE-C",
     attendance: { present: 17, total: 18 },
-    marks: { internal: 24, midTerm: 23, endTerm: 41 }
+    marks: { internal: 24, midTerm: 23, endTerm: 35 }
   },
   {
     id: 309,
@@ -486,7 +486,7 @@ export const initialStudents = [
     name: "Vikas Bishnoi",
     className: "CSE-C",
     attendance: { present: 17, total: 18 },
-    marks: { internal: 25, midTerm: 23, endTerm: 42 }
+    marks: { internal: 25, midTerm: 23, endTerm: 36 }
   },
   {
     id: 312,
@@ -494,7 +494,7 @@ export const initialStudents = [
     name: "Swati Narang",
     className: "CSE-C",
     attendance: { present: 18, total: 18 },
-    marks: { internal: 27, midTerm: 25, endTerm: 44 }
+    marks: { internal: 27, midTerm: 25, endTerm: 38 }
   },
   {
     id: 313,
@@ -518,7 +518,7 @@ export const initialStudents = [
     name: "Lalit Mohan",
     className: "CSE-C",
     attendance: { present: 17, total: 18 },
-    marks: { internal: 24, midTerm: 23, endTerm: 41 }
+    marks: { internal: 24, midTerm: 23, endTerm: 35 }
   },
   {
     id: 316,
@@ -526,7 +526,7 @@ export const initialStudents = [
     name: "Rachna Vohra",
     className: "CSE-C",
     attendance: { present: 18, total: 18 },
-    marks: { internal: 28, midTerm: 26, endTerm: 45 }
+    marks: { internal: 28, midTerm: 26, endTerm: 39 }
   },
   {
     id: 317,
@@ -542,7 +542,7 @@ export const initialStudents = [
     name: "Pallavi Bhasin",
     className: "CSE-C",
     attendance: { present: 17, total: 18 },
-    marks: { internal: 26, midTerm: 24, endTerm: 43 }
+    marks: { internal: 26, midTerm: 24, endTerm: 37 }
   },
   {
     id: 319,
@@ -558,7 +558,7 @@ export const initialStudents = [
     name: "Ekta Chhabra",
     className: "CSE-C",
     attendance: { present: 18, total: 18 },
-    marks: { internal: 29, midTerm: 26, endTerm: 46 }
+    marks: { internal: 29, midTerm: 26, endTerm: 40 }
   },
 
   // ----------------------------------------------------
@@ -586,7 +586,7 @@ export const initialStudents = [
     name: "Sanjay Singhal",
     className: "CSE-D",
     attendance: { present: 11, total: 18 }, // Shortage (61.1%)
-    marks: { internal: 12, midTerm: 14, endTerm: 24 } // Support needed
+    marks: { internal: 12, midTerm: 14, endTerm: 22 } // Support needed
   },
   {
     id: 404,
@@ -594,7 +594,7 @@ export const initialStudents = [
     name: "Preeti Mahajan",
     className: "CSE-D",
     attendance: { present: 17, total: 18 },
-    marks: { internal: 25, midTerm: 23, endTerm: 42 }
+    marks: { internal: 25, midTerm: 23, endTerm: 36 }
   },
   {
     id: 405,
@@ -626,7 +626,7 @@ export const initialStudents = [
     name: "Lavanya Murthy",
     className: "CSE-D",
     attendance: { present: 17, total: 18 },
-    marks: { internal: 26, midTerm: 24, endTerm: 43 }
+    marks: { internal: 26, midTerm: 24, endTerm: 37 }
   },
   {
     id: 409,
@@ -658,7 +658,7 @@ export const initialStudents = [
     name: "Ritu Chandra",
     className: "CSE-D",
     attendance: { present: 17, total: 18 },
-    marks: { internal: 25, midTerm: 23, endTerm: 41 }
+    marks: { internal: 25, midTerm: 23, endTerm: 35 }
   },
   {
     id: 413,
@@ -690,7 +690,7 @@ export const initialStudents = [
     name: "Vidya Balan",
     className: "CSE-D",
     attendance: { present: 18, total: 18 },
-    marks: { internal: 27, midTerm: 25, endTerm: 44 }
+    marks: { internal: 27, midTerm: 25, endTerm: 38 }
   },
   {
     id: 417,
@@ -722,14 +722,104 @@ export const initialStudents = [
     name: "Charu Lata",
     className: "CSE-D",
     attendance: { present: 17, total: 18 },
-    marks: { internal: 26, midTerm: 24, endTerm: 42 }
+    marks: { internal: 26, midTerm: 24, endTerm: 36 }
   }
 ];
 
 // ============================================================================
-// 4. VIVA-FRIENDLY CALCULATION & HELPER FUNCTIONS
-// Simple JavaScript: formulas, map, filter, reduce
+// 4. STANDARDIZED GRADING, PASS/FAIL, REMEDIAL & VALIDATION RULES
+// Single source of truth used across every Academic Performance view
 // ============================================================================
+
+export const MARKS_LIMITS = {
+  internal: 30,
+  midTerm: 30,
+  endTerm: 40,
+  total: 100
+};
+
+export const PASS_MARKS = 50;
+export const REMEDIAL_THRESHOLD = 50;
+export const FIRST_CLASS_CUTOFF = 75;
+export const DISTINCTION_CUTOFF = 85;
+
+export const GRADE_THRESHOLDS = [
+  { grade: "A+", min: 90, max: 100, label: "Outstanding (90 - 100 Marks)", color: "fill-indigo", pillClass: "grade-a-plus" },
+  { grade: "A", min: 80, max: 89, label: "Excellent (80 - 89 Marks)", color: "fill-emerald", pillClass: "grade-a" },
+  { grade: "B", min: 70, max: 79, label: "Good (70 - 79 Marks)", color: "fill-teal", pillClass: "grade-b" },
+  { grade: "C", min: 60, max: 69, label: "Satisfactory (60 - 69 Marks)", color: "fill-amber", pillClass: "grade-c" },
+  { grade: "D", min: 50, max: 59, label: "Pass (50 - 59 Marks)", color: "fill-orange", pillClass: "grade-d" },
+  { grade: "F", min: 0, max: 49, label: "Fail / Remedial (< 50 Marks)", color: "fill-rose", pillClass: "grade-f" }
+];
+
+/**
+ * Validate a single mark component against [0, max] integer bounds.
+ */
+export function validateMarkField(rawValue, max, label) {
+  if (rawValue === null || rawValue === undefined) {
+    return { valid: false, value: null, error: `${label} marks are required.` };
+  }
+
+  const trimmed = String(rawValue).trim();
+  if (trimmed === "") {
+    return { valid: false, value: null, error: `${label} marks cannot be empty.` };
+  }
+
+  // Reject non-standard numeric formats like "1e2", "+25", "25."
+  if (!/^-?\d+(\.\d+)?$/.test(trimmed)) {
+    return { valid: false, value: null, error: `Enter a valid number for ${label} (0 to ${max}).` };
+  }
+
+  const num = Number(trimmed);
+  if (!Number.isFinite(num) || Number.isNaN(num)) {
+    return { valid: false, value: null, error: `Enter a valid numeric value for ${label}.` };
+  }
+
+  if (num < 0) {
+    return { valid: false, value: null, error: `${label} cannot be negative (minimum 0).` };
+  }
+
+  if (!Number.isInteger(num)) {
+    return { valid: false, value: null, error: `${label} must be a whole number between 0 and ${max}.` };
+  }
+
+  if (num > max) {
+    return { valid: false, value: null, error: `${label} cannot exceed maximum ${max} marks.` };
+  }
+
+  return { valid: true, value: num, error: "" };
+}
+
+/**
+ * Validate all mark components together before saving.
+ */
+export function validateStudentMarks(marksInput) {
+  const internalCheck = validateMarkField(marksInput?.internal, MARKS_LIMITS.internal, "Internal Assessment");
+  const midTermCheck = validateMarkField(marksInput?.midTerm, MARKS_LIMITS.midTerm, "Mid-Term");
+  const endTermCheck = validateMarkField(marksInput?.endTerm, MARKS_LIMITS.endTerm, "End-Term");
+
+  const errors = {};
+  if (!internalCheck.valid) errors.internal = internalCheck.error;
+  if (!midTermCheck.valid) errors.midTerm = midTermCheck.error;
+  if (!endTermCheck.valid) errors.endTerm = endTermCheck.error;
+
+  const isValid = internalCheck.valid && midTermCheck.valid && endTermCheck.valid;
+  const parsed = isValid
+    ? {
+        internal: internalCheck.value,
+        midTerm: midTermCheck.value,
+        endTerm: endTermCheck.value
+      }
+    : null;
+
+  const total = parsed ? calculateTotalMarks(parsed) : null;
+  if (isValid && (total < 0 || total > MARKS_LIMITS.total)) {
+    errors.total = `Total marks must be between 0 and ${MARKS_LIMITS.total}.`;
+    return { isValid: false, errors, parsed: null };
+  }
+
+  return { isValid, errors, parsed };
+}
 
 /**
  * Attendance % = (Present Classes / Total Classes) * 100
@@ -740,29 +830,59 @@ export function calculateAttendancePercentage(present, total) {
 }
 
 /**
- * Total Marks = Internal + Mid-Term + End-Term
+ * Total Marks = Internal (0-30) + Mid-Term (0-30) + End-Term (0-40)
  */
 export function calculateTotalMarks(marks) {
   if (!marks) return 0;
-  return (marks.internal || 0) + (marks.midTerm || 0) + (marks.endTerm || 0);
+  const internal = Number(marks.internal) || 0;
+  const midTerm = Number(marks.midTerm) || 0;
+  const endTerm = Number(marks.endTerm) || 0;
+  return internal + midTerm + endTerm;
 }
 
 /**
- * Grade mapping based on university criteria:
+ * Grade mapping based on standardized university criteria:
  * >= 90: A+
  * 80 - 89: A
  * 70 - 79: B
  * 60 - 69: C
- * 50 - 59: D
- * < 50: F (Needs Improvement / Support)
+ * 50 - 59: D (Minimum Pass)
+ * < 50: F (Fail / Remedial Support)
  */
 export function calculateGrade(total) {
-  if (total >= 90) return "A+";
-  if (total >= 80) return "A";
-  if (total >= 70) return "B";
-  if (total >= 60) return "C";
-  if (total >= 50) return "D";
+  const score = Number(total);
+  if (!Number.isFinite(score)) return "F";
+  for (const tier of GRADE_THRESHOLDS) {
+    if (score >= tier.min) return tier.grade;
+  }
   return "F";
+}
+
+export function isPassingMarks(total) {
+  return Number(total) >= PASS_MARKS;
+}
+
+export function isRemedialMarks(total) {
+  return Number(total) < REMEDIAL_THRESHOLD;
+}
+
+export function getGradePillClass(grade) {
+  const found = GRADE_THRESHOLDS.find((t) => t.grade === grade);
+  return found ? found.pillClass : "grade-f";
+}
+
+export function getAcademicStanding(total) {
+  const score = Number(total);
+  if (score >= DISTINCTION_CUTOFF) {
+    return { label: "Distinction", badgeClass: "tchr-badge-safe perf-safe", isRemedial: false };
+  }
+  if (score >= FIRST_CLASS_CUTOFF) {
+    return { label: "First Class", badgeClass: "tchr-badge-safe", isRemedial: false };
+  }
+  if (score >= PASS_MARKS) {
+    return { label: "Pass", badgeClass: "tchr-pill-warn", isRemedial: false };
+  }
+  return { label: "Fail / Remedial", badgeClass: "tchr-badge-danger", isRemedial: true };
 }
 
 /**
@@ -789,17 +909,18 @@ export function getClassMetrics(students, className) {
       avgMarks: 0,
       highestMarks: 0,
       lowestMarks: 0,
-      passCount: 0
+      passCount: 0,
+      remedialCount: 0
     };
   }
 
   // Attendance metrics
-  const totalAttended = classStudents.reduce((sum, s) => sum + s.attendance.present, 0);
-  const totalPossible = classStudents.reduce((sum, s) => sum + s.attendance.total, 0);
-  const avgAttendance = Number(((totalAttended / totalPossible) * 100).toFixed(1));
+  const totalAttended = classStudents.reduce((sum, s) => sum + (s.attendance?.present || 0), 0);
+  const totalPossible = classStudents.reduce((sum, s) => sum + (s.attendance?.total || 0), 0);
+  const avgAttendance = totalPossible > 0 ? Number(((totalAttended / totalPossible) * 100).toFixed(1)) : 0;
 
   const shortageCount = classStudents.filter((s) => {
-    const pct = calculateAttendancePercentage(s.attendance.present, s.attendance.total);
+    const pct = calculateAttendancePercentage(s.attendance?.present || 0, s.attendance?.total || 0);
     return pct < 75;
   }).length;
 
@@ -809,7 +930,8 @@ export function getClassMetrics(students, className) {
   const avgMarks = Number((totalMarksSum / totalStudents).toFixed(1));
   const highestMarks = Math.max(...marksList);
   const lowestMarks = Math.min(...marksList);
-  const passCount = marksList.filter((m) => m >= 40).length;
+  const passCount = marksList.filter((m) => isPassingMarks(m)).length;
+  const remedialCount = marksList.filter((m) => isRemedialMarks(m)).length;
 
   const lecturesHeld = classStudents.reduce(
     (max, s) => Math.max(max, s.attendance?.total || 0),
@@ -825,7 +947,8 @@ export function getClassMetrics(students, className) {
     avgMarks,
     highestMarks,
     lowestMarks,
-    passCount
+    passCount,
+    remedialCount
   };
 }
 
@@ -842,27 +965,51 @@ export function getTeacherDashboardStats(students) {
   const totalLecturesConducted = classLectures.reduce((sum, n) => sum + n, 0);
   const lecturesPerClass = totalClasses > 0 ? Math.round(totalLecturesConducted / totalClasses) : 0;
 
+  if (totalStudents === 0) {
+    return {
+      teacher: teacherProfile,
+      totalClasses,
+      totalStudents: 0,
+      lecturesPerClass,
+      totalLecturesConducted,
+      overallAvgAttendance: 0,
+      shortageCount: 0,
+      studentsBelow75: [],
+      overallAvgMarks: 0,
+      overallHighest: 0,
+      overallLowest: 0,
+      totalPassed: 0,
+      needingImprovement: 0,
+      topStudent: null
+    };
+  }
+
   // Cumulative Attendance
-  const totalAttended = students.reduce((sum, s) => sum + s.attendance.present, 0);
-  const totalPossible = students.reduce((sum, s) => sum + s.attendance.total, 0);
+  const totalAttended = students.reduce((sum, s) => sum + (s.attendance?.present || 0), 0);
+  const totalPossible = students.reduce((sum, s) => sum + (s.attendance?.total || 0), 0);
   const overallAvgAttendance = totalPossible > 0
     ? Number(((totalAttended / totalPossible) * 100).toFixed(1))
     : 0;
 
   const studentsBelow75 = students.filter((s) => {
-    const pct = calculateAttendancePercentage(s.attendance.present, s.attendance.total);
+    const pct = calculateAttendancePercentage(s.attendance?.present || 0, s.attendance?.total || 0);
     return pct < 75;
   });
 
   // Cumulative Marks
-  const allMarks = students.map((s) => calculateTotalMarks(s.marks));
+  const rankedStudents = students.map((s) => ({
+    student: s,
+    total: calculateTotalMarks(s.marks)
+  }));
+  const allMarks = rankedStudents.map((r) => r.total);
   const overallAvgMarks = totalStudents > 0
     ? Number((allMarks.reduce((a, b) => a + b, 0) / totalStudents).toFixed(1))
     : 0;
   const overallHighest = allMarks.length > 0 ? Math.max(...allMarks) : 0;
   const overallLowest = allMarks.length > 0 ? Math.min(...allMarks) : 0;
-  const totalPassed = allMarks.filter((m) => m >= 40).length;
-  const needingImprovement = allMarks.filter((m) => m < 45).length;
+  const totalPassed = allMarks.filter((m) => isPassingMarks(m)).length;
+  const needingImprovement = allMarks.filter((m) => isRemedialMarks(m)).length;
+  const topEntry = rankedStudents.reduce((best, curr) => (curr.total > best.total ? curr : best), rankedStudents[0]);
 
   return {
     teacher: teacherProfile,
@@ -877,7 +1024,8 @@ export function getTeacherDashboardStats(students) {
     overallHighest,
     overallLowest,
     totalPassed,
-    needingImprovement
+    needingImprovement,
+    topStudent: topEntry ? { ...topEntry.student, total: topEntry.total, grade: calculateGrade(topEntry.total) } : null
   };
 }
 
@@ -888,12 +1036,32 @@ export function getTeacherDashboardStats(students) {
 const STORAGE_KEY_STUDENTS = "unisphere_teacher_students_v2";
 export const STORAGE_KEY_ROLL_CALLS = "unisphere_faculty_roll_calls_v1";
 
+function clampStoredMark(val, max) {
+  const num = Number(val);
+  if (!Number.isFinite(num)) return 0;
+  return Math.min(max, Math.max(0, Math.round(num)));
+}
+
+function sanitizeStoredStudents(students) {
+  if (!Array.isArray(students)) return initialStudents;
+  return students.map((s) => ({
+    ...s,
+    marks: {
+      internal: clampStoredMark(s?.marks?.internal, MARKS_LIMITS.internal),
+      midTerm: clampStoredMark(s?.marks?.midTerm, MARKS_LIMITS.midTerm),
+      endTerm: clampStoredMark(s?.marks?.endTerm, MARKS_LIMITS.endTerm)
+    }
+  }));
+}
+
 export function loadStoredStudents() {
-  return loadFromStorage(STORAGE_KEY_STUDENTS, initialStudents);
+  const loaded = loadFromStorage(STORAGE_KEY_STUDENTS, initialStudents);
+  return sanitizeStoredStudents(loaded);
 }
 
 export function saveStoredStudents(students) {
-  const saved = saveToStorage(STORAGE_KEY_STUDENTS, students);
+  const sanitized = sanitizeStoredStudents(students);
+  const saved = saveToStorage(STORAGE_KEY_STUDENTS, sanitized);
   if (!saved) return false;
   try {
     window.dispatchEvent(new Event("storage"));

@@ -1,11 +1,11 @@
-import React from "react";
-import { Users, Award, TrendingUp, CheckCircle2, ArrowRight, BookOpen, Percent } from "lucide-react";
+import { Award, TrendingUp, ArrowRight } from "lucide-react";
 import {
   teacherProfile,
   classesList,
   getClassMetrics,
   getStudentsByClass,
-  calculateTotalMarks
+  PASS_MARKS,
+  FIRST_CLASS_CUTOFF
 } from "../../data/teacherDashboardData";
 import { useAuth } from "../../context/AuthContext";
 import { useLanguage } from "../../context/LanguageContext";
@@ -37,18 +37,21 @@ export default function ClassPerformance({
         {classesList.map((cls) => {
           const metrics = getClassMetrics(students, cls);
           const classStudents = getStudentsByClass(students, cls);
+          const count = classStudents.length;
 
           // Component-wise averages
-          const avgInternal = Number(
-            (classStudents.reduce((sum, s) => sum + s.marks.internal, 0) / classStudents.length).toFixed(1)
-          );
-          const avgMidTerm = Number(
-            (classStudents.reduce((sum, s) => sum + s.marks.midTerm, 0) / classStudents.length).toFixed(1)
-          );
-          const avgEndTerm = Number(
-            (classStudents.reduce((sum, s) => sum + s.marks.endTerm, 0) / classStudents.length).toFixed(1)
-          );
-          const passRate = Number(((metrics.passCount / metrics.totalStudents) * 100).toFixed(1));
+          const avgInternal = count > 0
+            ? Number((classStudents.reduce((sum, s) => sum + (s.marks?.internal || 0), 0) / count).toFixed(1))
+            : 0;
+          const avgMidTerm = count > 0
+            ? Number((classStudents.reduce((sum, s) => sum + (s.marks?.midTerm || 0), 0) / count).toFixed(1))
+            : 0;
+          const avgEndTerm = count > 0
+            ? Number((classStudents.reduce((sum, s) => sum + (s.marks?.endTerm || 0), 0) / count).toFixed(1))
+            : 0;
+          const passRate = metrics.totalStudents > 0
+            ? Number(((metrics.passCount / metrics.totalStudents) * 100).toFixed(1))
+            : 0;
 
           return (
             <div key={cls} className="tchr-deck-card perf-deck-card">
@@ -82,7 +85,7 @@ export default function ClassPerformance({
                   />
                 </div>
                 <div className="tchr-deck-progress-labels">
-                  <span>{td("Pass Threshold: 40%")}</span>
+                  <span>{td(`Pass Threshold: ${PASS_MARKS}%`)}</span>
                   <span>{metrics.avgMarks}% {td("Average Score")}</span>
                 </div>
               </div>
@@ -180,7 +183,9 @@ export default function ClassPerformance({
             <tbody>
               {classesList.map((cls) => {
                 const metrics = getClassMetrics(students, cls);
-                const passRate = Number(((metrics.passCount / metrics.totalStudents) * 100).toFixed(1));
+                const passRate = metrics.totalStudents > 0
+                  ? Number(((metrics.passCount / metrics.totalStudents) * 100).toFixed(1))
+                  : 0;
 
                 return (
                   <tr key={cls}>
@@ -194,7 +199,7 @@ export default function ClassPerformance({
                         <span className="tchr-cell-pct-num text-indigo font-bold">{metrics.avgMarks}%</span>
                         <div className="tchr-mini-track">
                           <div
-                            className={`tchr-mini-fill ${metrics.avgMarks >= 75 ? "fill-indigo" : "fill-amber"}`}
+                            className={`tchr-mini-fill ${metrics.avgMarks >= FIRST_CLASS_CUTOFF ? "fill-indigo" : "fill-amber"}`}
                             style={{ width: `${metrics.avgMarks}%` }}
                           />
                         </div>

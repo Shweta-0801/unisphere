@@ -1,21 +1,24 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import {
   Search,
   Filter,
   ArrowUpDown,
-  Award,
   CheckCircle2,
   AlertCircle,
-  Edit2,
-  Save,
-  Download
+  Edit2
 } from "lucide-react";
 import {
   teacherProfile,
   classesList,
+  MARKS_LIMITS,
+  REMEDIAL_THRESHOLD,
   calculateTotalMarks,
   calculateGrade,
-  getStudentsByClass
+  getStudentsByClass,
+  getAcademicStanding,
+  getGradePillClass,
+  isRemedialMarks,
+  validateStudentMarks
 } from "../../data/teacherDashboardData";
 import { useAuth } from "../../context/AuthContext";
 
@@ -34,6 +37,7 @@ export default function StudentMarks({
   const [internalInput, setInternalInput] = useState("");
   const [midTermInput, setMidTermInput] = useState("");
   const [endTermInput, setEndTermInput] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
   const [notification, setNotification] = useState("");
 
   // Get students for current class
@@ -53,7 +57,8 @@ export default function StudentMarks({
     if (filterGrade === "A") return grade === "A";
     if (filterGrade === "B") return grade === "B";
     if (filterGrade === "C") return grade === "C";
-    if (filterGrade === "remedial") return total < 45;
+    if (filterGrade === "D") return grade === "D";
+    if (filterGrade === "F" || filterGrade === "remedial") return isRemedialMarks(total);
 
     return true;
   });
@@ -73,31 +78,71 @@ export default function StudentMarks({
   // Open edit modal
   const handleOpenEdit = (student) => {
     setEditingStudent(student);
-    setInternalInput(student.marks.internal);
-    setMidTermInput(student.marks.midTerm);
-    setEndTermInput(student.marks.endTerm);
+    setInternalInput(String(student.marks.internal));
+    setMidTermInput(String(student.marks.midTerm));
+    setEndTermInput(String(student.marks.endTerm));
+    setFieldErrors({});
   };
 
-  // Save edited marks
+  // Validate single input on change so user gets immediate feedback
+  const handleMarkChange = (field, value) => {
+    const nextValues = {
+      internal: field === "internal" ? value : internalInput,
+      midTerm: field === "midTerm" ? value : midTermInput,
+      endTerm: field === "endTerm" ? value : endTermInput
+    };
+
+    if (field === "internal") setInternalInput(value);
+    if (field === "midTerm") setMidTermInput(value);
+    if (field === "endTerm") setEndTermInput(value);
+
+    const validation = validateStudentMarks(nextValues);
+    setFieldErrors((prev) => ({
+      ...prev,
+      [field]: validation.errors[field] || ""
+    }));
+  };
+
+  // Live preview calculation only when all inputs are valid
+  const liveValidation = validateStudentMarks({
+    internal: internalInput,
+    midTerm: midTermInput,
+    endTerm: endTermInput
+  });
+  const liveTotal = liveValidation.isValid
+    ? calculateTotalMarks(liveValidation.parsed)
+    : null;
+  const liveGrade = liveTotal !== null ? calculateGrade(liveTotal) : null;
+  const liveStanding = liveTotal !== null ? getAcademicStanding(liveTotal) : null;
+
+  // Save edited marks after strict validation
   const handleSaveMarks = (e) => {
     e.preventDefault();
     if (!editingStudent) return;
 
-    const internal = Math.min(30, Math.max(0, parseInt(internalInput) || 0));
-    const midTerm = Math.min(30, Math.max(0, parseInt(midTermInput) || 0));
-    const endTerm = Math.min(40, Math.max(0, parseInt(endTermInput) || 0));
-
-    onUpdateMarks(editingStudent.id, {
-      internal,
-      midTerm,
-      endTerm
+    const validation = validateStudentMarks({
+      internal: internalInput,
+      midTerm: midTermInput,
+      endTerm: endTermInput
     });
 
-    const newTotal = internal + midTerm + endTerm;
+    if (!validation.isValid) {
+      setFieldErrors(validation.errors);
+      return;
+    }
+
+    const result = onUpdateMarks(editingStudent.id, validation.parsed);
+    if (result && result.success === false) {
+      setFieldErrors(result.errors || { total: "Invalid marks could not be saved." });
+      return;
+    }
+
+    const newTotal = calculateTotalMarks(validation.parsed);
     const newGrade = calculateGrade(newTotal);
 
-    setNotification(`Updated marks for ${editingStudent.name}: ${newTotal}/100 (Grade ${newGrade})`);
+    setNotification(`Updated marks for ${editingStudent.name}: ${newTotal}/${MARKS_LIMITS.total} (Grade ${newGrade})`);
     setEditingStudent(null);
+    setFieldErrors({});
     setTimeout(() => setNotification(""), 3500);
   };
 
@@ -133,7 +178,7 @@ export default function StudentMarks({
                 className={`tchr-class-pill-btn perf-pill-btn ${selectedClass === cls ? "active" : ""}`}
               >
                 <span>{cls}</span>
-                <span className="tchr-pill-count">20</span>
+                <span className="tchr-pill-count">{getStudentsByClass(students, cls).length}</span>
               </button>
             ))}
           </div>
@@ -177,7 +222,8 @@ export default function StudentMarks({
               <option value="A">Grade A (80-89)</option>
               <option value="B">Grade B (70-79)</option>
               <option value="C">Grade C (60-69)</option>
-              <option value="remedial">Needs Remedial (&lt;45)</option>
+              <option value="D">Grade D (50-59 • Pass)</option>
+              <option value="remedial">Grade F / Remedial (&lt;{REMEDIAL_THRESHOLD})</option>
             </select>
           </div>
 
@@ -205,7 +251,7 @@ export default function StudentMarks({
             Displaying <strong>{sortedStudents.length}</strong> of <strong>{classStudents.length}</strong> students in section <strong>{selectedClass}</strong>
           </span>
           <span className="tchr-calc-note perf-calc-note">
-            Evaluation: Internal (/30) + Mid-Term (/30) + End-Term (/40) = Total (/100)
+            Evaluation: Internal (/{MARKS_LIMITS.internal}) + Mid-Term (/{MARKS_LIMITS.midTerm}) + End-Term (/{MARKS_LIMITS.endTerm}) = Total (/{MARKS_LIMITS.total})
           </span>
         </div>
 
@@ -215,12 +261,12 @@ export default function StudentMarks({
               <tr>
                 <th style={{ width: "85px" }}>Roll No.</th>
                 <th>Student</th>
-                <th style={{ width: "110px", textAlign: "center" }}>Internal (/30)</th>
-                <th style={{ width: "110px", textAlign: "center" }}>Mid-Term (/30)</th>
-                <th style={{ width: "110px", textAlign: "center" }}>End-Term (/40)</th>
-                <th style={{ width: "110px", textAlign: "center" }}>Total (/100)</th>
+                <th style={{ width: "110px", textAlign: "center" }}>Internal (/{MARKS_LIMITS.internal})</th>
+                <th style={{ width: "110px", textAlign: "center" }}>Mid-Term (/{MARKS_LIMITS.midTerm})</th>
+                <th style={{ width: "110px", textAlign: "center" }}>End-Term (/{MARKS_LIMITS.endTerm})</th>
+                <th style={{ width: "110px", textAlign: "center" }}>Total (/{MARKS_LIMITS.total})</th>
                 <th style={{ width: "95px", textAlign: "center" }}>Grade</th>
-                <th style={{ width: "140px", textAlign: "center" }}>Standing</th>
+                <th style={{ width: "145px", textAlign: "center" }}>Standing</th>
                 <th style={{ width: "90px", textAlign: "center" }}>Actions</th>
               </tr>
             </thead>
@@ -228,10 +274,10 @@ export default function StudentMarks({
               {sortedStudents.map((student) => {
                 const total = calculateTotalMarks(student.marks);
                 const grade = calculateGrade(total);
-                const isRemedial = total < 45;
+                const standing = getAcademicStanding(total);
 
                 return (
-                  <tr key={student.id} className={isRemedial ? "row-warning" : ""}>
+                  <tr key={student.id} className={standing.isRemedial ? "row-warning" : ""}>
                     {/* Roll No */}
                     <td>
                       <span className="tchr-roll-badge">{student.rollNo}</span>
@@ -267,31 +313,24 @@ export default function StudentMarks({
 
                     {/* Total */}
                     <td style={{ textAlign: "center" }}>
-                      <span className={`tchr-stat-cell-num font-bold ${isRemedial ? "text-danger" : "text-indigo"}`}>
+                      <span className={`tchr-stat-cell-num font-bold ${standing.isRemedial ? "text-danger" : "text-indigo"}`}>
                         {total}
                       </span>
                     </td>
 
                     {/* Grade */}
                     <td style={{ textAlign: "center" }}>
-                      <span className={`tchr-grade-pill grade-${grade.toLowerCase().replace("+", "-plus")}`}>
+                      <span className={`tchr-grade-pill ${getGradePillClass(grade)}`}>
                         {grade}
                       </span>
                     </td>
 
                     {/* Standing */}
                     <td style={{ textAlign: "center" }}>
-                      {total >= 85 ? (
-                        <span className="tchr-badge-safe perf-safe">Distinction</span>
-                      ) : total >= 70 ? (
-                        <span className="tchr-badge-safe">First Class</span>
-                      ) : total >= 50 ? (
-                        <span className="tchr-pill-warn">Pass</span>
-                      ) : (
-                        <span className="tchr-badge-danger">
-                          <AlertCircle size={11} /> Support Needed
-                        </span>
-                      )}
+                      <span className={standing.badgeClass}>
+                        {standing.isRemedial && <AlertCircle size={11} />}
+                        {standing.label}
+                      </span>
                     </td>
 
                     {/* Edit Action */}
@@ -350,55 +389,77 @@ export default function StudentMarks({
               </button>
             </div>
 
-            <form onSubmit={handleSaveMarks} className="tchr-modal-form">
+            <form onSubmit={handleSaveMarks} noValidate className="tchr-modal-form">
+              {(fieldErrors.internal || fieldErrors.midTerm || fieldErrors.endTerm || fieldErrors.total) && (
+                <div className="tchr-form-error-banner" role="alert">
+                  <AlertCircle size={15} />
+                  <span>Please correct the highlighted marks before saving.</span>
+                </div>
+              )}
+
               <div className="tchr-form-group">
-                <label htmlFor="edit-internal">Internal Assessment Marks (Max 30)</label>
+                <label htmlFor="edit-internal">Internal Assessment Marks (0 - {MARKS_LIMITS.internal})</label>
                 <input
                   id="edit-internal"
                   type="number"
                   min="0"
-                  max="30"
+                  max={MARKS_LIMITS.internal}
+                  step="1"
                   value={internalInput}
-                  onChange={(e) => setInternalInput(e.target.value)}
-                  className="tchr-form-input"
-                  required
+                  onChange={(e) => handleMarkChange("internal", e.target.value)}
+                  className={`tchr-form-input ${fieldErrors.internal ? "input-error" : ""}`}
+                  aria-invalid={!!fieldErrors.internal}
                 />
+                {fieldErrors.internal && (
+                  <span className="tchr-field-error">{fieldErrors.internal}</span>
+                )}
               </div>
 
               <div className="tchr-form-group">
-                <label htmlFor="edit-mid">Mid-Term Examination Marks (Max 30)</label>
+                <label htmlFor="edit-mid">Mid-Term Examination Marks (0 - {MARKS_LIMITS.midTerm})</label>
                 <input
                   id="edit-mid"
                   type="number"
                   min="0"
-                  max="30"
+                  max={MARKS_LIMITS.midTerm}
+                  step="1"
                   value={midTermInput}
-                  onChange={(e) => setMidTermInput(e.target.value)}
-                  className="tchr-form-input"
-                  required
+                  onChange={(e) => handleMarkChange("midTerm", e.target.value)}
+                  className={`tchr-form-input ${fieldErrors.midTerm ? "input-error" : ""}`}
+                  aria-invalid={!!fieldErrors.midTerm}
                 />
+                {fieldErrors.midTerm && (
+                  <span className="tchr-field-error">{fieldErrors.midTerm}</span>
+                )}
               </div>
 
               <div className="tchr-form-group">
-                <label htmlFor="edit-end">End-Term Examination Marks (Max 40)</label>
+                <label htmlFor="edit-end">End-Term Examination Marks (0 - {MARKS_LIMITS.endTerm})</label>
                 <input
                   id="edit-end"
                   type="number"
                   min="0"
-                  max="40"
+                  max={MARKS_LIMITS.endTerm}
+                  step="1"
                   value={endTermInput}
-                  onChange={(e) => setEndTermInput(e.target.value)}
-                  className="tchr-form-input"
-                  required
+                  onChange={(e) => handleMarkChange("endTerm", e.target.value)}
+                  className={`tchr-form-input ${fieldErrors.endTerm ? "input-error" : ""}`}
+                  aria-invalid={!!fieldErrors.endTerm}
                 />
+                {fieldErrors.endTerm && (
+                  <span className="tchr-field-error">{fieldErrors.endTerm}</span>
+                )}
               </div>
 
               <div className="tchr-modal-preview-row">
-                <span>Calculated Total:</span>
-                <strong>
-                  {(parseInt(internalInput) || 0) + (parseInt(midTermInput) || 0) + (parseInt(endTermInput) || 0)} / 100
-                  &nbsp;• Grade: {calculateGrade((parseInt(internalInput) || 0) + (parseInt(midTermInput) || 0) + (parseInt(endTermInput) || 0))}
-                </strong>
+                <span>Calculated Total &amp; Grade:</span>
+                {liveTotal !== null ? (
+                  <strong>
+                    {liveTotal} / {MARKS_LIMITS.total} • Grade {liveGrade} ({liveStanding.label})
+                  </strong>
+                ) : (
+                  <strong className="text-danger">Enter valid marks to preview</strong>
+                )}
               </div>
 
               <div className="tchr-modal-actions">
