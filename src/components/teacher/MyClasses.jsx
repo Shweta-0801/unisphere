@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import {
   Users,
   Search,
@@ -9,32 +9,36 @@ import {
   X,
   Sparkles,
   UserPlus,
-  Trash2
+  Trash2,
+  Mail,
+  RefreshCw
 } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
-import { assignedClassesData, sampleStudentsByClass } from "../../data/teacherData";
-import { loadFromStorage, saveToStorage } from "../../utils/storage";
 import "./MyClasses.css";
 import EnrollStudentModal from "./EnrollStudentModal";
-import { FACULTY_CLASSES_KEY, FACULTY_STUDENTS_KEY, removeStudent } from "../../utils/enrollmentService";
+import {
+  fetchClassesFromSupabase,
+  fetchAttendanceRoster,
+  removeStudentFromClassMembership,
+  persistStudentAttendance,
+  persistStudentMentorshipNote,
+  updateStudentInAttendanceRegister
+} from "../../services/attendanceService";
 
 export default function MyClasses() {
   const { t, td } = useLanguage();
-  // Storage keys for persisting teacher data
-  const CLASSES_KEY = FACULTY_CLASSES_KEY || "unisphere_faculty_classes";
-  const STUDENTS_KEY = FACULTY_STUDENTS_KEY || "unisphere_faculty_students";
 
-  // 1. State: Assigned classes and Student rosters
-  const [classesList, setClassesList] = useState(() =>
-    loadFromStorage(CLASSES_KEY, assignedClassesData)
-  );
-  const [selectedClassId, setSelectedClassId] = useState(classesList[0]?.id || "cls-1");
+  // 1. State: Assigned classes and Student rosters from unified localStorage store
+  const [classesList, setClassesList] = useState([]);
+  const [selectedClassId, setSelectedClassId] = useState("CSE-A");
   const [isEnrollModalOpen, setIsEnrollModalOpen] = useState(false);
   const [studentToRemove, setStudentToRemove] = useState(null);
+  const [editDetailEmail, setEditDetailEmail] = useState("");
+  const [savingDetailEmail, setSavingDetailEmail] = useState(false);
 
-  const [studentsByClass, setStudentsByClass] = useState(() =>
-    loadFromStorage(STUDENTS_KEY, sampleStudentsByClass)
-  );
+  const [studentsByClass, setStudentsByClass] = useState({});
+  const [isLoadingRoster, setIsLoadingRoster] = useState(true);
+  const [rosterError, setRosterError] = useState(null);
 
   // 2. State: Search & Filter
   const [searchQuery, setSearchQuery] = useState("");
@@ -66,26 +70,69 @@ export default function MyClasses() {
     return studentsByClass[selectedClassId] || [];
   }, [studentsByClass, selectedClassId]);
 
-  // Save changes to localStorage
-  useEffect(() => {
-    saveToStorage(STUDENTS_KEY, studentsByClass);
-  }, [studentsByClass, STUDENTS_KEY]);
+  const loadFromStore = useCallback(async () => {
+    setRosterError(null);
+    try {
+      const [clsRows, rosterRows] = await Promise.all([
+        fetchClassesFromSupabase(),
+        fetchAttendanceRoster()
+      ]);
+
+      const formattedClasses = clsRows.map((c) => ({
+        id: c.id,
+        code: c.id,
+        name: c.name,
+        section: c.section,
+        semester: c.semester,
+        classesHeld: c.lectures_held || 18
+      }));
+
+      const grouped = {};
+      formattedClasses.forEach((c) => {
+        grouped[c.id] = [];
+      });
+      rosterRows.forEach((st) => {
+        const key = st.classId || st.className;
+        if (!grouped[key]) grouped[key] = [];
+        grouped[key].push({
+          ...st,
+          rollNo: st.displayRollNo || String(st.rollNo),
+          numericRollNo: st.rollNo
+        });
+      });
+
+      setClassesList(formattedClasses);
+      setStudentsByClass(grouped);
+      setSelectedClassId((prev) =>
+        formattedClasses.length > 0 && !formattedClasses.some((c) => c.id === prev)
+          ? formattedClasses[0].id
+          : prev
+      );
+    } catch (err) {
+      console.error("Failed to load MyClasses roster:", err);
+      const msg = err?.message || "Failed to load Attendance Register classes.";
+      setRosterError(msg);
+      showToast(msg);
+    } finally {
+      setIsLoadingRoster(false);
+    }
+  }, []);
 
   // Real-time synchronization across teacher modules & browser tabs
   useEffect(() => {
-    const handleSync = () => {
-      setStudentsByClass(loadFromStorage(STUDENTS_KEY, sampleStudentsByClass));
-      setClassesList(loadFromStorage(CLASSES_KEY, assignedClassesData));
-    };
+    Promise.resolve().then(() => loadFromStore());
+    const handleSync = () => loadFromStore();
+    window.addEventListener("unisphere:roster-updated", handleSync);
     window.addEventListener("unisphere:student-enrolled", handleSync);
     window.addEventListener("unisphere:student-removed", handleSync);
     window.addEventListener("storage", handleSync);
     return () => {
+      window.removeEventListener("unisphere:roster-updated", handleSync);
       window.removeEventListener("unisphere:student-enrolled", handleSync);
       window.removeEventListener("unisphere:student-removed", handleSync);
       window.removeEventListener("storage", handleSync);
     };
-  }, [STUDENTS_KEY, CLASSES_KEY]);
+  }, [loadFromStore]);
 
   // Live Summary Statistics for Selected Class
   const stats = useMemo(() => {
@@ -104,7 +151,8 @@ export default function MyClasses() {
       const matchesSearch =
         !q ||
         student.name.toLowerCase().includes(q) ||
-        student.rollNo.toLowerCase().includes(q);
+        String(student.rollNo || "").toLowerCase().includes(q) ||
+        String(student.email || "").toLowerCase().includes(q);
 
       if (!matchesSearch) return false;
 
@@ -142,7 +190,7 @@ export default function MyClasses() {
   };
 
   // Save Attendance Session
-  const handleSaveAttendance = (e) => {
+  const handleSaveAttendance = async (e) => {
     e.preventDefault();
 
     const formattedDate = new Date(lectureDate).toLocaleDateString("en-US", {
@@ -176,13 +224,28 @@ export default function MyClasses() {
       ...prev,
       [selectedClassId]: updatedRoster
     }));
-
     setIsAttendanceModalOpen(false);
-    showToast(`Attendance recorded for ${currentClass.code} (${formattedDate})!`);
+
+    try {
+      await Promise.all(
+        updatedRoster.map((st) =>
+          persistStudentAttendance({
+            studentId: st.studentId || st.id,
+            classId: selectedClassId,
+            present: st.classesAttended,
+            total: st.totalClasses
+          })
+        )
+      );
+      showToast(`Attendance recorded for ${currentClass?.code || selectedClassId} (${formattedDate})!`);
+    } catch (err) {
+      showToast(err?.message || "Failed to save attendance.");
+      loadFromStore();
+    }
   };
 
   // Save Mentorship Note for Student
-  const handleSaveStudentNote = (studentId, note) => {
+  const handleSaveStudentNote = async (studentId, note) => {
     setStudentsByClass((prev) => {
       const roster = prev[selectedClassId] || [];
       const updated = roster.map((s) =>
@@ -194,27 +257,26 @@ export default function MyClasses() {
     if (selectedStudent && selectedStudent.id === studentId) {
       setSelectedStudent((prev) => ({ ...prev, mentorshipNotes: note }));
     }
-    showToast("Mentorship note saved successfully.");
+    await persistStudentMentorshipNote(studentId, note);
+    showToast("Mentorship note saved cleanly.");
   };
 
   // Execute student removal
-  const handleExecuteRemove = () => {
+  const handleExecuteRemove = async () => {
     if (!studentToRemove) return;
     try {
-      removeStudent({
-        studentId: studentToRemove.id,
-        rollNo: studentToRemove.rollNo,
-        classId: selectedClassId
-      });
-      showToast(`Removed ${studentToRemove.name} from ${currentClass.code}.`);
-      setStudentsByClass(loadFromStorage(STUDENTS_KEY, sampleStudentsByClass));
-      setClassesList(loadFromStorage(CLASSES_KEY, assignedClassesData));
+      await removeStudentFromClassMembership(
+        studentToRemove.studentId || studentToRemove.id,
+        selectedClassId
+      );
+      showToast(`Removed ${studentToRemove.name} from ${currentClass?.code || selectedClassId}.`);
       if (selectedStudent && selectedStudent.id === studentToRemove.id) {
         setSelectedStudent(null);
       }
       setStudentToRemove(null);
+      await loadFromStore();
     } catch (err) {
-      showToast(err.message || "Failed to remove student.");
+      showToast(err?.message || "Failed to remove student.");
     }
   };
 
@@ -228,7 +290,28 @@ export default function MyClasses() {
         </div>
       )}
 
-      {/* 1. Header Banner */}
+      {rosterError && (
+        <div
+          style={{
+            padding: "12px 16px",
+            borderRadius: "10px",
+            background: "rgba(180, 35, 60, 0.12)",
+            border: "1px solid rgba(180, 35, 60, 0.35)",
+            fontSize: "13px",
+            fontWeight: 600,
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: "12px"
+          }}
+        >
+          <span>{rosterError}</span>
+          <button type="button" onClick={loadFromStore} className="mc-btn mc-btn-secondary mc-btn-sm">
+            Retry
+          </button>
+        </div>
+      )}
+
       <div className="mc-header-card">
         <div className="mc-header-left">
           <div className="mc-badge">
@@ -245,6 +328,17 @@ export default function MyClasses() {
         </div>
 
         <div className="mc-header-actions" style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
+          <button
+            type="button"
+            onClick={loadFromStore}
+            className="mc-btn mc-btn-secondary"
+            style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+            title="Reload students & emails from localStorage"
+          >
+            <RefreshCw size={15} />
+            <span>{isLoadingRoster ? "Loading..." : "Refresh"}</span>
+          </button>
+
           <button
             type="button"
             onClick={() => setIsEnrollModalOpen(true)}
@@ -402,7 +496,45 @@ export default function MyClasses() {
                       </td>
                       <td>
                         <div className="mc-student-name">{student.name}</div>
-                        <div className="mc-student-email">{student.email}</div>
+                        <div
+                          className="mc-student-email"
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "6px",
+                            flexWrap: "wrap",
+                            marginTop: "2px"
+                          }}
+                        >
+                          {student.email && String(student.email).trim() ? (
+                            <>
+                              <span style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                                <Mail size={10} />
+                                <span>{student.email}</span>
+                              </span>
+                              {student.emailIsDemo && (
+                                <span
+                                  style={{
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    fontSize: "10px",
+                                    fontWeight: 700,
+                                    padding: "1px 6px",
+                                    borderRadius: "9999px",
+                                    background: "rgba(180, 83, 9, 0.14)",
+                                    color: "#B45309"
+                                  }}
+                                >
+                                  Demo Placeholder
+                                </span>
+                              )}
+                            </>
+                          ) : (
+                            <span style={{ color: "#B45309", fontWeight: 600 }}>
+                              Missing email
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td>
                         <strong>{student.classesAttended}</strong> / {student.totalClasses} {td("classes")}
@@ -429,7 +561,10 @@ export default function MyClasses() {
                         <div style={{ display: "inline-flex", gap: "6px", alignItems: "center" }}>
                           <button
                             type="button"
-                            onClick={() => setSelectedStudent(student)}
+                            onClick={() => {
+                              setSelectedStudent(student);
+                              setEditDetailEmail(student.email || "");
+                            }}
                             className="mc-btn mc-btn-secondary mc-btn-sm"
                           >
                             {t("common.viewDetails", "View Details")}
@@ -459,8 +594,8 @@ export default function MyClasses() {
           <div className="mc-modal-card">
             <div className="mc-modal-header">
               <div>
-                <h3 className="mc-modal-title">Mark Attendance — {currentClass.code}</h3>
-                <span className="mc-modal-subtitle">{currentClass.name} ({currentClass.section})</span>
+                <h3 className="mc-modal-title">Mark Attendance — {currentClass?.code || selectedClassId}</h3>
+                <span className="mc-modal-subtitle">{currentClass?.name} ({currentClass?.section})</span>
               </div>
               <button
                 type="button"
@@ -568,7 +703,7 @@ export default function MyClasses() {
               <div>
                 <h3 className="mc-modal-title">{selectedStudent.name}</h3>
                 <span className="mc-modal-subtitle">
-                  Roll No: {selectedStudent.rollNo} • {selectedStudent.email}
+                  Roll No: {selectedStudent.rollNo} • {selectedStudent.email || "No email registered"}
                 </span>
               </div>
               <button
@@ -598,6 +733,70 @@ export default function MyClasses() {
                   <span className={`mc-status-pill ${selectedStudent.attendancePercentage >= 75 ? "pill-safe" : "pill-risk"}`}>
                     {selectedStudent.attendancePercentage >= 75 ? "Safe" : "At Risk (<75%)"}
                   </span>
+                </div>
+              </div>
+
+              {/* Email Management (Authorized Faculty) */}
+              <div style={{ marginBottom: "14px" }}>
+                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, marginBottom: "4px" }}>
+                  Student Email Address{" "}
+                  {selectedStudent.emailVerified
+                    ? "(Verified & Locked)"
+                    : selectedStudent.emailIsDemo
+                    ? "(Demo Placeholder — Replace with Real Email)"
+                    : "(Optional)"}
+                </label>
+                <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                  <input
+                    type="email"
+                    value={editDetailEmail}
+                    disabled={Boolean(selectedStudent.emailVerified && selectedStudent.email)}
+                    onChange={(e) => setEditDetailEmail(e.target.value)}
+                    placeholder="arnav@gmail.com"
+                    className="mc-input"
+                    style={{ flex: 1 }}
+                  />
+                  {!selectedStudent.emailVerified && (
+                    <button
+                      type="button"
+                      disabled={savingDetailEmail}
+                      onClick={async () => {
+                        setSavingDetailEmail(true);
+                        try {
+                          await updateStudentInAttendanceRegister({
+                            studentId: selectedStudent.studentId || selectedStudent.id,
+                            name: selectedStudent.name,
+                            rollNo: selectedStudent.numericRollNo || selectedStudent.rollNo,
+                            universityRollCode: selectedStudent.universityRollCode,
+                            email: editDetailEmail.trim() || null,
+                            phone: selectedStudent.phone,
+                            department: selectedStudent.department,
+                            semester: selectedStudent.semester,
+                            originalClassId: selectedClassId,
+                            targetClassId: selectedClassId
+                          });
+                          setSelectedStudent((prev) =>
+                            prev
+                              ? {
+                                  ...prev,
+                                  email: editDetailEmail.trim().toLowerCase() || null,
+                                  emailIsDemo: false
+                                }
+                              : null
+                          );
+                          showToast("Student email saved in Attendance Register!");
+                          await loadFromStore();
+                        } catch (err) {
+                          showToast(err?.message || "Failed to update email.");
+                        } finally {
+                          setSavingDetailEmail(false);
+                        }
+                      }}
+                      className="mc-btn mc-btn-primary mc-btn-sm"
+                    >
+                      {savingDetailEmail ? "Saving..." : "Save Email"}
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -670,11 +869,8 @@ export default function MyClasses() {
         onClose={() => setIsEnrollModalOpen(false)}
         defaultClassId={selectedClassId}
         onEnrolled={(newStudent, classId) => {
-          showToast(`Successfully enrolled ${newStudent.name} (${newStudent.rollNo})!`);
-          const updatedStudents = loadFromStorage(STUDENTS_KEY, sampleStudentsByClass);
-          setStudentsByClass(updatedStudents);
-          const updatedClasses = loadFromStorage(CLASSES_KEY, assignedClassesData);
-          setClassesList(updatedClasses);
+          showToast(`Successfully enrolled ${newStudent.name}!`);
+          loadFromStore();
           if (classId && classId !== selectedClassId) {
             setSelectedClassId(classId);
           }
@@ -705,7 +901,7 @@ export default function MyClasses() {
                     Remove Student?
                   </h3>
                   <span className="mc-modal-subtitle">
-                    {currentClass.code} • {currentClass.section}
+                    {currentClass?.code || selectedClassId} • {currentClass?.section || ""}
                   </span>
                 </div>
               </div>

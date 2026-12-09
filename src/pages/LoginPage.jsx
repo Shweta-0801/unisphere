@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
+import { getPublicRegistrationClasses } from "../services/authService";
 import ThemeToggle from "../components/common/ThemeToggle";
 import LanguageSelector from "../components/common/LanguageSelector";
 import "./Auth.css";
@@ -32,29 +33,48 @@ export default function LoginPage({ initialMode = "login" }) {
   const queryMode = searchParams.get("mode");
   const roleParam = searchParams.get("role") || "student";
   const navigate = useNavigate();
-  const { user, isAuthenticated, login, demoLogin } = useAuth();
+  const {
+    user,
+    isAuthenticated,
+    loginWithPassword,
+    registerStudent,
+    registerFaculty,
+    finishPasswordReset,
+    demoLogin
+  } = useAuth();
 
-  // If already authenticated, redirect to dashboard
+  // Redirect already signed-in user to their role portal
   useEffect(() => {
     if (isAuthenticated) {
-      navigate("/dashboard", { replace: true });
+      navigate(user?.role === "Faculty" ? "/teacher/dashboard" : "/dashboard", { replace: true });
     }
-  }, [isAuthenticated, navigate]);
+  }, [isAuthenticated, user?.role, navigate]);
 
   // Mode: "login" | "register" | "forgot"
-  const [mode, setMode] = useState(
-    queryMode === "register" || initialMode === "register"
+  const routeKey = `${queryMode || ""}:${initialMode || ""}`;
+  const [modeOverride, setModeOverride] = useState({ key: routeKey, mode: null });
+  const activeOverride = modeOverride.key === routeKey ? modeOverride.mode : null;
+  const mode =
+    activeOverride ||
+    (queryMode === "register" || initialMode === "register"
       ? "register"
       : queryMode === "forgot"
       ? "forgot"
-      : "login"
-  );
+      : "login");
+  const setMode = (nextMode) => setModeOverride({ key: routeKey, mode: nextMode });
 
   // Form Fields
   const [name, setName] = useState("");
   const [rollNo, setRollNo] = useState("");
   const [department, setDepartment] = useState("Computer Science & Engineering");
   const [semester, setSemester] = useState("4th Semester");
+  const [classId, setClassId] = useState("CSE-A");
+  const [availableClasses, setAvailableClasses] = useState([
+    { id: "CSE-A", name: "CSE Section A", section: "Section A" },
+    { id: "CSE-B", name: "CSE Section B", section: "Section B" },
+    { id: "CSE-C", name: "CSE Section C", section: "Section C" },
+    { id: "CSE-D", name: "CSE Section D", section: "Section D" }
+  ]);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -69,86 +89,53 @@ export default function LoginPage({ initialMode = "login" }) {
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
   const [notification, setNotification] = useState(null);
   const [errorMsg, setErrorMsg] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    if (queryMode === "register") setMode("register");
-    else if (queryMode === "forgot") setMode("forgot");
-    else if (queryMode === "login") setMode("login");
-  }, [queryMode]);
+    getPublicRegistrationClasses()
+      .then((rows) => {
+        if (Array.isArray(rows) && rows.length > 0) {
+          setAvailableClasses(rows);
+          setClassId((prev) => (rows.some((c) => c.id === prev) ? prev : rows[0].id));
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const showToast = (msg, isError = false) => {
     if (isError) {
       setErrorMsg(msg);
-      setTimeout(() => setErrorMsg(""), 4000);
+      setTimeout(() => setErrorMsg(""), 5000);
     } else {
       setNotification(msg);
-      setTimeout(() => setNotification(null), 4000);
+      setTimeout(() => setNotification(null), 5000);
     }
   };
 
-  // Handle Login Submit
-  const handleLoginSubmit = (e) => {
+  // Handle Login Submit (Local Demo Auth)
+  const handleLoginSubmit = async (e) => {
     e.preventDefault();
-
-    const emailPattern = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
-
     if (!email.trim() || !password) {
-      showToast("Please enter your campus email and password.", true);
+      showToast("Please enter your campus email / roll number and password.", true);
       return;
     }
 
-    if (!emailPattern.test(email.trim())) {
-      showToast("Please enter a valid campus email address.", true);
-      return;
-    }
-
-    // Try finding previously registered user in localStorage
-    let registeredUsers = [];
+    setIsSubmitting(true);
     try {
-      registeredUsers = JSON.parse(localStorage.getItem("unisphere_registered_users") || "[]");
-    } catch {
-      registeredUsers = [];
+      const requestedRole = roleParam === "faculty" ? "Faculty" : "Student";
+      const profile = await loginWithPassword(email.trim(), password, requestedRole);
+      showToast(`Signed in to local demo session as ${profile.name}!`);
+      navigate(profile?.role === "Faculty" ? "/teacher/dashboard" : "/dashboard");
+    } catch (err) {
+      showToast(err?.message || "Unable to sign in.", true);
+    } finally {
+      setIsSubmitting(false);
     }
-    const matched = registeredUsers.find(
-      (u) => u.email?.toLowerCase() === email.trim().toLowerCase()
-    );
-
-    let resolvedName = matched?.name;
-
-    if (!resolvedName) {
-      const emailUser = email.trim().split("@")[0];
-      const words = emailUser
-        .split(/[\._\-]/)
-        .filter(Boolean)
-        .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
-
-      const candidate = words.join(" ");
-      if (candidate.toLowerCase().startsWith("dr ") || candidate.toLowerCase() === "dr") {
-        resolvedName = "Dr. " + candidate.slice(3).trim();
-      } else if (roleParam === "faculty") {
-        resolvedName = candidate.startsWith("Dr.") ? candidate : `Dr. ${candidate}`;
-      } else {
-        resolvedName = candidate;
-      }
-    }
-
-    login({
-      name: resolvedName,
-      email: email.trim(),
-      role: roleParam === "faculty" ? "Faculty" : (matched?.role || "Student"),
-      department: matched?.department || department,
-      semester: matched?.semester || (roleParam === "faculty" ? "Faculty • Associate Professor" : semester),
-      rollNo: matched?.rollNo || rollNo
-    });
-
-    showToast("Signed in successfully!");
-    navigate("/dashboard");
   };
 
-  // Handle Register Submit
-  const handleRegisterSubmit = (e) => {
+  // Handle Register Submit (Local Demo Auth — stores salted SHA-256 hash, never plaintext)
+  const handleRegisterSubmit = async (e) => {
     e.preventDefault();
-
     const emailPattern = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 
     if (!name.trim()) {
@@ -157,12 +144,17 @@ export default function LoginPage({ initialMode = "login" }) {
     }
 
     if (!rollNo.trim()) {
-      showToast(`Please enter your ${roleParam === "faculty" ? "Faculty ID / Cabin Code" : "student roll / ID number"}.`, true);
+      showToast(
+        `Please enter your ${
+          roleParam === "faculty" ? "Faculty ID / Cabin Code" : "student roll / ID number"
+        }.`,
+        true
+      );
       return;
     }
 
     if (!email.trim() || !emailPattern.test(email.trim())) {
-      showToast("Please enter a valid campus email.", true);
+      showToast("Please enter a valid email address.", true);
       return;
     }
 
@@ -176,37 +168,39 @@ export default function LoginPage({ initialMode = "login" }) {
       return;
     }
 
-    const newUser = {
-      name: name.trim(),
-      rollNo: rollNo.trim(),
-      email: email.trim(),
-      department,
-      semester: roleParam === "faculty" ? "Faculty • Associate Professor" : semester,
-      role: roleParam === "faculty" ? "Faculty" : "Student"
-    };
-
+    setIsSubmitting(true);
     try {
-      const registeredUsers = JSON.parse(localStorage.getItem("unisphere_registered_users") || "[]");
-      const existingIdx = registeredUsers.findIndex(
-        (u) => u.email?.toLowerCase() === email.trim().toLowerCase()
-      );
-      if (existingIdx >= 0) {
-        registeredUsers[existingIdx] = newUser;
+      if (roleParam === "faculty") {
+        await registerFaculty({
+          name: name.trim(),
+          rollNoText: rollNo.trim(),
+          email: email.trim(),
+          password,
+          department
+        });
+        showToast("Faculty demo profile created! Welcome to UniSphere.");
+        navigate("/teacher/dashboard");
       } else {
-        registeredUsers.push(newUser);
+        await registerStudent({
+          name: name.trim(),
+          rollNoText: rollNo.trim(),
+          email: email.trim(),
+          password,
+          department,
+          semester,
+          classId
+        });
+        showToast(`Student demo account created (${classId})! Welcome to UniSphere.`);
+        navigate("/dashboard");
       }
-      localStorage.setItem("unisphere_registered_users", JSON.stringify(registeredUsers));
     } catch (err) {
-      console.warn("Could not save to registered users", err);
+      showToast(err?.message || "Failed to create demo account.", true);
+    } finally {
+      setIsSubmitting(false);
     }
-
-    login(newUser);
-
-    showToast("Account created successfully! Welcome to UniSphere.");
-    navigate("/dashboard");
   };
 
-  // Handle Forgot Password Step 1: Send OTP
+  // Handle Forgot Password Step 1
   const handleSendOtp = (e) => {
     e.preventDefault();
     if (!resetEmail.trim()) {
@@ -215,14 +209,14 @@ export default function LoginPage({ initialMode = "login" }) {
     }
     setForgotStep(2);
     setOtpCode("482910");
-    showToast("6-digit verification code sent to your email!");
+    showToast("Demo recovery code ready (482910). Enter your new password below.");
   };
 
-  // Handle Forgot Password Step 2: Reset Password
-  const handleResetPasswordSubmit = (e) => {
+  // Handle Forgot Password Step 2
+  const handleResetPasswordSubmit = async (e) => {
     e.preventDefault();
     if (otpCode !== "482910" && otpCode.length < 4) {
-      showToast("Invalid verification code. Please check your email.", true);
+      showToast("Invalid demo verification code (use 482910).", true);
       return;
     }
     if (newPassword.length < 6) {
@@ -234,20 +228,24 @@ export default function LoginPage({ initialMode = "login" }) {
       return;
     }
 
-    login({
-      email: resetEmail.trim(),
-      role: roleParam === "faculty" ? "Faculty" : "Student"
-    });
-    showToast("Password reset successfully! Logged into your account.");
-    navigate("/dashboard");
+    setIsSubmitting(true);
+    try {
+      const profile = await finishPasswordReset(resetEmail.trim(), newPassword);
+      showToast("Password updated cleanly! Signed into your local demo account.");
+      navigate(profile?.role === "Faculty" ? "/teacher/dashboard" : "/dashboard");
+    } catch (err) {
+      showToast(err?.message || "Failed to update demo password.", true);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   // One-click Demo Access
   const handleDemoAccess = () => {
     const isFaculty = roleParam === "faculty";
     demoLogin(isFaculty ? "Dr. Ananya Sharma" : "Alex Sharma", isFaculty ? "Faculty" : "Student");
-    showToast(`Logged in with Demo ${isFaculty ? "Teacher (Dr. Ananya Sharma)" : "Student"} profile.`);
-    navigate("/dashboard");
+    showToast(`Logged in with Demo ${isFaculty ? "Teacher (Dr. Ananya Sharma)" : "Student (Alex Sharma)"} profile.`);
+    navigate(isFaculty ? "/teacher/dashboard" : "/dashboard");
   };
 
   return (
@@ -297,7 +295,6 @@ export default function LoginPage({ initialMode = "login" }) {
           </span>
         </div>
 
-        {/* Global Language & Theme Switchers */}
         <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
           <LanguageSelector />
           <ThemeToggle />
@@ -327,7 +324,6 @@ export default function LoginPage({ initialMode = "login" }) {
               </p>
             </div>
 
-            {/* Feature Pills */}
             <div className="auth-feature-list">
               <div className="auth-feature-card">
                 <div className="auth-feature-icon-wrap">
@@ -362,7 +358,7 @@ export default function LoginPage({ initialMode = "login" }) {
 
             <div className="auth-showcase-footer">
               <ShieldCheck size={14} className="showcase-shield" />
-              <span>{td("Campus Data & Privacy Verified")}</span>
+              <span>{td("College Demo Mode • Local Persistence")}</span>
             </div>
           </div>
 
@@ -382,23 +378,34 @@ export default function LoginPage({ initialMode = "login" }) {
                     : t("auth.studentTab", "Student Portal")}
                 </span>
               </div>
-              <button
-                type="button"
-                onClick={() => navigate("/role-selection")}
-                className="role-switch-link"
-              >
-                {td("Switch Identity")}
-              </button>
+              <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                <button
+                  type="button"
+                  onClick={() =>
+                    navigate(roleParam === "faculty" ? "/login?role=student" : "/login?role=faculty")
+                  }
+                  className="role-switch-link"
+                >
+                  {roleParam === "faculty" ? td("Student Login") : td("Faculty Login")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate("/role-selection")}
+                  className="role-switch-link"
+                >
+                  {td("Switch Identity")}
+                </button>
+              </div>
             </div>
 
-            {roleParam === "faculty" && (
-              <div className="faculty-notice-box">
-                <AlertCircle size={14} className="faculty-notice-icon" />
-                <span>
-                  {td("Faculty Suite Architecture: Authenticating will connect you to the active academic workspace for platform demonstration.")}
-                </span>
-              </div>
-            )}
+            <div className="faculty-notice-box">
+              <AlertCircle size={14} className="faculty-notice-icon" />
+              <span>
+                {roleParam === "faculty"
+                  ? td("College Demo Mode (Faculty): Session & portal records persist locally in browser storage; assignment emails dispatch via Resend Edge Function.")
+                  : td("College Demo Mode (Student): Local demonstration session with hashed local credentials (not production auth).")}
+              </span>
+            </div>
 
             {/* Mode Switcher Tabs (Login vs Register) */}
             {mode !== "forgot" ? (
@@ -457,7 +464,11 @@ export default function LoginPage({ initialMode = "login" }) {
                         type="text"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        placeholder="e.g. alex.sharma@unisphere.edu"
+                        placeholder={
+                          roleParam === "faculty"
+                            ? "e.g. ananya.sharma@unisphere.edu"
+                            : "e.g. aarav@gmail.com or 101"
+                        }
                         className="auth-input"
                         required
                       />
@@ -501,8 +512,12 @@ export default function LoginPage({ initialMode = "login" }) {
                     </div>
                   </div>
 
-                  <button type="submit" className="auth-primary-btn">
-                    <span>{t("auth.submitSignIn", "Sign In to Dashboard")}</span>
+                  <button type="submit" disabled={isSubmitting} className="auth-primary-btn">
+                    <span>
+                      {isSubmitting
+                        ? td("Signing In...")
+                        : t("auth.submitSignIn", "Sign In to Dashboard")}
+                    </span>
                     <ArrowRight size={16} />
                   </button>
                 </form>
@@ -531,12 +546,14 @@ export default function LoginPage({ initialMode = "login" }) {
               <div>
                 <div>
                   <h1 className="auth-title">
-                    {roleParam === "faculty" ? td("Create Faculty Account") : td("Create Student Account")}
+                    {roleParam === "faculty"
+                      ? td("Create Faculty Account")
+                      : td("Create Student Account")}
                   </h1>
                   <p className="auth-subtitle">
                     {roleParam === "faculty"
-                      ? td("Enter your credentials to register your teacher profile in UniSphere.")
-                      : td("Enter your real details to enroll your profile in UniSphere.")}
+                      ? td("Enter your details to create a local faculty demo profile.")
+                      : td("Enter your details to enroll a local student demo profile.")}
                   </p>
                 </div>
 
@@ -554,7 +571,7 @@ export default function LoginPage({ initialMode = "login" }) {
                           type="text"
                           value={name}
                           onChange={(e) => setName(e.target.value)}
-                          placeholder={roleParam === "faculty" ? "e.g. Dr. Rajesh Verma" : "e.g. Alex Sharma"}
+                          placeholder={roleParam === "faculty" ? "e.g. Dr. Rajesh Verma" : "e.g. Aarav Sharma"}
                           className="auth-input sm"
                           required
                         />
@@ -573,7 +590,7 @@ export default function LoginPage({ initialMode = "login" }) {
                           type="text"
                           value={rollNo}
                           onChange={(e) => setRollNo(e.target.value)}
-                          placeholder={roleParam === "faculty" ? "e.g. FAC-CSE-104" : "e.g. 2024-CSE-042"}
+                          placeholder={roleParam === "faculty" ? "e.g. FAC-CSE-104" : "e.g. 101 or 2024-CSE-101"}
                           className="auth-input sm"
                           required
                         />
@@ -581,7 +598,7 @@ export default function LoginPage({ initialMode = "login" }) {
                     </div>
                   </div>
 
-                  <div className="auth-grid-2">
+                  <div className={roleParam === "faculty" ? "auth-field" : "auth-grid-2"}>
                     <div className="auth-field">
                       <label className="auth-label">{td("Department")}</label>
                       <select
@@ -598,6 +615,26 @@ export default function LoginPage({ initialMode = "login" }) {
                       </select>
                     </div>
 
+                    {roleParam !== "faculty" && (
+                      <div className="auth-field">
+                        <label className="auth-label">{td("Class / Group Section *")}</label>
+                        <select
+                          value={classId}
+                          onChange={(e) => setClassId(e.target.value)}
+                          className="auth-select"
+                          required
+                        >
+                          {availableClasses.map((cls) => (
+                            <option key={cls.id} value={cls.id}>
+                              {cls.id} • {cls.section || cls.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+                  </div>
+
+                  {roleParam !== "faculty" && (
                     <div className="auth-field">
                       <label className="auth-label">{td("Semester")}</label>
                       <select
@@ -614,10 +651,10 @@ export default function LoginPage({ initialMode = "login" }) {
                         <option value="7th/8th Semester">{td("7th / 8th Semester")}</option>
                       </select>
                     </div>
-                  </div>
+                  )}
 
                   <div className="auth-field">
-                    <label className="auth-label">{td("Campus Email *")}</label>
+                    <label className="auth-label">{td("Email Address *")}</label>
                     <div className="auth-input-container">
                       <div className="auth-input-icon">
                         <Mail size={15} />
@@ -626,7 +663,7 @@ export default function LoginPage({ initialMode = "login" }) {
                         type="email"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        placeholder="alex.sharma@unisphere.edu"
+                        placeholder="you@domain.com"
                         className="auth-input sm"
                         required
                       />
@@ -678,8 +715,12 @@ export default function LoginPage({ initialMode = "login" }) {
                     </div>
                   </div>
 
-                  <button type="submit" className="auth-primary-btn sm">
-                    <span>{td("Complete Enrollment & Enter Portal")}</span>
+                  <button type="submit" disabled={isSubmitting} className="auth-primary-btn sm">
+                    <span>
+                      {isSubmitting
+                        ? td("Creating Account...")
+                        : td("Complete Enrollment & Enter Portal")}
+                    </span>
                     <ArrowRight size={15} />
                   </button>
                 </form>
@@ -693,8 +734,8 @@ export default function LoginPage({ initialMode = "login" }) {
                   <h1 className="auth-title">{td("Reset Password")}</h1>
                   <p className="auth-subtitle">
                     {forgotStep === 1
-                      ? td("Enter your university email to receive a recovery code.")
-                      : td("Enter the verification code sent to your campus inbox.")}
+                      ? td("Enter your campus email or roll number to start demo recovery.")
+                      : td("Use the demo verification code below to choose a new password.")}
                   </p>
                 </div>
 
@@ -725,8 +766,8 @@ export default function LoginPage({ initialMode = "login" }) {
                 ) : (
                   <form onSubmit={handleResetPasswordSubmit} className="auth-form">
                     <div className="auth-info-card">
-                      <span>{td("Code dispatched to:")} </span>
-                      <strong>{resetEmail || "your email"}</strong>
+                      <span>{td("Demo recovery initialized for:")} </span>
+                      <strong>{resetEmail || "your account"}</strong>
                       <div className="auth-info-hint">
                         💡 {td("Test helper: Demo OTP is")} <strong>482910</strong>
                       </div>
@@ -775,8 +816,8 @@ export default function LoginPage({ initialMode = "login" }) {
                       </div>
                     </div>
 
-                    <button type="submit" className="auth-primary-btn">
-                      <span>{td("Update Password & Log In")}</span>
+                    <button type="submit" disabled={isSubmitting} className="auth-primary-btn">
+                      <span>{isSubmitting ? td("Updating...") : td("Update Password & Log In")}</span>
                       <ArrowRight size={16} />
                     </button>
                   </form>
@@ -789,7 +830,7 @@ export default function LoginPage({ initialMode = "login" }) {
 
       {/* Footer Strip */}
       <footer className="auth-footer">
-        <span>{td("UNISPHERE Academic Suite • Campus Operating System")}</span>
+        <span>{td("UNISPHERE Academic Suite • College Demo Operating System")}</span>
       </footer>
     </div>
   );
