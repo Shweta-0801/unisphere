@@ -7,12 +7,14 @@ import AttendanceCalendar from "./AttendanceCalendar";
 import AttendanceStats from "./AttendanceStats";
 import {
   classesList as fallbackClassesList,
+  loadRollCallSessions,
+  saveClassRollCallSession,
   getTeacherDashboardStats
 } from "../../data/teacherDashboardData";
 import {
   fetchClassesFromSupabase,
   fetchAttendanceRoster,
-  persistStudentAttendance
+  syncStudentsAfterRollCall
 } from "../../services/attendanceService";
 import "./AttendanceManagement.css";
 
@@ -22,6 +24,7 @@ export default function AttendanceManagement() {
   const [selectedClass, setSelectedClass] = useState(fallbackClassesList[0]);
 
   const [students, setStudents] = useState([]);
+  const [rollCallSessions, setRollCallSessions] = useState(() => loadRollCallSessions());
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
 
@@ -38,6 +41,7 @@ export default function AttendanceManagement() {
         setSelectedClass((prev) => (names.includes(prev) ? prev : names[0]));
       }
       setStudents(rosterRows);
+      setRollCallSessions(loadRollCallSessions());
     } catch (err) {
       console.error("Failed to load Attendance Register:", err);
       setLoadError(err?.message || "Unable to load Attendance Register.");
@@ -50,81 +54,34 @@ export default function AttendanceManagement() {
     Promise.resolve().then(() => refreshFromStore());
   }, [refreshFromStore]);
 
-  // Listen to cross-component sync
+  // Listen to cross-component / cross-tab updates in teacher attendance & enrollment
   useEffect(() => {
     const handleSync = () => {
       refreshFromStore();
     };
     window.addEventListener("unisphere:roster-updated", handleSync);
+    window.addEventListener("unisphere:student-enrolled", handleSync);
+    window.addEventListener("unisphere:student-removed", handleSync);
     window.addEventListener("storage", handleSync);
     return () => {
       window.removeEventListener("unisphere:roster-updated", handleSync);
+      window.removeEventListener("unisphere:student-enrolled", handleSync);
+      window.removeEventListener("unisphere:student-removed", handleSync);
       window.removeEventListener("storage", handleSync);
     };
   }, [refreshFromStore]);
 
   const stats = getTeacherDashboardStats(students);
 
-  // Update attendance for a single student
-  const handleUpdateAttendance = async (studentId, forceStatus) => {
-    let targetStudent = null;
-    let newPresent = 0;
-
-    setStudents((prev) =>
-      prev.map((st) => {
-        if (st.id === studentId) {
-          if (forceStatus === true) {
-            newPresent = Math.min(st.attendance.total, st.attendance.present + 1);
-          } else if (forceStatus === false) {
-            newPresent = Math.max(0, st.attendance.present - 1);
-          } else {
-            newPresent =
-              st.attendance.present < st.attendance.total
-                ? st.attendance.present + 1
-                : Math.max(0, st.attendance.present - 1);
-          }
-          targetStudent = st;
-          return {
-            ...st,
-            attendance: {
-              ...st.attendance,
-              present: newPresent
-            }
-          };
-        }
-        return st;
-      })
-    );
-
-    if (targetStudent) {
-      try {
-        await persistStudentAttendance({
-          studentId: targetStudent.id,
-          classId: targetStudent.classId || targetStudent.className,
-          present: newPresent,
-          total: targetStudent.attendance.total
-        });
-      } catch (err) {
-        console.error("Attendance update error:", err);
-        setLoadError(err?.message || "Failed to save attendance change.");
-        refreshFromStore();
-      }
+  // Save roll call attendance session for a specific class and date and keep unified student roster synced
+  const handleSaveAttendance = (className, date, statusByStudentId) => {
+    const result = saveClassRollCallSession(students, className, date, statusByStudentId);
+    if (result.ok) {
+      const synced = syncStudentsAfterRollCall(result.students);
+      setStudents(synced);
+      setRollCallSessions(result.sessions);
     }
-  };
-
-  // Persist current roll-call totals for a class
-  const handleSaveAttendance = async (className) => {
-    const classStudents = students.filter((s) => s.className === className);
-    await Promise.all(
-      classStudents.map((st) =>
-        persistStudentAttendance({
-          studentId: st.id,
-          classId: st.classId || st.className,
-          present: st.attendance.present,
-          total: st.attendance.total
-        })
-      )
-    );
+    return result;
   };
 
   return (
@@ -199,8 +156,8 @@ export default function AttendanceManagement() {
                 students={students}
                 classes={classNames}
                 selectedClass={selectedClass}
+                rollCallSessions={rollCallSessions}
                 onSelectClass={setSelectedClass}
-                onUpdateAttendance={handleUpdateAttendance}
                 onSaveAttendance={handleSaveAttendance}
                 onRefreshRoster={refreshFromStore}
               />
@@ -210,6 +167,7 @@ export default function AttendanceManagement() {
               <AttendanceCalendar
                 students={students}
                 selectedClass={selectedClass}
+                rollCallSessions={rollCallSessions}
                 onSelectClass={setSelectedClass}
               />
             )}

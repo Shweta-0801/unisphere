@@ -811,10 +811,15 @@ export function getClassMetrics(students, className) {
   const lowestMarks = Math.min(...marksList);
   const passCount = marksList.filter((m) => m >= 40).length;
 
+  const lecturesHeld = classStudents.reduce(
+    (max, s) => Math.max(max, s.attendance?.total || 0),
+    0
+  );
+
   return {
     className,
     totalStudents,
-    lecturesHeld: 18,
+    lecturesHeld,
     avgAttendance,
     shortageCount,
     avgMarks,
@@ -830,13 +835,19 @@ export function getClassMetrics(students, className) {
 export function getTeacherDashboardStats(students) {
   const totalStudents = students.length;
   const totalClasses = classesList.length;
-  const lecturesPerClass = 18;
-  const totalLecturesConducted = totalClasses * lecturesPerClass;
+  const classLectures = classesList.map((cls) => {
+    const clsStudents = getStudentsByClass(students, cls);
+    return clsStudents.reduce((max, s) => Math.max(max, s.attendance?.total || 0), 0);
+  });
+  const totalLecturesConducted = classLectures.reduce((sum, n) => sum + n, 0);
+  const lecturesPerClass = totalClasses > 0 ? Math.round(totalLecturesConducted / totalClasses) : 0;
 
   // Cumulative Attendance
   const totalAttended = students.reduce((sum, s) => sum + s.attendance.present, 0);
   const totalPossible = students.reduce((sum, s) => sum + s.attendance.total, 0);
-  const overallAvgAttendance = Number(((totalAttended / totalPossible) * 100).toFixed(1));
+  const overallAvgAttendance = totalPossible > 0
+    ? Number(((totalAttended / totalPossible) * 100).toFixed(1))
+    : 0;
 
   const studentsBelow75 = students.filter((s) => {
     const pct = calculateAttendancePercentage(s.attendance.present, s.attendance.total);
@@ -845,9 +856,11 @@ export function getTeacherDashboardStats(students) {
 
   // Cumulative Marks
   const allMarks = students.map((s) => calculateTotalMarks(s.marks));
-  const overallAvgMarks = Number((allMarks.reduce((a, b) => a + b, 0) / totalStudents).toFixed(1));
-  const overallHighest = Math.max(...allMarks);
-  const overallLowest = Math.min(...allMarks);
+  const overallAvgMarks = totalStudents > 0
+    ? Number((allMarks.reduce((a, b) => a + b, 0) / totalStudents).toFixed(1))
+    : 0;
+  const overallHighest = allMarks.length > 0 ? Math.max(...allMarks) : 0;
+  const overallLowest = allMarks.length > 0 ? Math.min(...allMarks) : 0;
   const totalPassed = allMarks.filter((m) => m >= 40).length;
   const needingImprovement = allMarks.filter((m) => m < 45).length;
 
@@ -873,16 +886,137 @@ export function getTeacherDashboardStats(students) {
 // Ensures updates made during teacher viva demonstration persist reliably
 // ============================================================================
 const STORAGE_KEY_STUDENTS = "unisphere_teacher_students_v2";
+export const STORAGE_KEY_ROLL_CALLS = "unisphere_faculty_roll_calls_v1";
 
 export function loadStoredStudents() {
   return loadFromStorage(STORAGE_KEY_STUDENTS, initialStudents);
 }
 
 export function saveStoredStudents(students) {
-  saveToStorage(STORAGE_KEY_STUDENTS, students);
+  const saved = saveToStorage(STORAGE_KEY_STUDENTS, students);
+  if (!saved) return false;
   try {
     window.dispatchEvent(new Event("storage"));
   } catch (err) {
     console.error("Storage event error:", err);
   }
+  return true;
+}
+
+export function getRollCallSessionKey(className, date) {
+  return `${className}::${date}`;
+}
+
+export function loadRollCallSessions() {
+  const loaded = loadFromStorage(STORAGE_KEY_ROLL_CALLS, {});
+  return loaded && typeof loaded === "object" && !Array.isArray(loaded) ? loaded : {};
+}
+
+/**
+ * Save or update a roll call session for a specific class and date.
+ * - First save for (className, date): increments `total` by 1 for every student in class,
+ *   and increments `present` by 1 only for students marked "Present".
+ * - Re-saving an existing (className, date): adjusts `present` (+1/-1) only for students
+ *   whose status changed since the previous save for that date, without double-counting `total`.
+ */
+export function saveClassRollCallSession(students, className, date, statusByStudentId) {
+  if (!className || !date) {
+    return { ok: false, error: "Please select both a class section and a roll call date." };
+  }
+
+  const classStudents = getStudentsByClass(students, className);
+  if (classStudents.length === 0) {
+    return { ok: false, error: `No enrolled students found in ${className}.` };
+  }
+
+  const sessions = loadRollCallSessions();
+  const sessionKey = getRollCallSessionKey(className, date);
+  const existingSession = sessions[sessionKey] || null;
+  const prevRecords = existingSession?.records || {};
+  const isUpdate = Boolean(existingSession);
+
+  const normalizedRecords = {};
+  let presentCount = 0;
+  let absentCount = 0;
+
+  classStudents.forEach((st) => {
+    const status = statusByStudentId[st.id] === "Absent" ? "Absent" : "Present";
+    normalizedRecords[st.id] = status;
+    if (status === "Present") presentCount += 1;
+    else absentCount += 1;
+  });
+
+  const updatedStudents = students.map((st) => {
+    if (st.className !== className) return st;
+
+    const nextStatus = normalizedRecords[st.id];
+    const prevStatus = prevRecords[st.id];
+    const currentPresent = st.attendance?.present || 0;
+    const currentTotal = st.attendance?.total || 0;
+
+    if (!isUpdate || prevStatus === undefined) {
+      const nextTotal = currentTotal + 1;
+      const nextPresent = nextStatus === "Present" ? currentPresent + 1 : currentPresent;
+      return {
+        ...st,
+        attendance: {
+          ...st.attendance,
+          present: nextPresent,
+          total: nextTotal
+        }
+      };
+    }
+
+    if (prevStatus === nextStatus) {
+      return st;
+    }
+
+    const delta = nextStatus === "Present" ? 1 : -1;
+    const nextPresent = Math.min(currentTotal, Math.max(0, currentPresent + delta));
+    return {
+      ...st,
+      attendance: {
+        ...st.attendance,
+        present: nextPresent,
+        total: currentTotal
+      }
+    };
+  });
+
+  const sessionRecord = {
+    id: sessionKey,
+    className,
+    date,
+    records: normalizedRecords,
+    presentCount,
+    absentCount,
+    totalStudents: classStudents.length,
+    savedAt: existingSession?.savedAt || new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  };
+
+  const nextSessions = {
+    ...sessions,
+    [sessionKey]: sessionRecord
+  };
+
+  const savedSessionsOk = saveToStorage(STORAGE_KEY_ROLL_CALLS, nextSessions);
+  if (!savedSessionsOk) {
+    return { ok: false, error: "Failed to save roll call session to browser storage." };
+  }
+
+  const savedStudentsOk = saveStoredStudents(updatedStudents);
+  if (!savedStudentsOk) {
+    // Roll back session record so totals and session history never diverge
+    saveToStorage(STORAGE_KEY_ROLL_CALLS, sessions);
+    return { ok: false, error: "Failed to persist updated student attendance totals." };
+  }
+
+  return {
+    ok: true,
+    isUpdate,
+    students: updatedStudents,
+    sessions: nextSessions,
+    session: sessionRecord
+  };
 }

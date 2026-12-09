@@ -1,4 +1,3 @@
-import React from "react";
 import {
   Users,
   CalendarCheck,
@@ -9,8 +8,7 @@ import {
   Sparkles,
   CheckCircle2,
   Clock,
-  TrendingUp,
-  FileSpreadsheet
+  TrendingUp
 } from "lucide-react";
 import { teacherProfile, classesList, getClassMetrics } from "../../data/teacherDashboardData";
 import { useAuth } from "../../context/AuthContext";
@@ -103,7 +101,7 @@ export default function AttendanceOverview({
               <span className="tchr-stat-value">{stats.totalStudents}</span>
               <span className="tchr-stat-subtext">{td("Enrolled")}</span>
             </div>
-            <p className="tchr-stat-desc">{td("20 students per class cohort")}</p>
+            <p className="tchr-stat-desc">{td(`Across ${stats.totalClasses} active class cohorts`)}</p>
           </div>
         </div>
 
@@ -181,7 +179,7 @@ export default function AttendanceOverview({
             className="tchr-btn-secondary"
           >
             <Clock size={15} />
-            <span>18-Lecture Schedule</span>
+            <span>Lecture Schedule ({stats.lecturesPerClass} Avg/Sec)</span>
           </button>
 
           <button
@@ -297,7 +295,7 @@ export default function AttendanceOverview({
             onClick={() => onTabChange("calendar")}
             className="tchr-link-btn"
           >
-            <span>View All 18 Lectures</span>
+            <span>View Lecture History</span>
             <ArrowRight size={14} />
           </button>
         </div>

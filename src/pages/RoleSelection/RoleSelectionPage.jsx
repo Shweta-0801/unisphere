@@ -177,7 +177,7 @@ export default function RoleSelectionPage() {
                 </div>
                 <div className="role-feature-item">
                   <CheckCircle2 size={14} className="feature-check-icon" />
-                  <span>{td("Real-Time Student Attendance Sync")}</span>
+                  <span>{td("Section-Wise Roll Call & Lecture History")}</span>
                 </div>
               </div>
 

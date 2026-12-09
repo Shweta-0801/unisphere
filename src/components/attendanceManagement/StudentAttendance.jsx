@@ -16,13 +16,15 @@ import {
   Download,
   Lock,
   RefreshCw,
-  X
+  X,
+  Info
 } from "lucide-react";
 import {
   teacherProfile,
   classesList as fallbackClassesList,
   calculateAttendancePercentage,
-  getStudentsByClass
+  getStudentsByClass,
+  getRollCallSessionKey
 } from "../../data/teacherDashboardData";
 import { useAuth } from "../../context/AuthContext";
 import {
@@ -39,8 +41,8 @@ export default function StudentAttendance({
   students,
   classes = fallbackClassesList,
   selectedClass,
+  rollCallSessions = {},
   onSelectClass,
-  onUpdateAttendance,
   onSaveAttendance,
   onRefreshRoster
 }) {
@@ -52,8 +54,16 @@ export default function StudentAttendance({
   const [rollCallDate, setRollCallDate] = useState(() => {
     return new Date().toISOString().split("T")[0];
   });
-  const [notification, setNotification] = useState("");
-  const [errorToast, setErrorToast] = useState("");
+  // Draft overrides keyed by `${className}::${date}` -> { [studentId]: "Present" | "Absent" }
+  const [draftBySession, setDraftBySession] = useState({});
+  const [notification, setNotification] = useState(null); // { message, type: "success" | "error" | "info" }
+
+  const showToast = (message, type = "success") => {
+    setNotification({ message, type });
+    setTimeout(() => {
+      setNotification((prev) => (prev?.message === message ? null : prev));
+    }, 4500);
+  };
 
   // Add / Edit Student Modal State
   const [studentModalMode, setStudentModalMode] = useState(null); // null | "add" | "edit"
@@ -86,15 +96,34 @@ export default function StudentAttendance({
   const totalDemoEmailCount = students.filter((s) => Boolean(s.email) && s.emailIsDemo).length;
   const totalMissingEmailCount = students.filter((s) => !s.email).length;
 
-  const showToastMsg = (msg) => {
-    setNotification(msg);
-    setTimeout(() => setNotification(""), 4000);
+  const sessionKey = getRollCallSessionKey(selectedClass, rollCallDate);
+  const existingSession = rollCallDate ? rollCallSessions[sessionKey] || null : null;
+  const sessionDraft = draftBySession[sessionKey] || {};
+  const hasUnsavedChanges = Object.keys(sessionDraft).length > 0;
+
+  // Saved sessions for the currently selected class (newest date first)
+  const savedClassDates = Object.values(rollCallSessions)
+    .filter((s) => s && s.className === selectedClass)
+    .sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+
+  const getStudentRollStatus = (studentId) => {
+    return sessionDraft[studentId] || existingSession?.records?.[studentId] || "Present";
   };
 
-  const showErrorMsg = (msg) => {
-    setErrorToast(msg);
-    setTimeout(() => setErrorToast(""), 5000);
+  // Build complete map of all students in selectedClass for saving
+  const buildFullSessionStatusMap = () => {
+    const map = {};
+    classStudents.forEach((st) => {
+      map[st.id] = getStudentRollStatus(st.id);
+    });
+    return map;
   };
+
+  const sessionPresentCount = classStudents.reduce(
+    (count, st) => count + (getStudentRollStatus(st.id) === "Present" ? 1 : 0),
+    0
+  );
+  const sessionAbsentCount = classStudents.length - sessionPresentCount;
 
   const filteredStudents = classStudents.filter((student) => {
     const query = searchQuery.toLowerCase().trim();
@@ -124,24 +153,67 @@ export default function StudentAttendance({
     return 0;
   });
 
-  const handleMarkAll = (status) => {
-    classStudents.forEach((st) => {
-      if (status === "present" && st.attendance.present < st.attendance.total) {
-        onUpdateAttendance(st.id, true);
-      } else if (status === "absent" && st.attendance.present > 0) {
-        onUpdateAttendance(st.id, false);
+  // Stage Present / Absent status for a single student for (selectedClass, rollCallDate)
+  const handleSetStudentStatus = (studentId, status) => {
+    if (!rollCallDate) {
+      showToast("Please choose a roll call date before marking attendance.", "error");
+      return;
+    }
+    setDraftBySession((prev) => ({
+      ...prev,
+      [sessionKey]: {
+        ...(prev[sessionKey] || {}),
+        [studentId]: status
       }
-    });
-    showToastMsg(`Updated all students in ${selectedClass} as ${status}!`);
+    }));
   };
 
-  const handleSave = async () => {
-    try {
-      await onSaveAttendance(selectedClass, rollCallDate);
-      showToastMsg(`Attendance for ${selectedClass} on ${rollCallDate} successfully recorded and synced.`);
-    } catch (err) {
-      showErrorMsg(err?.message || "Failed to save attendance records.");
+  // Stage all Present or all Absent for (selectedClass, rollCallDate)
+  const handleMarkAll = (status) => {
+    if (!rollCallDate) {
+      showToast("Please choose a roll call date first.", "error");
+      return;
     }
+    const nextValue = status === "absent" ? "Absent" : "Present";
+    const batch = {};
+    classStudents.forEach((st) => {
+      batch[st.id] = nextValue;
+    });
+    setDraftBySession((prev) => ({
+      ...prev,
+      [sessionKey]: batch
+    }));
+    showToast(
+      `Staged all ${classStudents.length} students in ${selectedClass} as ${nextValue} for ${rollCallDate}. Click "Save Attendance" to record.`,
+      "info"
+    );
+  };
+
+  // Persist roll call for (selectedClass, rollCallDate)
+  const handleSave = () => {
+    if (!rollCallDate) {
+      showToast("Please select a valid roll call date before saving.", "error");
+      return;
+    }
+    const statusMap = buildFullSessionStatusMap();
+    const result = onSaveAttendance(selectedClass, rollCallDate, statusMap);
+
+    if (!result || !result.ok) {
+      showToast(result?.error || "Failed to save attendance record.", "error");
+      return;
+    }
+
+    setDraftBySession((prev) => {
+      const next = { ...prev };
+      delete next[sessionKey];
+      return next;
+    });
+
+    const actionWord = result.isUpdate ? "Updated" : "Recorded";
+    showToast(
+      `${actionWord} attendance for ${selectedClass} on ${rollCallDate} (${result.session.presentCount} Present, ${result.session.absentCount} Absent).`,
+      "success"
+    );
   };
 
   const openAddModal = () => {
@@ -185,7 +257,7 @@ export default function StudentAttendance({
           phone: formPhone.trim() || null,
           classId: formClassId
         });
-        showToastMsg(`Added ${formName.trim()} to ${formClassId}.`);
+        showToast(`Added ${formName.trim()} to ${formClassId}.`, "success");
       } else if (editingStudent) {
         await updateStudentInAttendanceRegister({
           studentId: editingStudent.id,
@@ -199,7 +271,7 @@ export default function StudentAttendance({
           originalClassId: editingStudent.classId || editingStudent.className,
           targetClassId: formClassId
         });
-        showToastMsg(`Updated ${formName.trim()} in Attendance Register.`);
+        showToast(`Updated ${formName.trim()} in Attendance Register.`, "success");
       }
 
       setStudentModalMode(null);
@@ -219,12 +291,12 @@ export default function StudentAttendance({
     }
     try {
       await removeStudentFromClassMembership(student.id, selectedClass);
-      showToastMsg(`Removed ${student.name} from ${selectedClass}.`);
+      showToast(`Removed ${student.name} from ${selectedClass}.`, "success");
       if (onRefreshRoster) {
         await onRefreshRoster();
       }
     } catch (err) {
-      showErrorMsg(err?.message || "Unable to remove student from class.");
+      showToast(err?.message || "Unable to remove student from class.", "error");
     }
   };
 
@@ -277,8 +349,9 @@ export default function StudentAttendance({
       });
       setCsvImportResult(summary);
       setBatchEmailMap({});
-      showToastMsg(
-        `Saved ${summary.updatedCount} email address(es) matched by roll number.`
+      showToast(
+        `Saved ${summary.updatedCount} email address(es) matched by roll number.`,
+        "success"
       );
       if (onRefreshRoster) {
         await onRefreshRoster();
@@ -337,8 +410,9 @@ export default function StudentAttendance({
         overwriteUnverified
       });
       setCsvImportResult(summary);
-      showToastMsg(
-        `CSV import complete: ${summary.updatedCount} updated, ${summary.skippedVerifiedCount + summary.skippedExistingCount} preserved.`
+      showToast(
+        `CSV import complete: ${summary.updatedCount} updated, ${summary.skippedVerifiedCount + summary.skippedExistingCount} preserved.`,
+        "success"
       );
       if (onRefreshRoster) {
         await onRefreshRoster();
@@ -362,22 +436,25 @@ export default function StudentAttendance({
     if (onRefreshRoster) {
       await onRefreshRoster();
     }
-    showToastMsg("Restored 80 default Attendance Register demo students in localStorage.");
+    showToast("Restored 80 default Attendance Register demo students in localStorage.", "success");
   };
 
   return (
     <div className="tchr-students-att-view">
       {notification && (
-        <div className="tchr-alert-toast">
-          <CheckCircle2 size={16} className="text-success" />
-          <span>{notification}</span>
-        </div>
-      )}
-
-      {errorToast && (
-        <div className="tchr-alert-toast" style={{ borderColor: "#B4233C", color: "#B4233C" }}>
-          <AlertTriangle size={16} />
-          <span>{errorToast}</span>
+        <div
+          role={notification.type === "error" ? "alert" : "status"}
+          aria-live={notification.type === "error" ? "assertive" : "polite"}
+          className={`tchr-alert-toast ${
+            notification.type === "error" ? "tchr-alert-toast--error" : ""
+          }`}
+        >
+          {notification.type === "error" ? (
+            <AlertTriangle size={16} className="text-danger" />
+          ) : (
+            <CheckCircle2 size={16} className="text-success" />
+          )}
+          <span>{notification.message}</span>
         </div>
       )}
 
@@ -398,7 +475,7 @@ export default function StudentAttendance({
           <span className="tchr-pills-label">Select Class:</span>
           <div className="tchr-pills-group">
             {availableClasses.map((cls) => {
-              const count = students.filter((s) => s.className === cls).length;
+              const count = getStudentsByClass(students, cls).length;
               return (
                 <button
                   key={cls}
@@ -482,7 +559,7 @@ export default function StudentAttendance({
                 type="button"
                 onClick={() => handleMarkAll("present")}
                 className="tchr-btn-mark-all-pres"
-                title="Increment present count for all students in section"
+                title="Mark all students in section as Present for the selected date"
               >
                 <CheckCircle2 size={13} />
                 <span>All Present</span>
@@ -492,7 +569,7 @@ export default function StudentAttendance({
                 type="button"
                 onClick={() => handleMarkAll("absent")}
                 className="tchr-btn-mark-all-abs"
-                title="Mark all students as absent"
+                title="Mark all students in section as Absent for the selected date"
               >
                 <XCircle size={13} />
                 <span>All Absent</span>
@@ -504,17 +581,61 @@ export default function StudentAttendance({
                 className="tchr-btn-save-records"
               >
                 <Save size={14} />
-                <span>Save Attendance</span>
+                <span>{existingSession ? "Update Attendance" : "Save Attendance"}</span>
               </button>
             </div>
           </div>
         </div>
 
+        {/* Session Status & Scope Note */}
+        <div className="tchr-session-status-row">
+          <div className="tchr-session-status-left">
+            <span className={`tchr-session-pill ${existingSession ? "is-saved" : "is-draft"}`}>
+              {existingSession
+                ? `Saved session for ${selectedClass} (${rollCallDate})${hasUnsavedChanges ? " • Unsaved edits" : ""}`
+                : `New roll call for ${selectedClass} (${rollCallDate || "No date"})`}
+            </span>
+            <span className="tchr-session-counts">
+              Session Tally: <strong className="text-success">{sessionPresentCount} Present</strong> •{" "}
+              <strong className="text-danger">{sessionAbsentCount} Absent</strong>
+            </span>
+          </div>
+
+          <span className="tchr-scope-note">
+            <Info size={12} />
+            <span>Saved to faculty register by class &amp; date (independent of student self-tracking).</span>
+          </span>
+        </div>
+
+        {/* Saved Roll Call Dates Quick Chips */}
+        {savedClassDates.length > 0 && (
+          <div className="tchr-saved-dates-row">
+            <span className="tchr-control-label">Saved Dates ({selectedClass}):</span>
+            <div className="tchr-saved-dates-chips">
+              {savedClassDates.slice(0, 6).map((sess) => (
+                <button
+                  key={sess.id}
+                  type="button"
+                  onClick={() => setRollCallDate(sess.date)}
+                  className={`tchr-saved-date-chip ${sess.date === rollCallDate ? "active" : ""}`}
+                >
+                  <span>{sess.date}</span>
+                  <span className="tchr-saved-date-tally">
+                    {sess.presentCount}/{sess.totalStudents}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Search, Filter, Sort Row */}
         <div className="tchr-controls-row-bottom">
           <div className="tchr-search-input-wrap">
             <Search size={15} className="tchr-search-icon" />
             <input
               type="text"
+              aria-label={`Search students in ${selectedClass}`}
               placeholder={`Search in ${selectedClass} by name, roll no, or email...`}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -523,6 +644,7 @@ export default function StudentAttendance({
             {searchQuery && (
               <button
                 type="button"
+                aria-label="Clear search"
                 onClick={() => setSearchQuery("")}
                 className="tchr-search-clear-btn"
               >
@@ -534,6 +656,7 @@ export default function StudentAttendance({
           <div className="tchr-filter-select-wrap">
             <Filter size={14} />
             <select
+              aria-label="Filter students by attendance standing"
               value={filterMode}
               onChange={(e) => setFilterMode(e.target.value)}
               className="tchr-filter-select"
@@ -552,6 +675,7 @@ export default function StudentAttendance({
           <div className="tchr-sort-select-wrap">
             <ArrowUpDown size={14} />
             <select
+              aria-label="Sort students"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
               className="tchr-filter-select"
@@ -580,24 +704,25 @@ export default function StudentAttendance({
           <table className="tchr-data-table">
             <thead>
               <tr>
-                <th style={{ width: "90px" }}>Roll No.</th>
-                <th>Student Name &amp; Email</th>
-                <th style={{ width: "100px", textAlign: "center" }}>Held</th>
-                <th style={{ width: "90px", textAlign: "center" }}>Present</th>
-                <th style={{ width: "90px", textAlign: "center" }}>Absent</th>
-                <th style={{ width: "170px" }}>Attendance %</th>
-                <th style={{ width: "120px", textAlign: "center" }}>Status</th>
-                <th style={{ width: "120px", textAlign: "center" }}>Roll Call</th>
-                <th style={{ width: "100px", textAlign: "center" }}>Manage</th>
+                <th scope="col" style={{ width: "90px" }}>Roll No.</th>
+                <th scope="col">Student Name &amp; Email</th>
+                <th scope="col" style={{ width: "110px", textAlign: "center" }}>Classes Held</th>
+                <th scope="col" style={{ width: "95px", textAlign: "center" }}>Present</th>
+                <th scope="col" style={{ width: "95px", textAlign: "center" }}>Absent</th>
+                <th scope="col" style={{ width: "170px" }}>Attendance %</th>
+                <th scope="col" style={{ width: "120px", textAlign: "center" }}>Standing</th>
+                <th scope="col" style={{ width: "165px", textAlign: "center" }}>Roll Call ({rollCallDate || "Date"})</th>
+                <th scope="col" style={{ width: "100px", textAlign: "center" }}>Manage</th>
               </tr>
             </thead>
             <tbody>
               {sortedStudents.map((student) => {
                 const held = student.attendance.total;
                 const present = student.attendance.present;
-                const absent = held - present;
+                const absent = Math.max(0, held - present);
                 const pct = calculateAttendancePercentage(present, held);
                 const isShortage = pct < 75;
+                const rollStatus = getStudentRollStatus(student.id);
 
                 return (
                   <tr key={`${student.className}-${student.id}`} className={isShortage ? "row-warning" : ""}>
@@ -708,23 +833,24 @@ export default function StudentAttendance({
                       )}
                     </td>
 
+                    {/* Interactive Roll Call Present / Absent Buttons */}
                     <td style={{ textAlign: "center" }}>
-                      <div className="tchr-toggle-actions-cell">
+                      <div className="tchr-toggle-actions-cell" role="group" aria-label={`Roll call for ${student.name}`}>
                         <button
                           type="button"
-                          onClick={() => onUpdateAttendance(student.id, true)}
-                          className={`tchr-btn-toggle-pres ${present >= held ? "disabled" : ""}`}
-                          title="Record Present"
+                          aria-pressed={rollStatus === "Present"}
+                          onClick={() => handleSetStudentStatus(student.id, "Present")}
+                          className={`tchr-btn-toggle-pres ${rollStatus === "Present" ? "is-selected" : ""}`}
                         >
-                          +P
+                          Present
                         </button>
                         <button
                           type="button"
-                          onClick={() => onUpdateAttendance(student.id, false)}
-                          className={`tchr-btn-toggle-abs ${present <= 0 ? "disabled" : ""}`}
-                          title="Record Absent"
+                          aria-pressed={rollStatus === "Absent"}
+                          onClick={() => handleSetStudentStatus(student.id, "Absent")}
+                          className={`tchr-btn-toggle-abs ${rollStatus === "Absent" ? "is-selected" : ""}`}
                         >
-                          -A
+                          Absent
                         </button>
                       </div>
                     </td>

@@ -787,3 +787,10 @@ export function resetDemoRegisterData() {
   broadcastRosterUpdate({ action: "reset_demo" });
   return freshStudents;
 }
+
+export function syncStudentsAfterRollCall(updatedStudents) {
+  if (!Array.isArray(updatedStudents)) return [];
+  const written = writeStudentsStore(updatedStudents);
+  broadcastRosterUpdate({ action: "roll_call_saved" });
+  return written;
+}

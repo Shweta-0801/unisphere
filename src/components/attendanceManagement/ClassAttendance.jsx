@@ -1,5 +1,4 @@
-import React from "react";
-import { Users, CalendarCheck, CheckCircle2, AlertTriangle, ArrowRight, BookOpen } from "lucide-react";
+import { CalendarCheck, CheckCircle2, ArrowRight } from "lucide-react";
 import { teacherProfile, classesList, getClassMetrics } from "../../data/teacherDashboardData";
 import { useAuth } from "../../context/AuthContext";
 import { useLanguage } from "../../context/LanguageContext";
@@ -114,7 +113,7 @@ export default function ClassAttendance({
                   className="tchr-deck-btn-secondary"
                 >
                   <CalendarCheck size={14} />
-                  <span>View 18 Lectures</span>
+                  <span>View {metrics.lecturesHeld} Lectures</span>
                 </button>
               </div>
             </div>
