@@ -1,9 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
+  ArrowLeft,
+  BookOpen,
   Calendar,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Compass,
+  FileText,
   Globe,
   Info,
   KeyRound,
@@ -23,8 +28,10 @@ import {
 } from "lucide-react";
 import AppLayout from "../../components/layout/AppLayout";
 import RoomDetailsModal from "../../components/groupStudy/RoomDetailsModal";
+import { useLanguage } from "../../context/LanguageContext";
 import { useLiveStudy } from "../../context/LiveStudyContext";
 import {
+  CATEGORY_CHIPS,
   MAX_ROOM_CAPACITY,
   MIN_ROOM_CAPACITY,
   SEMESTER_OPTIONS,
@@ -37,6 +44,7 @@ import {
   isRoomFull,
   isUserHostOfRoom,
   isUserMemberOfRoom,
+  matchesCategoryFilter,
   partitionDashboardRooms,
   validateNewGroupInput
 } from "../../utils/groupStudyStore";
@@ -72,6 +80,7 @@ function getCreatedTimestampMs(room) {
 
 export default function GroupStudyPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const { t, td } = useLanguage();
   const {
     user,
     identity,
@@ -93,6 +102,8 @@ export default function GroupStudyPage() {
     createNewRoom,
     cancelStudyRoom,
     submitJoinRequest,
+    toggleCircleMembership,
+    sendCircleMessage,
     expandMeeting
   } = useLiveStudy();
 
@@ -100,11 +111,19 @@ export default function GroupStudyPage() {
   const modalTitleInputRef = useRef(null);
   const exploreSectionRef = useRef(null);
 
+  // Browse vs Inline Study Circle Notes & Discussion Workspace
+  const [viewMode, setViewMode] = useState("browse"); // "browse" | "details"
+  const [selectedRoomId, setSelectedRoomId] = useState(() => rooms[0]?.id || "room-cs301");
+  const [docPage, setDocPage] = useState(() => rooms[0]?.defaultPage || 1);
+  const [circleChatInput, setCircleChatInput] = useState("");
+  const [circleChatError, setCircleChatError] = useState("");
+
   // My Study Rooms filter tab: "all" | "live" | "upcoming" | "past"
   const [myRoomsFilter, setMyRoomsFilter] = useState("all");
 
   // Explore Public Rooms Filters & Sort
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("All Circles");
   const [subjectFilter, setSubjectFilter] = useState("All");
   const [semesterFilter, setSemesterFilter] = useState("All");
   const [sortBy, setSortBy] = useState("relevant"); // "relevant" | "newest"
@@ -125,6 +144,7 @@ export default function GroupStudyPage() {
     semester: "",
     topic: "",
     description: "",
+    documentTitle: "",
     scheduledDate: getLocalDateInputDefault(),
     scheduledStartTime: getLocalTimeInputDefault(),
     scheduledEndTime: "",
@@ -264,11 +284,12 @@ export default function GroupStudyPage() {
     const q = searchQuery.toLowerCase().trim();
     const list = activeAndUpcoming.filter((room) => {
       if (room.visibility === "private") return false;
+      if (!matchesCategoryFilter(room, selectedCategory)) return false;
       if (subjectFilter !== "All" && room.subject !== subjectFilter) return false;
       if (semesterFilter !== "All" && room.semester !== semesterFilter) return false;
 
       if (q) {
-        const haystack = [room.title, room.subject, room.topic]
+        const haystack = [room.title, room.subject, room.topic, room.description, room.code, room.host]
           .filter(Boolean)
           .join(" ")
           .toLowerCase();
@@ -291,7 +312,24 @@ export default function GroupStudyPage() {
       });
     }
     return sorted;
-  }, [activeAndUpcoming, subjectFilter, semesterFilter, searchQuery, sortBy, nowMs]);
+  }, [activeAndUpcoming, selectedCategory, subjectFilter, semesterFilter, searchQuery, sortBy, nowMs]);
+
+  const workspaceRoom = useMemo(
+    () => rooms.find((r) => r.id === selectedRoomId) || rooms[0] || null,
+    [rooms, selectedRoomId]
+  );
+
+  const pageSection = useMemo(() => {
+    if (!workspaceRoom) return null;
+    return (
+      workspaceRoom.documentSections?.find((s) => s.page === docPage) ||
+      workspaceRoom.documentSections?.[0] || {
+        title: `Page ${docPage}: Study Material`,
+        text: workspaceRoom.description || "Collaborative notes for this study topic.",
+        insight: "Key concept review for semester exam."
+      }
+    );
+  }, [workspaceRoom, docPage]);
 
   const waitingRoom = useMemo(
     () => rooms.find((r) => r.id === waitingRoomId) || null,
@@ -329,6 +367,7 @@ export default function GroupStudyPage() {
       semester: "",
       topic: "",
       description: "",
+      documentTitle: "",
       scheduledDate: getLocalDateInputDefault(),
       scheduledStartTime: getLocalTimeInputDefault(),
       scheduledEndTime: "",
@@ -358,12 +397,39 @@ export default function GroupStudyPage() {
       return;
     }
 
-    createNewRoom(newRoomData);
+    const created = createNewRoom(newRoomData);
+    if (created?.id) {
+      setSelectedRoomId(created.id);
+      setDocPage(1);
+    }
     setShowCreateModal(false);
     setFormErrors({});
   };
 
+  const handleOpenNotesWorkspace = (room) => {
+    if (!room) return;
+    setSelectedRoomId(room.id);
+    setDocPage(room.defaultPage || 1);
+    setCircleChatError("");
+    setViewMode("details");
+  };
+
+  const handleSendWorkspaceMessage = (e) => {
+    e.preventDefault();
+    if (!workspaceRoom) return;
+    const res = sendCircleMessage(workspaceRoom.id, circleChatInput);
+    if (!res.ok) {
+      setCircleChatError(res.error || "Please enter a message before sending.");
+      return;
+    }
+    setCircleChatInput("");
+    setCircleChatError("");
+  };
+
   const handleScrollToExplore = () => {
+    if (viewMode !== "browse") {
+      setViewMode("browse");
+    }
     exploreSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
@@ -375,17 +441,20 @@ export default function GroupStudyPage() {
     const isFull = isRoomFull(room);
     const isCurrentlyOpen = activeMeetingRoom?.id === room.id;
 
+    const membershipDisabled =
+      scheduleInfo.isEnded || (!isJoined && !isHost && room.visibility === "public" && isFull);
+
     const primaryDisabled =
       !isCurrentlyOpen &&
       (scheduleInfo.isUpcoming || scheduleInfo.isEnded || (!isJoined && !isHost && isFull));
 
-    let primaryLabel = "Join";
+    let primaryLabel = "Join Live";
     if (isCurrentlyOpen) primaryLabel = "Continue";
     else if (scheduleInfo.isEnded) primaryLabel = room.cancelled ? "Cancelled" : "Ended";
     else if (scheduleInfo.isUpcoming) primaryLabel = "Upcoming";
     else if (!isJoined && !isHost && isFull) primaryLabel = "Room Full";
     else if (isHost && !room.hostPresent) primaryLabel = "Start";
-    else if (isJoined) primaryLabel = "Continue";
+    else if (isJoined) primaryLabel = "Enter Live";
 
     return (
       <article key={room.id} className="gs-room-card">
@@ -402,6 +471,7 @@ export default function GroupStudyPage() {
                 </>
               )}
             </span>
+            <span className="group-code-pill">{room.code}</span>
             <span
               className={`group-status-pill ${
                 scheduleInfo.isEnded
@@ -430,30 +500,77 @@ export default function GroupStudyPage() {
           </span>
         </div>
 
-        <h3 className="gs-card-title">{room.title}</h3>
+        <h3 className="gs-card-title">{td(room.title)}</h3>
         <p className="gs-card-meta-line">
-          <span className="gs-card-subject">{room.subject}</span>
+          <span className="gs-card-subject">{td(room.subject)}</span>
           <span aria-hidden="true">·</span>
-          <span>{room.topic}</span>
+          <span>{td(room.topic)}</span>
         </p>
 
+        {room.description && (
+          <p className="group-card-desc" style={{ margin: 0 }}>
+            {td(room.description)}
+          </p>
+        )}
+
         <div className="gs-card-details-list">
-          <span>Host: {room.host}</span>
-          {scheduleInfo.scheduledSummary && (
+          <span>
+            {t("groupStudy.host", "Host:")} {room.host}
+          </span>
+          {(scheduleInfo.scheduledSummary || room.schedule) && (
             <span className="gs-card-sched">
               <Calendar size={12} aria-hidden="true" />
-              <span>{scheduleInfo.scheduledSummary}</span>
+              <span>{scheduleInfo.scheduledSummary || td(room.schedule)}</span>
             </span>
           )}
         </div>
 
+        {room.documentTitle && (
+          <div className="group-resource-pill" style={{ marginBottom: 0 }}>
+            <FileText size={12} aria-hidden="true" />
+            <span>{td(room.documentTitle)}</span>
+          </div>
+        )}
+
         <div className="gs-card-actions">
+          <button
+            type="button"
+            onClick={() => handleOpenNotesWorkspace(room)}
+            className="btn-gs-secondary"
+            title="Open Study Notes & Circle Discussion"
+          >
+            <BookOpen size={13} aria-hidden="true" />
+            <span>{t("groupStudy.viewNotes", "View Notes")}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => toggleCircleMembership(room.id)}
+            disabled={membershipDisabled}
+            className={`btn-group-join ${isJoined ? "joined" : ""}`}
+            style={{
+              flex: 1,
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: "4px",
+              whiteSpace: "nowrap"
+            }}
+          >
+            {isJoined
+              ? t("groupStudy.joinedLeave", "✓ Joined")
+              : t("groupStudy.joinGroup", "+ Join Group")}
+          </button>
+
           <button
             type="button"
             onClick={() => setDetailsRoomId(room.id)}
             className="btn-gs-secondary"
+            style={{ flex: "0 0 auto", padding: "8px 10px" }}
+            title="View Meeting & Invite Details"
+            aria-label={`View details for ${room.title}`}
           >
-            View Details
+            <Info size={13} aria-hidden="true" />
           </button>
 
           {!scheduleInfo.isEnded && (
@@ -505,43 +622,69 @@ export default function GroupStudyPage() {
         {/* A. COMPACT PAGE HEADER */}
         <header className="gs-clean-header">
           <div className="gs-header-copy">
-            <h1 className="gs-page-title">Group Study</h1>
-            <p className="gs-page-subtitle">Study together, collaborate, and share knowledge.</p>
+            <div className="study-tag-row" style={{ marginBottom: "6px" }}>
+              <span className="study-badge">Academic Study Circles</span>
+              <span className="study-status">👥 {activeAndUpcoming.length} Active Circles</span>
+            </div>
+            <h1 className="gs-page-title">
+              {t("groupStudy.title", "Group Study Circles")}
+            </h1>
+            <p className="gs-page-subtitle">
+              {t(
+                "groupStudy.subtitle",
+                "Join peer-led study groups to revise difficult semester concepts, collaborate in live meetings, and discuss verified lecture notes."
+              )}
+            </p>
           </div>
 
-          {/* Compact Pomodoro Study Timer */}
-          <div className="gs-compact-pomo" aria-label="Focus timer">
-            <button
-              type="button"
-              onClick={() => switchTimerMode(timerMode === "focus" ? "break" : "focus")}
-              className={`gs-pomo-mode ${timerMode}`}
-              title="Switch Focus (25m) / Break (5m)"
-            >
-              {timerMode === "focus" ? "25m Focus" : "5m Break"}
-            </button>
-            <span className="gs-pomo-digits">{formatTimer(pomodoroSeconds)}</span>
-            <button
-              type="button"
-              onClick={() => setIsPomodoroRunning((r) => !r)}
-              className="gs-pomo-icon"
-              aria-label={isPomodoroRunning ? "Pause timer" : "Start timer"}
-              title={isPomodoroRunning ? "Pause timer" : "Start timer"}
-            >
-              {isPomodoroRunning ? <Pause size={13} /> : <Play size={13} />}
-            </button>
-            <button
-              type="button"
-              onClick={resetTimer}
-              className="gs-pomo-icon"
-              aria-label="Reset study timer"
-              title="Reset timer"
-            >
-              <RotateCcw size={13} />
-            </button>
+          <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+            {viewMode === "details" && (
+              <button
+                type="button"
+                onClick={() => setViewMode("browse")}
+                className="btn-back-to-groups"
+              >
+                <ArrowLeft size={14} aria-hidden="true" />
+                <span>{td("All Study Circles")}</span>
+              </button>
+            )}
+
+            {/* Compact Pomodoro Study Timer */}
+            <div className="gs-compact-pomo" aria-label="Focus timer">
+              <button
+                type="button"
+                onClick={() => switchTimerMode(timerMode === "focus" ? "break" : "focus")}
+                className={`gs-pomo-mode ${timerMode}`}
+                title="Switch Focus (25m) / Break (5m)"
+              >
+                {timerMode === "focus" ? "25m Focus" : "5m Break"}
+              </button>
+              <span className="gs-pomo-digits">{formatTimer(pomodoroSeconds)}</span>
+              <button
+                type="button"
+                onClick={() => setIsPomodoroRunning((r) => !r)}
+                className="gs-pomo-icon"
+                aria-label={isPomodoroRunning ? "Pause timer" : "Start timer"}
+                title={isPomodoroRunning ? "Pause timer" : "Start timer"}
+              >
+                {isPomodoroRunning ? <Pause size={13} /> : <Play size={13} />}
+              </button>
+              <button
+                type="button"
+                onClick={resetTimer}
+                className="gs-pomo-icon"
+                aria-label="Reset study timer"
+                title="Reset timer"
+              >
+                <RotateCcw size={13} />
+              </button>
+            </div>
           </div>
         </header>
 
-        {/* B. QUICK ACTIONS + JOIN BY CODE */}
+        {viewMode === "browse" && (
+          <>
+            {/* B. QUICK ACTIONS + JOIN BY CODE */}
         <section className="gs-quick-actions-row" aria-label="Quick actions">
           <button
             ref={createBtnRef}
@@ -735,6 +878,25 @@ export default function GroupStudyPage() {
             </div>
           </div>
 
+            {/* Subject Category Pills */}
+            <div className="group-study-subject-filters" role="group" aria-label="Filter circles by subject category">
+              {CATEGORY_CHIPS.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat)}
+                  className={`group-filter-chip ${selectedCategory === cat ? "active" : ""}`}
+                >
+                  {cat === "All Circles" && "📚 "}
+                  {cat === "Data Structures" && "🌳 "}
+                  {cat === "DBMS" && "🗄️ "}
+                  {cat === "Operating Systems" && "⚡ "}
+                  {cat === "Computer Networks" && "🌐 "}
+                  {td(cat)}
+                </button>
+              ))}
+            </div>
+
           {explorePublicRooms.length === 0 ? (
             <div className="gs-empty-box">
               <p>No public study rooms match your current search or filters.</p>
@@ -742,6 +904,7 @@ export default function GroupStudyPage() {
                 type="button"
                 onClick={() => {
                   setSearchQuery("");
+                  setSelectedCategory("All Circles");
                   setSubjectFilter("All");
                   setSemesterFilter("All");
                 }}
@@ -754,6 +917,238 @@ export default function GroupStudyPage() {
             <div className="gs-cards-grid">{explorePublicRooms.map(renderRoomCard)}</div>
           )}
         </section>
+          </>
+        )}
+
+        {/* VIEW 2: INLINE STUDY CIRCLE NOTES & DISCUSSION WORKSPACE */}
+        {viewMode === "details" && workspaceRoom && pageSection && (() => {
+          const wsSchedule = computeRoomScheduleStatus(workspaceRoom, nowMs);
+          const wsHost = isUserHostOfRoom(workspaceRoom, user);
+          const wsJoined = isUserMemberOfRoom(workspaceRoom, identity.userId);
+          const wsFull = isRoomFull(workspaceRoom);
+          const wsCurrentlyOpen = activeMeetingRoom?.id === workspaceRoom.id;
+          const wsMeetingDisabled =
+            !wsCurrentlyOpen &&
+            (wsSchedule.isUpcoming || wsSchedule.isEnded || (!wsJoined && !wsHost && wsFull));
+          const wsMembershipDisabled =
+            wsSchedule.isEnded || (!wsJoined && !wsHost && workspaceRoom.visibility === "public" && wsFull);
+
+          return (
+            <div>
+              {/* Circle Selector Pills */}
+              <div className="rooms-selector-bar">
+                <span className="rooms-label">Available Circles:</span>
+                <div className="rooms-pills-list">
+                  {activeAndUpcoming.map((room) => {
+                    const isSelected = room.id === workspaceRoom.id;
+                    return (
+                      <button
+                        key={room.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedRoomId(room.id);
+                          setDocPage(room.defaultPage || 1);
+                          setCircleChatError("");
+                        }}
+                        className={`room-pill-btn ${isSelected ? "active" : ""}`}
+                      >
+                        <span className="pill-code">{room.code}</span>
+                        <span className="pill-title">{td(room.subject)}</span>
+                        <span className="pill-members">👥 {room.activeStudents?.length || room.membersCount || 0}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Two-Column Study Document + Discussion Workspace */}
+              <div className="study-workspace-grid">
+                {/* Study Document Canvas (Left Column) */}
+                <div className="study-document-canvas">
+                  <div className="canvas-header-bar">
+                    <div className="doc-meta-info">
+                      <span className="doc-title">{td(workspaceRoom.title)}</span>
+                      <span className="doc-subject">
+                        {td(workspaceRoom.subject)} · {td(workspaceRoom.documentTitle || workspaceRoom.topic)}
+                      </span>
+                    </div>
+
+                    <div className="doc-page-controls">
+                      <button
+                        type="button"
+                        onClick={() => setDocPage((p) => Math.max(1, p - 1))}
+                        disabled={docPage <= 1}
+                        className="page-nav-btn"
+                        title="Previous Page"
+                      >
+                        <ChevronLeft size={16} />
+                      </button>
+                      <span className="page-indicator">
+                        Page {docPage} of {workspaceRoom.totalPages || workspaceRoom.documentSections?.length || 1}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDocPage((p) =>
+                            Math.min(workspaceRoom.totalPages || workspaceRoom.documentSections?.length || 1, p + 1)
+                          )
+                        }
+                        disabled={docPage >= (workspaceRoom.totalPages || workspaceRoom.documentSections?.length || 1)}
+                        className="page-nav-btn"
+                        title="Next Page"
+                      >
+                        <ChevronRight size={16} />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Document Content Sheet */}
+                  <div className="document-sheet">
+                    <div className="document-inner-text">
+                      <h3 className="sheet-heading">{pageSection.title}</h3>
+                      <div className="sheet-divider" />
+                      <p className="sheet-body-text">{pageSection.text}</p>
+
+                      {pageSection.insight && (
+                        <div className="sheet-callout-box">
+                          <span className="callout-title">Exam Revision Key Insight:</span>
+                          <p className="callout-text">{pageSection.insight}</p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Bottom Bar with Join Membership & Live Video Meeting Controls */}
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      flexWrap: "wrap",
+                      gap: "10px",
+                      paddingTop: "14px",
+                      borderTop: "1px solid var(--border-color, #D6D0C8)",
+                      fontSize: "12.5px",
+                      color: "var(--text-muted, #8D857D)"
+                    }}
+                  >
+                    <span>
+                      Study Resource: <strong>{workspaceRoom.documentTitle || workspaceRoom.topic}</strong>
+                    </span>
+
+                    <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                      <button
+                        type="button"
+                        onClick={() => toggleCircleMembership(workspaceRoom.id)}
+                        disabled={wsMembershipDisabled}
+                        className={`btn-group-join ${wsJoined ? "joined" : ""}`}
+                        style={{ padding: "6px 14px", fontSize: "12px" }}
+                      >
+                        {wsJoined ? "✓ Joined (Leave)" : "+ Join This Group"}
+                      </button>
+
+                      {!wsSchedule.isEnded && (
+                        <button
+                          type="button"
+                          onClick={() => (wsCurrentlyOpen ? expandMeeting() : attemptEnterRoom(workspaceRoom))}
+                          disabled={wsMeetingDisabled}
+                          className={`btn-gs-primary ${wsJoined || wsCurrentlyOpen ? "is-continue" : ""}`}
+                          style={{ flex: "0 0 auto", padding: "6px 14px", fontSize: "12px" }}
+                        >
+                          <Video size={13} aria-hidden="true" />
+                          <span>
+                            {wsCurrentlyOpen
+                              ? "Continue Meeting"
+                              : wsSchedule.isUpcoming
+                              ? "Meeting Upcoming"
+                              : wsHost && !workspaceRoom.hostPresent
+                              ? "Start Live Meeting"
+                              : "Join Live Meeting"}
+                          </span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Participants & Discussion (Right Column) */}
+                <div className="study-sidebar-column">
+                  <div className="participants-card">
+                    <div className="card-section-title">
+                      <Users size={16} />
+                      <span>Active Participants ({workspaceRoom.activeStudents?.length || 0})</span>
+                    </div>
+
+                    <div className="participants-list">
+                      {(workspaceRoom.activeStudents || []).map((student) => {
+                        const isMe = student.userId === identity.userId || student.isCurrentUser;
+                        return (
+                          <div key={student.id || student.userId} className="participant-row">
+                            <div className="participant-avatar">{student.initials}</div>
+                            <div className="participant-info">
+                              <div className="participant-name-row">
+                                <span className="participant-name">{student.name}</span>
+                                {isMe && <span className="you-chip">You</span>}
+                              </div>
+                              <div className="participant-status-row">
+                                <span className="status-online-dot" />
+                                <span className="status-online-text">{student.status}</span>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Room Discussion & Doubts */}
+                  <div className="study-chat-card">
+                    <div className="card-section-title">
+                      <span>Room Discussion &amp; Doubts</span>
+                    </div>
+
+                    <div className="chat-messages-container">
+                      {(workspaceRoom.chat || []).map((msg) => (
+                        <div key={msg.id} className="chat-msg-row">
+                          <div className="msg-avatar">{msg.avatar}</div>
+                          <div className="msg-bubble">
+                            <div className="msg-header">
+                              <span className="msg-sender">{msg.sender}</span>
+                              <span className="msg-time">{msg.time}</span>
+                            </div>
+                            <p className="msg-text">{msg.text}</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {circleChatError && (
+                      <p className="gs-inline-error" role="alert" style={{ marginBottom: "6px" }}>
+                        {circleChatError}
+                      </p>
+                    )}
+
+                    <form onSubmit={handleSendWorkspaceMessage} className="chat-input-form">
+                      <input
+                        type="text"
+                        placeholder="Post a doubt or note for this circle..."
+                        value={circleChatInput}
+                        onChange={(e) => {
+                          setCircleChatInput(e.target.value);
+                          if (circleChatError) setCircleChatError("");
+                        }}
+                        className="chat-input-field"
+                      />
+                      <button type="submit" className="chat-send-btn" aria-label="Send message">
+                        <Send size={14} />
+                      </button>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
 
         {/* 2. ROOM DETAILS MODAL */}
         <RoomDetailsModal
@@ -998,6 +1393,22 @@ export default function GroupStudyPage() {
                         setNewRoomData((prev) => ({ ...prev, description: e.target.value }))
                       }
                       className="group-form-textarea"
+                    />
+                  </div>
+
+                  <div className="group-form-group">
+                    <label htmlFor="group-document-title-input">
+                      Referenced Notes / Document Title (Optional)
+                    </label>
+                    <input
+                      id="group-document-title-input"
+                      type="text"
+                      placeholder="e.g. Unit 4: Graphs & Greedy Algorithms.pdf"
+                      value={newRoomData.documentTitle}
+                      onChange={(e) =>
+                        setNewRoomData((prev) => ({ ...prev, documentTitle: e.target.value }))
+                      }
+                      className="group-form-input"
                     />
                   </div>
                 </fieldset>

@@ -586,6 +586,70 @@ export function joinStudyRoom(room, user, nowMs = Date.now()) {
   };
 }
 
+export function joinCircleMembership(room, user, nowMs = Date.now()) {
+  if (!room) {
+    return { ok: false, room, reason: "Study circle not found." };
+  }
+
+  const scheduleInfo = computeRoomScheduleStatus(room, nowMs);
+  if (scheduleInfo.isEnded) {
+    return {
+      ok: false,
+      room,
+      reasonCode: "ENDED",
+      reason: "This study session has ended."
+    };
+  }
+
+  if (room.visibility === "private") {
+    const access = evaluateRoomAccess(room, user, nowMs);
+    if (!access.allowed) {
+      return {
+        ok: false,
+        room,
+        reasonCode: access.reasonCode,
+        reason: access.message
+      };
+    }
+  }
+
+  const identity = getStudyUserIdentity(user);
+  const isHost = isUserHostOfRoom(room, user);
+  if (isUserMemberOfRoom(room, identity.userId)) {
+    return { ok: true, room };
+  }
+
+  if (!isHost && isRoomFull(room)) {
+    return {
+      ok: false,
+      room,
+      reasonCode: "FULL",
+      reason: `"${room.title}" is full (${room.activeStudents.length}/${room.maxMembers} participants).`
+    };
+  }
+
+  const nextStudents = [
+    ...(room.activeStudents || []),
+    {
+      id: `user-${Date.now()}`,
+      userId: identity.userId,
+      name: identity.name,
+      status: isHost ? "Host" : "Member",
+      initials: identity.initials,
+      color: "#3B302A"
+    }
+  ];
+
+  return {
+    ok: true,
+    room: {
+      ...room,
+      activeStudents: nextStudents,
+      membersCount: nextStudents.length
+    }
+  };
+}
+
 export function leaveStudyRoom(room, user) {
   const identity = getStudyUserIdentity(user);
   const isHost = isUserHostOfRoom(room, user);

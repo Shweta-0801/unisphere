@@ -19,6 +19,7 @@ import {
   extractMaterialPagesForViewer,
   getStudyUserIdentity,
   isUserHostOfRoom,
+  joinCircleMembership,
   joinStudyRoom,
   leaveStudyRoom,
   loadPersonalMaterials,
@@ -451,14 +452,50 @@ export function LiveStudyProvider({ children }) {
     const target = rooms.find((r) => r.id === roomId);
     if (!target) return;
     const joined = target.activeStudents?.some((s) => s.userId === identity.userId);
-    const res = joined
-      ? leaveStudyRoom(target, user)
-      : joinStudyRoom(target, user, nowMs);
+    const isHost = isUserHostOfRoom(target, user);
+
+    if (joined) {
+      if (isHost) {
+        triggerToast(`You are hosting "${target.title}".`);
+        return;
+      }
+      const res = leaveStudyRoom(target, user);
+      if (!res.ok) {
+        triggerToast(`⚠️ ${res.reason}`);
+        return;
+      }
+      setRooms((prev) => prev.map((r) => (r.id === roomId ? res.room : r)));
+      triggerToast(`Left "${target.title}".`);
+      return;
+    }
+
+    const res = joinCircleMembership(target, user, nowMs);
     if (!res.ok) {
+      if (
+        target.visibility === "private" &&
+        (res.reasonCode === "NEEDS_APPROVAL" ||
+          res.reasonCode === "PENDING" ||
+          res.reasonCode === "WAITING_FOR_HOST" ||
+          res.reasonCode === "REJECTED")
+      ) {
+        setWaitingRoomId(target.id);
+      }
       triggerToast(`⚠️ ${res.reason}`);
       return;
     }
     setRooms((prev) => prev.map((r) => (r.id === roomId ? res.room : r)));
+    triggerToast(`👥 Joined "${target.title}"!`);
+  };
+
+  const sendCircleMessage = (roomId, rawText) => {
+    const target = rooms.find((r) => r.id === roomId);
+    if (!target) return { ok: false, error: "Study circle not found." };
+    const result = addMessageToRoom(target, rawText, user);
+    if (!result.ok) {
+      return { ok: false, error: result.error };
+    }
+    setRooms((prev) => prev.map((r) => (r.id === roomId ? result.room : r)));
+    return { ok: true };
   };
 
   const handleAddGoal = (roomId, goalText) => {
@@ -1142,6 +1179,7 @@ export function LiveStudyProvider({ children }) {
     approveParticipantEntry,
     rejectParticipantEntry,
     toggleCircleMembership,
+    sendCircleMessage,
     handleAddGoal,
     handleToggleGoal,
     handleDeleteGoal,
