@@ -125,6 +125,24 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ error: "Method not allowed" }, 405);
   }
 
+  const clientApiKey = (req.headers.get("apikey") || "").trim();
+  const authHeader = (req.headers.get("authorization") || "").trim();
+  if (!clientApiKey && !authHeader) {
+    return jsonResponse({ error: "Missing required API key or authorization header." }, 401);
+  }
+
+  const allowedOriginsRaw = (Deno.env.get("ALLOWED_ORIGINS") || "").trim();
+  const requestOriginHeader = (req.headers.get("origin") || "").replace(/\/$/, "");
+  if (allowedOriginsRaw) {
+    const allowedOrigins = allowedOriginsRaw
+      .split(",")
+      .map((entry) => entry.trim().replace(/\/$/, ""))
+      .filter(Boolean);
+    if (!requestOriginHeader || !allowedOrigins.includes(requestOriginHeader)) {
+      return jsonResponse({ error: "Origin not allowed for email notifications." }, 403);
+    }
+  }
+
   try {
     const resendApiKey = (Deno.env.get("RESEND_API_KEY") || "").trim();
     const resendFromEmail =
