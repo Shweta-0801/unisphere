@@ -24,6 +24,7 @@ import {
 import NotesList from "../components/notes/NotesList";
 import UploadNoteForm from "../components/notes/UploadNoteForm";
 import NotePreviewModal from "../components/notes/NotePreviewModal";
+import PaymentDemoModal from "../components/notes/PaymentDemoModal";
 import ResourceDetailsModal from "../components/notes/ResourceDetailsModal";
 import TeacherCornerSection from "../components/notes/TeacherCornerSection";
 import LearningSpaceSection from "../components/notes/LearningSpaceSection";
@@ -47,6 +48,7 @@ import {
   loadLearningSpaceNotes,
   loadLockerNoteIds,
   loadMarketplaceFavourites,
+  loadMarketplaceOrders,
   loadMarketplacePurchases,
   loadStoredNotes,
   parseSemesterLabel,
@@ -57,6 +59,7 @@ import {
   saveLearningSpaceNotes,
   saveLockerNoteIds,
   saveMarketplaceFavourites,
+  saveMarketplaceOrders,
   saveMarketplacePurchases,
   saveNoteFileBlob,
   saveStoredNotes,
@@ -86,6 +89,7 @@ export default function NotesPage() {
   const [downloadedNoteIds, setDownloadedNoteIds] = useState(() => loadLockerNoteIds(["1"]));
   const [purchasedNoteIds, setPurchasedNoteIds] = useState(() => loadMarketplacePurchases(user));
   const [favouriteNoteIds, setFavouriteNoteIds] = useState(() => loadMarketplaceFavourites(user));
+  const [purchaseOrders, setPurchaseOrders] = useState(() => loadMarketplaceOrders(user));
 
   // Marketplace Search, Filters & Sort State
   const [searchQuery, setSearchQuery] = useState("");
@@ -115,6 +119,7 @@ export default function NotesPage() {
   const [previewItem, setPreviewItem] = useState(null);
   const [detailsNote, setDetailsNote] = useState(null);
   const [showUploadModal, setShowUploadModal] = useState(false);
+  const [paymentSession, setPaymentSession] = useState(null);
   const [toastMessage, setToastMessage] = useState(null);
 
   // URL-backed Active Section (supports legacy aliases cleanly)
@@ -146,6 +151,10 @@ export default function NotesPage() {
   useEffect(() => {
     saveMarketplaceFavourites(user, favouriteNoteIds);
   }, [user, favouriteNoteIds]);
+
+  useEffect(() => {
+    saveMarketplaceOrders(user, purchaseOrders);
+  }, [user, purchaseOrders]);
 
   useEffect(() => {
     saveFacultyMaterials(facultyMaterials);
@@ -296,17 +305,66 @@ export default function NotesPage() {
     sortBy
   ]);
 
-  // Marketplace Purchase (Paid Resources)
+  // Frontend-only payment demo. Real Razorpay orders and signatures require a backend.
   const handlePurchaseNote = (note) => {
     const idStr = String(note.id);
-    setPurchasedNoteIds((prev) => {
-      const next = new Set(prev);
-      next.add(idStr);
-      return next;
-    });
-    triggerToast(
-      `🛒 Purchased "${note.title}" for ₹${note.price}! Download & Verified Purchase review unlocked.`
+    if (purchasedNoteIds.has(idStr)) {
+      triggerToast(`✓ "${note.title}" is already unlocked for this account.`);
+      return;
+    }
+
+    const order = {
+      id: `demo-order-${Date.now()}`,
+      noteId: idStr,
+      noteTitle: note.title,
+      amount: Number(note.price) || 0,
+      currency: "INR",
+      seller: note.uploadedBy || note.seller || "Campus Contributor",
+      status: "idle",
+      createdAt: new Date().toISOString(),
+      isDemo: true
+    };
+    setPurchaseOrders((prev) => [order, ...prev]);
+    setPaymentSession({ note, order });
+  };
+
+  const handlePaymentDemoStatus = (status, details = {}) => {
+    if (!paymentSession) return;
+    const updatedOrder = {
+      ...paymentSession.order,
+      status,
+      ...(status !== "preparing" ? { completedAt: new Date().toISOString() } : {}),
+      message: details.message || "",
+      paymentId: details.paymentId || paymentSession.order.paymentId || "",
+      razorpayOrderId: details.razorpayOrderId || paymentSession.order.razorpayOrderId || "",
+      razorpaySignature: details.signature || "",
+      isDemo: true,
+      isVerified: false
+    };
+    setPurchaseOrders((prev) =>
+      prev.map((order) => (order.id === updatedOrder.id ? updatedOrder : order))
     );
+    setPaymentSession((prev) => (prev ? { ...prev, order: updatedOrder } : prev));
+
+    if (status === "callback_unverified") {
+      triggerToast("Payment callback saved as unverified. The paid note remains locked.");
+    } else if (status === "failed" || status === "cancelled") {
+      triggerToast(`⚠️ Checkout did not complete. "${paymentSession.note.title}" remains locked.`);
+    }
+  };
+
+  const closePaymentDemo = () => {
+    if (["idle", "preparing"].includes(paymentSession?.order.status)) {
+      const cancelledOrder = {
+        ...paymentSession.order,
+        status: "cancelled",
+        completedAt: new Date().toISOString()
+      };
+      setPurchaseOrders((prev) =>
+        prev.map((order) => (order.id === cancelledOrder.id ? cancelledOrder : order))
+      );
+    }
+    setPaymentSession(null);
   };
 
   // Marketplace Download
@@ -1006,6 +1064,7 @@ export default function NotesPage() {
             notes={notes}
             downloadedNoteIds={downloadedNoteIds}
             purchasedNoteIds={purchasedNoteIds}
+            purchaseOrders={purchaseOrders}
             favouriteNoteIds={favouriteNoteIds}
             facultyMaterials={facultyMaterials}
             facultyAssignments={facultyAssignments}
@@ -1085,6 +1144,16 @@ export default function NotesPage() {
               }
             }}
             onVerificationChange={handleVerificationChange}
+          />
+        )}
+
+        {paymentSession && (
+          <PaymentDemoModal
+            note={paymentSession.note}
+            order={paymentSession.order}
+            user={user}
+            onStatus={handlePaymentDemoStatus}
+            onCancel={closePaymentDemo}
           />
         )}
       </div>

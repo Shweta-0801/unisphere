@@ -26,6 +26,7 @@ export default function LearningSpaceSection({
   notes,
   downloadedNoteIds,
   purchasedNoteIds,
+  purchaseOrders = [],
   favouriteNoteIds,
   facultyMaterials,
   facultyAssignments,
@@ -278,7 +279,38 @@ export default function LearningSpaceSection({
         )}
       </section>
 
-      {/* 3. MY FAVOURITES */}
+      {/* 3. FRONTEND PAYMENT DEMONSTRATIONS */}
+      <section className="module-section-box ls-panel">
+        <div className="section-head-bar">
+          <div>
+            <span className="sub-badge">Frontend-only records</span>
+            <h2 className="sub-heading">Payment History ({purchaseOrders.length})</h2>
+          </div>
+        </div>
+
+        {purchaseOrders.length === 0 ? (
+          <p className="ls-empty-note">No payment demonstration attempts have been recorded.</p>
+        ) : (
+          <div className="payment-history-list">
+            {purchaseOrders.map((order) => (
+              <article key={order.id} className="payment-history-item">
+                <div>
+                  <strong>{order.noteTitle}</strong>
+                  <p>{order.seller} · ₹{order.amount} · {order.currency || "INR"}</p>
+                  <p>Reference: {order.paymentId || order.id}</p>
+                </div>
+                <div className="payment-history-status">
+                  <span className="payment-history-demo">DEMO / UNVERIFIED</span>
+                  <strong>{String(order.status || "pending").replaceAll("_", " ")}</strong>
+                  <span>{formatUploadDate(order.completedAt || order.createdAt)}</span>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* 4. MY FAVOURITES */}
       <section className="module-section-box ls-panel">
         <div className="section-head-bar">
           <div>
