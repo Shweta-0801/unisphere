@@ -12,7 +12,8 @@ import {
   AlertTriangle,
   ArrowRight,
   AlertCircle,
-  ChevronRight
+  ChevronRight,
+  MessageSquare
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { useLanguage } from "../../context/LanguageContext";
@@ -45,9 +46,21 @@ export default function TeacherDashboard() {
   const [liveAssignments, setLiveAssignments] = useState([]);
   const [liveClasses, setLiveClasses] = useState([]);
   const [liveRoster, setLiveRoster] = useState([]);
+  const [openComplaintsCount, setOpenComplaintsCount] = useState(0);
 
   useEffect(() => {
     const syncDashboard = () => {
+      try {
+        const rawComplaints = localStorage.getItem("unisphere_complaints");
+        if (rawComplaints) {
+          const parsed = JSON.parse(rawComplaints);
+          if (Array.isArray(parsed)) {
+            setOpenComplaintsCount(parsed.filter((c) => c.status !== "Resolved").length);
+          }
+        }
+      } catch {
+        // Ignore storage read error
+      }
       Promise.all([
         fetchClassesFromSupabase(),
         fetchAttendanceRoster(),
@@ -159,6 +172,14 @@ export default function TeacherDashboard() {
             >
               <CalendarCheck size={14} />
               <span>Attendance Management</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate("/complaints")}
+              className="td-portal-switch-btn"
+            >
+              <MessageSquare size={14} />
+              <span>Complaints Review{openComplaintsCount > 0 ? ` (${openComplaintsCount})` : ""}</span>
             </button>
           </div>
         </div>
@@ -344,7 +365,7 @@ export default function TeacherDashboard() {
           <div className="td-panel-header">
             <div>
               <h3 className="td-panel-title">Faculty Module Hub</h3>
-              <p className="td-panel-subtitle">Direct shortcuts to all five specialized faculty portals.</p>
+              <p className="td-panel-subtitle">Direct shortcuts to all specialized faculty portals.</p>
             </div>
           </div>
 
@@ -409,6 +430,24 @@ export default function TeacherDashboard() {
               <div className="td-tile-text">
                 <h4 className="td-tile-title">Attendance Management</h4>
                 <p className="td-tile-desc">Conduct daily roll calls for all 18 lectures, view calendar history, and defend condonation cutoff.</p>
+              </div>
+              <ChevronRight size={16} className="td-tile-arrow" />
+            </div>
+
+            <div
+              className="td-nav-module-tile"
+              onClick={() => navigate("/complaints")}
+              role="button"
+              tabIndex={0}
+            >
+              <div className="td-tile-icon-wrap">
+                <MessageSquare size={18} />
+              </div>
+              <div className="td-tile-text">
+                <h4 className="td-tile-title">
+                  Complaints Review Queue{openComplaintsCount > 0 ? ` (${openComplaintsCount} Open)` : ""}
+                </h4>
+                <p className="td-tile-desc">Inspect all student &amp; campus grievances and update ticket status through resolution.</p>
               </div>
               <ChevronRight size={16} className="td-tile-arrow" />
             </div>

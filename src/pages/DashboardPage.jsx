@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   MessageSquare,
@@ -26,6 +26,73 @@ export default function DashboardPage() {
   const { user } = useAuth();
   const { t, td } = useLanguage();
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [liveTick, setLiveTick] = useState(0);
+
+  useEffect(() => {
+    const refreshLive = () => setLiveTick((v) => v + 1);
+    window.addEventListener("storage", refreshLive);
+    window.addEventListener("unisphere:assignments-updated", refreshLive);
+    window.addEventListener("unisphere:roster-updated", refreshLive);
+    return () => {
+      window.removeEventListener("storage", refreshLive);
+      window.removeEventListener("unisphere:assignments-updated", refreshLive);
+      window.removeEventListener("unisphere:roster-updated", refreshLive);
+    };
+  }, []);
+
+  const liveMetrics = useMemo(() => {
+    const safeReadArray = (key) => {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : null;
+      } catch {
+        return null;
+      }
+    };
+
+    const complaints = safeReadArray("unisphere_complaints");
+    const userEmail = (user?.email || "").trim().toLowerCase();
+    const myOpenTickets = complaints
+      ? complaints.filter(
+          (c) =>
+            c.status !== "Resolved" &&
+            (!userEmail || !c.ownerEmail || c.ownerEmail.toLowerCase() === userEmail)
+        ).length
+      : 0;
+
+    const lostReports = safeReadArray("unisphere_lostfound_reports");
+    const activeLostCount = lostReports
+      ? lostReports.filter((r) => r.status !== "resolved").length
+      : 4;
+
+    const notesList = safeReadArray("unisphere_notes_v1");
+    const notesCount = notesList ? notesList.length : 8;
+
+    const roomsList = safeReadArray("unisphere_group_study_rooms_v1");
+    const activeRooms = roomsList ? roomsList.filter((r) => !r.cancelled && !r.manuallyEnded) : null;
+    const totalPeers = activeRooms
+      ? activeRooms.reduce((sum, r) => sum + (r.activeStudents?.length || r.membersCount || 0), 0)
+      : 13;
+
+    const libSeats = safeReadArray("unisphere_library_seats");
+    const availSeats = libSeats ? libSeats.filter((s) => !s.isOccupied).length : 17;
+
+    const assignments = safeReadArray("unisphere_assignments_v3");
+    const publishedAsg = assignments ? assignments.filter((a) => a.status === "published") : [];
+
+    return {
+      myOpenTickets,
+      activeLostCount,
+      notesCount,
+      totalPeers,
+      availSeats,
+      publishedAsg,
+      latestAsgTitle: publishedAsg[0]?.title || null,
+      liveTick
+    };
+  }, [user?.email, liveTick]);
 
   const isFaculty = user?.role === "Faculty" || user?.role === "Teacher";
 
@@ -56,7 +123,7 @@ export default function DashboardPage() {
       title: t("dashboard.grievanceTitle", "Grievances & Redressal"),
       description: t("dashboard.grievanceDesc", "Report hostel, lab, cafeteria, or academic infrastructure issues with 9-stage transparent tracking."),
       icon: MessageSquare,
-      stat: td("0 Pending Tickets"),
+      stat: td(`${liveMetrics.myOpenTickets} Pending Tickets`),
       tag: td("Direct Escalation"),
       route: "/complaints",
       btnText: td("Open Grievances")
@@ -66,7 +133,7 @@ export default function DashboardPage() {
       title: t("dashboard.lostFoundTitle", "Lost & Found Network"),
       description: t("dashboard.lostFoundDesc", "Locate misplaced belongings plotted on the interactive campus map and earn voucher points."),
       icon: Search,
-      stat: td("120+ Recovered"),
+      stat: td(`${liveMetrics.activeLostCount} Active Reports`),
       tag: td("Campus Grid"),
       route: "/lost-found",
       btnText: td("Open Lost & Found")
@@ -76,7 +143,7 @@ export default function DashboardPage() {
       title: t("dashboard.notesTitle", "Notes Marketplace"),
       description: t("dashboard.notesDesc", "Access verified semester lecture notes, handwritten cheatsheets, and sample 6-page previews."),
       icon: BookOpen,
-      stat: td("450+ Verified"),
+      stat: td(`${liveMetrics.notesCount} Resources`),
       tag: td("Peer Knowledge"),
       route: "/notes",
       btnText: td("Open Notes Market")
@@ -86,7 +153,7 @@ export default function DashboardPage() {
       title: t("dashboard.studyTitle", "Virtual Study Lounge"),
       description: t("dashboard.studyDesc", "Collaborate in synchronous study rooms with live peer presence, shared notes, and Pomodoro focus timer."),
       icon: Users,
-      stat: t("dashboard.activePeers", "24 Active Peers"),
+      stat: td(`${liveMetrics.totalPeers} Active Peers`),
       tag: td("Live Sync"),
       route: "/group-study",
       btnText: td("Enter Study Lounge")
@@ -96,7 +163,7 @@ export default function DashboardPage() {
       title: t("dashboard.libraryTitle", "Smart Library System"),
       description: t("dashboard.libraryDesc", "Check 36-seat live floor layout availability, reserve study desks, and search catalog return dates."),
       icon: Library,
-      stat: td("17 Seats Available"),
+      stat: td(`${liveMetrics.availSeats} Seats Available`),
       tag: td("Seat Map"),
       route: "/library",
       btnText: td("Open Smart Library")
@@ -131,20 +198,27 @@ export default function DashboardPage() {
   ];
 
   const notices = [
+    ...(liveMetrics.latestAsgTitle
+      ? [
+          {
+            tag: "Assignments",
+            title: `${liveMetrics.publishedAsg.length} Published: ${liveMetrics.latestAsgTitle}`,
+            date: "Coursework Active"
+          }
+        ]
+      : []),
     {
-      tag: "Exams",
-      title: "Semester 4 Midterm Timetable Published",
-      date: "Today, 10:00 AM"
+      tag: "Grievances",
+      title:
+        liveMetrics.myOpenTickets > 0
+          ? `${liveMetrics.myOpenTickets} Open Ticket${liveMetrics.myOpenTickets === 1 ? "" : "s"} in Review`
+          : "All Campus Tickets Clear",
+      date: "Live Status"
     },
     {
-      tag: "Campus",
-      title: "Central Library 24/7 Reading Rooms Open",
-      date: "Sep 09, 2026"
-    },
-    {
-      tag: "Infrastructure",
-      title: "Hostel Wi-Fi Upgrade Completed in Block B",
-      date: "Sep 08, 2026"
+      tag: "Library",
+      title: `${liveMetrics.availSeats} Reading Room Seats Currently Open`,
+      date: "Smart Library"
     }
   ];
 
@@ -181,7 +255,7 @@ export default function DashboardPage() {
                   <div className="dash-notif-dropdown">
                     <div className="dash-notif-head">
                       <span className="dash-notif-title">{td("Campus Alerts")}</span>
-                      <span className="dash-notif-badge">{td("3 Unread")}</span>
+                      <span className="dash-notif-badge">{td(`${notices.length} Live`)}</span>
                     </div>
                     <div className="dash-notif-list">
                       {notices.map((n, i) => (

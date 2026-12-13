@@ -19,9 +19,11 @@ import {
   INITIAL_FACULTY_MATERIALS,
   INITIAL_NOTES,
   MARKETPLACE_CATEGORIES,
+  SEMESTER_CURRICULUM,
   SEMESTER_LIST
 } from "../components/notes/notesData";
 import NotesList from "../components/notes/NotesList";
+import SubjectGrid from "../components/notes/SubjectGrid";
 import UploadNoteForm from "../components/notes/UploadNoteForm";
 import NotePreviewModal from "../components/notes/NotePreviewModal";
 import ResourceDetailsModal from "../components/notes/ResourceDetailsModal";
@@ -93,6 +95,7 @@ export default function NotesPage() {
   const [mpSemesterFilter, setMpSemesterFilter] = useState("All");
   const [mpCategoryFilter, setMpCategoryFilter] = useState("All");
   const [mpPriceFilter, setMpPriceFilter] = useState("all"); // "all" | "free" | "paid"
+  const [showSubjectFolders, setShowSubjectFolders] = useState(true);
   const [mpRatingFilter, setMpRatingFilter] = useState("all"); // "all" | "4" | "4.5"
   const [sortBy, setSortBy] = useState("latest"); // "latest" | "popular" | "price-asc" | "price-desc"
 
@@ -209,6 +212,46 @@ export default function NotesPage() {
     return Array.from(set).sort((a, b) => a.localeCompare(b));
   }, [notes]);
 
+  const effectiveUnlockedNoteIds = useMemo(() => {
+    const next = new Set(Array.from(purchasedNoteIds, String));
+    downloadedNoteIds.forEach((id) => next.add(String(id)));
+    return next;
+  }, [purchasedNoteIds, downloadedNoteIds]);
+
+  const marketplaceSubjectFolders = useMemo(() => {
+    const metaBySubject = new Map();
+    Object.values(SEMESTER_CURRICULUM).forEach((arr) => {
+      arr.forEach((subj) => {
+        if (subj?.name) {
+          metaBySubject.set(subj.name.toLowerCase(), subj);
+        }
+      });
+    });
+
+    const grouped = new Map();
+    notes.forEach((n) => {
+      const name = n.subject || "General";
+      const key = name.toLowerCase();
+      if (!grouped.has(key)) {
+        const meta = metaBySubject.get(key);
+        grouped.set(key, {
+          name,
+          code: meta?.code || "COURSE",
+          icon: meta?.icon || "📘",
+          description: meta?.description || `Shared peer notes and revision sheets for ${name}.`,
+          totalCount: 0,
+          verifiedCount: 0
+        });
+      }
+      const entry = grouped.get(key);
+      entry.totalCount += 1;
+      if ((n.verificationStatus || VERIFICATION_STATUSES.VERIFIED) === VERIFICATION_STATUSES.VERIFIED) {
+        entry.verifiedCount += 1;
+      }
+    });
+    return Array.from(grouped.values()).sort((a, b) => b.totalCount - a.totalCount);
+  }, [notes]);
+
   const hasActiveMarketplaceFilters =
     searchQuery.trim() !== "" ||
     mpSubjectFilter !== "All" ||
@@ -318,7 +361,12 @@ export default function NotesPage() {
 
     const isPaid = Number(note.price) > 0;
     const idStr = String(note.id);
-    if (isPaid && !purchasedNoteIds.has(idStr)) {
+    const hasAccess =
+      !isPaid ||
+      purchasedNoteIds.has(idStr) ||
+      downloadedNoteIds.has(idStr) ||
+      downloadedNoteIds.has(note.id);
+    if (!hasAccess) {
       triggerToast(`🔒 Please purchase "${note.title}" (₹${note.price}) before downloading.`);
       setDetailsNote(note);
       return;
@@ -374,6 +422,25 @@ export default function NotesPage() {
       } else {
         next.add(idStr);
         triggerToast("❤️ Saved to My Favourites in My Resources.");
+      }
+      return next;
+    });
+  };
+
+  // Toggle Personal Locker
+  const handleToggleLocker = (noteId) => {
+    const idStr = String(noteId);
+    setDownloadedNoteIds((prev) => {
+      const next = new Set(prev);
+      const exists = next.has(noteId) || next.has(idStr);
+      if (exists) {
+        next.delete(noteId);
+        next.delete(idStr);
+        triggerToast("Removed from Personal Locker.");
+      } else {
+        next.add(noteId);
+        next.add(idStr);
+        triggerToast("📥 Added to Personal Locker in My Resources.");
       }
       return next;
     });
@@ -843,15 +910,35 @@ export default function NotesPage() {
                   Student Marketplace ({filteredMarketplaceNotes.length} of {notes.length} Resources)
                 </h2>
               </div>
-              <button
-                type="button"
-                onClick={() => setShowUploadModal(true)}
-                className="btn-action-primary"
-              >
-                <Upload size={14} aria-hidden="true" />
-                <span>Share Study Notes</span>
-              </button>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                <button
+                  type="button"
+                  onClick={() => setShowSubjectFolders((v) => !v)}
+                  className="btn-reset-filters"
+                >
+                  <BookOpen size={14} aria-hidden="true" />
+                  <span>{showSubjectFolders ? "Hide Subject Folders" : "Browse by Subject"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowUploadModal(true)}
+                  className="btn-action-primary"
+                >
+                  <Upload size={14} aria-hidden="true" />
+                  <span>Share Study Notes</span>
+                </button>
+              </div>
             </div>
+
+            {showSubjectFolders && mpSubjectFilter === "All" && (
+              <div style={{ marginBottom: "16px" }}>
+                <SubjectGrid
+                  semester="Marketplace"
+                  subjects={marketplaceSubjectFolders}
+                  onSelectSubject={(subjName) => setMpSubjectFilter(subjName)}
+                />
+              </div>
+            )}
 
             {/* Dedicated Marketplace Search, Filters & Sort Controls */}
             <div className="mp-controls-panel" role="search" aria-label="Search student marketplace">
@@ -976,7 +1063,7 @@ export default function NotesPage() {
             <NotesList
               notes={filteredMarketplaceNotes}
               downloadedNoteIds={downloadedNoteIds}
-              purchasedNoteIds={purchasedNoteIds}
+              purchasedNoteIds={effectiveUnlockedNoteIds}
               favouriteNoteIds={favouriteNoteIds}
               canVerify={canVerify}
               hasActiveFilters={hasActiveMarketplaceFilters}
@@ -1042,8 +1129,16 @@ export default function NotesPage() {
           <ResourceDetailsModal
             note={syncedDetailsNote}
             user={user}
-            isPurchased={purchasedNoteIds.has(String(syncedDetailsNote.id))}
+            isPurchased={
+              purchasedNoteIds.has(String(syncedDetailsNote.id)) ||
+              downloadedNoteIds.has(syncedDetailsNote.id) ||
+              downloadedNoteIds.has(String(syncedDetailsNote.id))
+            }
             isDownloaded={
+              downloadedNoteIds.has(syncedDetailsNote.id) ||
+              downloadedNoteIds.has(String(syncedDetailsNote.id))
+            }
+            isInLocker={
               downloadedNoteIds.has(syncedDetailsNote.id) ||
               downloadedNoteIds.has(String(syncedDetailsNote.id))
             }
@@ -1053,6 +1148,7 @@ export default function NotesPage() {
             onPurchase={handlePurchaseNote}
             onDownload={handleDownloadMarketplaceNote}
             onToggleFavourite={handleToggleFavourite}
+            onToggleLocker={handleToggleLocker}
             onAddReview={handleAddReview}
           />
         )}
@@ -1061,7 +1157,11 @@ export default function NotesPage() {
         {syncedPreviewItem && (
           <NotePreviewModal
             note={syncedPreviewItem}
-            isPurchased={purchasedNoteIds.has(String(syncedPreviewItem.id))}
+            isPurchased={
+              purchasedNoteIds.has(String(syncedPreviewItem.id)) ||
+              downloadedNoteIds.has(syncedPreviewItem.id) ||
+              downloadedNoteIds.has(String(syncedPreviewItem.id))
+            }
             isDownloaded={
               downloadedNoteIds.has(syncedPreviewItem.id) ||
               downloadedNoteIds.has(String(syncedPreviewItem.id)) ||

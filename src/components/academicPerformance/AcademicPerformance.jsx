@@ -51,38 +51,40 @@ export default function AcademicPerformance() {
       return { success: false, errors: validation.errors };
     }
 
-    let targetStudent = null;
-    let mergedMarks = null;
+    const targetStudent = students.find((st) => st.id === studentId);
+    if (!targetStudent) {
+      return { success: false, errors: { total: "Student record not found." } };
+    }
+
+    const mergedMarks = {
+      ...targetStudent.marks,
+      ...validation.parsed
+    };
 
     setStudents((prev) =>
-      prev.map((st) => {
-        if (st.id === studentId) {
-          targetStudent = st;
-          mergedMarks = {
-            ...st.marks,
-            ...validation.parsed
-          };
-          return {
-            ...st,
-            marks: mergedMarks
-          };
-        }
-        return st;
-      })
+      prev.map((st) =>
+        st.id === studentId
+          ? {
+              ...st,
+              marks: {
+                ...st.marks,
+                ...validation.parsed
+              }
+            }
+          : st
+      )
     );
 
-    if (targetStudent && mergedMarks) {
-      persistStudentMarks({
-        studentId: targetStudent.id,
-        classId: targetStudent.classId || targetStudent.className,
-        internal: mergedMarks.internal,
-        midTerm: mergedMarks.midTerm,
-        endTerm: mergedMarks.endTerm
-      }).catch((err) => {
-        console.error("Failed to save marks:", err);
-        loadRoster();
-      });
-    }
+    persistStudentMarks({
+      studentId: targetStudent.id,
+      classId: targetStudent.classId || targetStudent.className,
+      internal: mergedMarks.internal,
+      midTerm: mergedMarks.midTerm,
+      endTerm: mergedMarks.endTerm
+    }).catch((err) => {
+      console.error("Failed to save marks:", err);
+      loadRoster();
+    });
 
     return { success: true, parsed: validation.parsed };
   };

@@ -53,6 +53,7 @@ export default function AppLayout({ children, activePath }) {
     { label: t("nav.assignments", "Assignments Portal"), icon: FileText, path: "/teacher/assignments" },
     { label: t("nav.performance", "Academic Performance"), icon: Award, path: "/academic-performance" },
     { label: t("nav.attendanceMgmt", "Attendance Management"), icon: CalendarCheck, path: "/attendance-management" },
+    { label: t("nav.complaintsReview", "Complaints Review"), icon: MessageSquare, path: "/complaints" },
     { label: t("nav.notes", "Notes Marketplace"), icon: BookOpen, path: "/notes" }
   ];
 
