@@ -1,36 +1,14 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
-
+import { useMemo, useState } from "react";
 import {
-  Activity,
-  Award,
-  BarChart3,
-  BookOpen,
-  CalendarDays,
-  ClipboardList,
-  GraduationCap,
-  Search,
-  Users
+  Activity, Award, BarChart3, BookOpen, CalendarDays, ClipboardList,
+  GraduationCap, Search, Users
 } from "lucide-react";
-
-import PerformanceNavbar from "./PerformanceNavbar";
-import PerformanceOverview from "./PerformanceOverview";
-import ClassPerformance from "./ClassPerformance";
-import StudentMarks from "./StudentMarks";
-import PerformanceAnalysis from "./PerformanceAnalysis";
-import PerformanceStats from "./PerformanceStats";
-
+import { initialStudents, loadStoredStudents, teacherProfile } from "../../data/teacherDashboardData";
 import {
-  classesList as fallbackClassesList,
-  getTeacherDashboardStats,
-  validateStudentMarks,
-  initialStudents,
-  loadStoredStudents,
-  teacherProfile
-} from "../../data/teacherDashboardData";
-import {
-  fetchAttendanceRoster,
-  persistStudentMarks
-} from "../../services/attendanceService";
+  classExamPercentage, examMetrics, gradeOf, isPublishedEvaluated,
+  loadAcademicPerformanceData, overallStudentMetrics, percentageOf,
+  recordsForExam
+} from "../../data/academicPerformanceData";
 import "./AcademicPerformance.css";
 import "./EvaluationAnalytics.css";
 
@@ -394,76 +372,19 @@ function loadCompleteStudentRoster() {
 }
 
 export default function AcademicPerformance() {
+  const [students] = useState(() => loadCompleteStudentRoster());
+  const [data] = useState(() => loadAcademicPerformanceData(students));
   const [activeTab, setActiveTab] = useState("overview");
-  const [selectedClass, setSelectedClass] = useState(fallbackClassesList[0]);
 
-  const [students, setStudents] = useState([]);
+  const examinations = useMemo(() => [...data.examinations]
+    .filter((exam) => exam.published !== false)
+    .sort((a, b) => new Date(a.date) - new Date(b.date)), [data.examinations]);
+  const classNames = useMemo(() => getClassNames(students), [students]);
+  const [selectedExam, setSelectedExam] = useState(() => examinations[0]?.id || "");
 
-  const loadRoster = useCallback(async () => {
-    try {
-      const roster = await fetchAttendanceRoster();
-      setStudents(roster);
-    } catch (err) {
-      console.error("Unable to load Academic Performance roster:", err);
-    }
-  }, []);
-
-  useEffect(() => {
-    Promise.resolve().then(() => loadRoster());
-    const handleSync = () => loadRoster();
-    window.addEventListener("unisphere:roster-updated", handleSync);
-    window.addEventListener("storage", handleSync);
-    return () => {
-      window.removeEventListener("unisphere:roster-updated", handleSync);
-      window.removeEventListener("storage", handleSync);
-    };
-  }, [loadRoster]);
-
-  const stats = getTeacherDashboardStats(students);
-
-  // Validate synchronously (required by StudentMarks) and persist to unified localStorage roster
-  const handleUpdateMarks = (studentId, updatedMarks) => {
-    const validation = validateStudentMarks(updatedMarks);
-    if (!validation.isValid) {
-      return { success: false, errors: validation.errors };
-    }
-
-    const targetStudent = students.find((st) => st.id === studentId);
-    if (!targetStudent) {
-      return { success: false, errors: { total: "Student record not found." } };
-    }
-
-    const mergedMarks = {
-      ...targetStudent.marks,
-      ...validation.parsed
-    };
-
-    setStudents((prev) =>
-      prev.map((st) =>
-        st.id === studentId
-          ? {
-              ...st,
-              marks: {
-                ...st.marks,
-                ...validation.parsed
-              }
-            }
-          : st
-      )
-    );
-
-    persistStudentMarks({
-      studentId: targetStudent.id,
-      classId: targetStudent.classId || targetStudent.className,
-      internal: mergedMarks.internal,
-      midTerm: mergedMarks.midTerm,
-      endTerm: mergedMarks.endTerm
-    }).catch((err) => {
-      console.error("Failed to save marks:", err);
-      loadRoster();
-    });
-
-    return { success: true, parsed: validation.parsed };
+  const openReport = (examinationId) => {
+    setSelectedExam(examinationId);
+    setActiveTab("overview");
   };
 
   return <div className="perf-mgmt-page-root ea-root">
