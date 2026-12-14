@@ -1,4 +1,6 @@
 import { useLanguage } from "../../context/LanguageContext";
+import { REPORT_CATEGORIES } from "../../data/chitkaraCampusData";
+import CampusLocationPicker from "./CampusLocationPicker";
 
 function ReportItemForm({
   formType,
@@ -7,14 +9,21 @@ function ReportItemForm({
   formItemName,
   setFormItemName,
 
+  formCategory,
+  setFormCategory,
+
   formDescription,
   setFormDescription,
 
   formLocation,
   setFormLocation,
 
-  formMarkerNote,
-  setFormMarkerNote,
+  formLocationDescription,
+  setFormLocationDescription,
+
+  formLatitude,
+  formLongitude,
+  onCoordinatesChange,
 
   formPhoto,
   setFormPhoto,
@@ -47,8 +56,11 @@ function ReportItemForm({
 
   const handleClearFields = () => {
     setFormItemName("");
+    setFormCategory?.(REPORT_CATEGORIES[0]);
     setFormDescription("");
-    setFormMarkerNote("");
+    setFormLocation("");
+    setFormLocationDescription?.("");
+    onCoordinatesChange?.(null, null);
     setFormPhoto(null);
     if (setFormError) setFormError("");
     if (setFieldErrors) setFieldErrors({});
@@ -70,7 +82,7 @@ function ReportItemForm({
 
           <p className="section-subtitle">
             {td(
-              "Publish a lost or found report to help the campus community. Reports appear on the campus map for 3 hours."
+              "Publish a lost or found report for Chitkara University, Rajpura. Active reports appear on the campus map for 3 hours."
             )}
           </p>
           <p className="required-fields-note">
@@ -137,75 +149,73 @@ function ReportItemForm({
             )}
           </fieldset>
 
-          {/* ITEM NAME */}
-          <div className="form-group">
-            <label className="form-label" htmlFor="itemName">
-              {td("Item Name")}{" "}
-              <span className="field-required" aria-hidden="true">*</span>
-              <span className="sr-only"> ({td("required")})</span>
-            </label>
+          {/* ITEM NAME & CATEGORY */}
+          <div className="form-two-col">
+            <div className="form-group">
+              <label className="form-label" htmlFor="itemName">
+                {td("Item Name")}{" "}
+                <span className="field-required" aria-hidden="true">*</span>
+                <span className="sr-only"> ({td("required")})</span>
+              </label>
 
-            <input
-              id="itemName"
-              name="itemName"
-              type="text"
-              required
-              aria-required="true"
-              aria-invalid={Boolean(fieldErrors.itemName)}
-              aria-describedby={fieldErrors.itemName ? "itemName-error" : undefined}
-              className={`form-input ${fieldErrors.itemName ? "form-input-error" : ""}`}
-              placeholder={td(
-                "e.g. Black Leather Wallet, Casio Calculator, Blue Bottle"
+              <input
+                id="itemName"
+                name="itemName"
+                type="text"
+                required
+                aria-required="true"
+                aria-invalid={Boolean(fieldErrors.itemName)}
+                aria-describedby={fieldErrors.itemName ? "itemName-error" : undefined}
+                className={`form-input ${fieldErrors.itemName ? "form-input-error" : ""}`}
+                placeholder={td(
+                  "e.g. Black Leather Wallet, Casio Calculator, Blue Bottle"
+                )}
+                value={formItemName}
+                onChange={(e) => {
+                  setFormItemName(e.target.value);
+                  clearFieldError("itemName");
+                }}
+              />
+              {fieldErrors.itemName && (
+                <p id="itemName-error" className="field-error-text" role="alert">
+                  {td(fieldErrors.itemName)}
+                </p>
               )}
-              value={formItemName}
-              onChange={(e) => {
-                setFormItemName(e.target.value);
-                clearFieldError("itemName");
-              }}
-            />
-            {fieldErrors.itemName && (
-              <p id="itemName-error" className="field-error-text" role="alert">
-                {td(fieldErrors.itemName)}
-              </p>
-            )}
+            </div>
+
+            <div className="form-group">
+              <label className="form-label" htmlFor="itemCategory">
+                {td("Item Category")}
+              </label>
+              <select
+                id="itemCategory"
+                name="category"
+                className="form-select"
+                value={formCategory}
+                onChange={(e) => setFormCategory?.(e.target.value)}
+              >
+                {REPORT_CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {td(cat)}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
-          {/* LOCATION */}
-          <div className="form-group">
-            <label className="form-label" htmlFor="itemLocation">
-              {td("Campus Location")}{" "}
-              <span className="field-required" aria-hidden="true">*</span>
-              <span className="sr-only"> ({td("required")})</span>
-            </label>
-
-            <select
-              id="itemLocation"
-              name="location"
-              required
-              aria-required="true"
-              aria-invalid={Boolean(fieldErrors.location)}
-              aria-describedby={fieldErrors.location ? "itemLocation-error" : undefined}
-              className={`form-select ${fieldErrors.location ? "form-input-error" : ""}`}
-              value={formLocation}
-              onChange={(e) => {
-                setFormLocation(e.target.value);
-                clearFieldError("location");
-              }}
-            >
-              <option value="Library">Library</option>
-              <option value="Turing Block">Turing Block</option>
-              <option value="Academic Block">Academic Block</option>
-              <option value="Cafeteria">Cafeteria</option>
-              <option value="Hostel">Hostel</option>
-              <option value="Main Gate">Main Gate</option>
-              <option value="Sports Ground">Sports Ground</option>
-            </select>
-            {fieldErrors.location && (
-              <p id="itemLocation-error" className="field-error-text" role="alert">
-                {td(fieldErrors.location)}
-              </p>
-            )}
-          </div>
+          {/* CHITKARA UNIVERSITY INTERACTIVE LOCATION PICKER */}
+          <CampusLocationPicker
+            formType={formType}
+            locationName={formLocation}
+            setLocationName={setFormLocation}
+            locationDescription={formLocationDescription}
+            setLocationDescription={setFormLocationDescription}
+            latitude={formLatitude}
+            longitude={formLongitude}
+            onCoordinatesChange={onCoordinatesChange}
+            fieldErrors={fieldErrors}
+            clearFieldError={clearFieldError}
+          />
 
           {/* DESCRIPTION */}
           <div className="form-group">
@@ -238,27 +248,6 @@ function ReportItemForm({
                 {td(fieldErrors.description)}
               </p>
             )}
-          </div>
-
-          {/* LANDMARK */}
-          <div className="form-group">
-            <label className="form-label" htmlFor="itemNote">
-              {td("Landmark / Handover Note (Optional)")}
-            </label>
-
-            <input
-              id="itemNote"
-              name="markerNote"
-              type="text"
-              aria-describedby="itemNote-hint"
-              className="form-input"
-              placeholder={td("e.g. Handed to security guard at reception")}
-              value={formMarkerNote}
-              onChange={(e) => setFormMarkerNote(e.target.value)}
-            />
-            <p id="itemNote-hint" className="no-photo-hint">
-              {td("Optional short landmark or drop-off detail for campus peers.")}
-            </p>
           </div>
 
           {/* PHOTO */}

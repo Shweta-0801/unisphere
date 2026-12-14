@@ -1,4 +1,5 @@
 import { useLanguage } from "../../context/LanguageContext";
+import { hasValidCoordinates } from "../../utils/lostFoundService";
 
 function ItemCard({
   item,
@@ -65,9 +66,23 @@ function ItemCard({
         {/* DETAILS */}
         <div className="report-card-meta">
           <div className="meta-item">
-            <span className="meta-label">{td("Location:")}</span>
-            <span className="meta-val">{tl(item.location)}</span>
+            <span className="meta-label">{td("Category:")}</span>
+            <span className="meta-val">{td(item.category || "Other")}</span>
           </div>
+
+          <div className="meta-item">
+            <span className="meta-label">{td("Location:")}</span>
+            <span className="meta-val">{tl(item.locationName || item.location)}</span>
+          </div>
+
+          {hasValidCoordinates(item) && (
+            <div className="meta-item">
+              <span className="meta-label">{td("Coordinates:")}</span>
+              <span className="meta-val">
+                {item.latitude.toFixed(5)}, {item.longitude.toFixed(5)}
+              </span>
+            </div>
+          )}
 
           <div className="meta-item">
             <span className="meta-label">{td("Reported:")}</span>
@@ -95,11 +110,12 @@ function ItemCard({
           )}
         </div>
 
-        {/* USER-ENTERED NOTE (kept local / private) */}
-        {item.markerNote && (
+        {/* USER-ENTERED LOCATION DESCRIPTION / NOTE */}
+        {(item.locationDescription || item.markerNote) && (
           <div className="report-card-note">
             <span>
-              <strong>{td("Note:")}</strong> {item.markerNote}
+              <strong>{td("Location Details:")}</strong>{" "}
+              {item.locationDescription || item.markerNote}
             </span>
           </div>
         )}

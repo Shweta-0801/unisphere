@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import "leaflet/dist/leaflet.css";
 import AppLayout from "../components/layout/AppLayout";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
@@ -6,6 +7,7 @@ import {
   getCanonicalUserId,
   getUserInitials,
 } from "../utils/userIdentity";
+import { REPORT_CATEGORIES } from "../data/chitkaraCampusData";
 import {
   REPORTS_STORAGE_KEY,
   MAX_PHOTO_BYTES,
@@ -24,83 +26,6 @@ import "../components/lostfound/LostFound.css";
 import CampusMap from "../components/lostfound/CampusMap";
 import MyReportsPoints from "../components/lostfound/MyReportsPoints";
 import ReportItemForm from "../components/lostfound/ReportItemForm";
-
-// Campus Building Map Coordinates
-const CAMPUS_BUILDINGS = [
-  {
-    id: "main-gate",
-    name: "Main Gate",
-    x: 12,
-    y: 78,
-    width: 14,
-    height: 14,
-    tag: "Campus Entry",
-  },
-  {
-    id: "academic-block",
-    name: "Academic Block",
-    x: 20,
-    y: 25,
-    width: 18,
-    height: 20,
-    tag: "Lectures & Labs",
-  },
-  {
-    id: "library",
-    name: "Library",
-    x: 44,
-    y: 40,
-    width: 16,
-    height: 18,
-    tag: "Central Study",
-  },
-  {
-    id: "turing-block",
-    name: "Turing Block",
-    x: 68,
-    y: 20,
-    width: 18,
-    height: 20,
-    tag: "CS & Tech Labs",
-  },
-  {
-    id: "cafeteria",
-    name: "Cafeteria",
-    x: 38,
-    y: 74,
-    width: 16,
-    height: 15,
-    tag: "Food & Dining",
-  },
-  {
-    id: "hostel",
-    name: "Hostel",
-    x: 74,
-    y: 68,
-    width: 16,
-    height: 18,
-    tag: "Student Residence",
-  },
-  {
-    id: "sports-ground",
-    name: "Sports Ground",
-    x: 80,
-    y: 40,
-    width: 14,
-    height: 18,
-    tag: "Athletics Turf",
-  },
-];
-
-const LOCATION_COORDINATES = {
-  Library: { x: 50, y: 48 },
-  "Turing Block": { x: 74, y: 28 },
-  "Academic Block": { x: 28, y: 34 },
-  Cafeteria: { x: 45, y: 80 },
-  Hostel: { x: 80, y: 76 },
-  "Main Gate": { x: 18, y: 84 },
-  "Sports Ground": { x: 86, y: 48 },
-};
 
 function formatTimeAgo(timestamp, referenceTime) {
   const diff = Math.max(0, Math.floor((referenceTime - timestamp) / (60 * 1000)));
@@ -159,9 +84,12 @@ function LostFoundPortalContent({ currentStudent }) {
   // Form State
   const [formType, setFormType] = useState("lost");
   const [formItemName, setFormItemName] = useState("");
+  const [formCategory, setFormCategory] = useState(REPORT_CATEGORIES[0]);
   const [formDescription, setFormDescription] = useState("");
-  const [formLocation, setFormLocation] = useState("Library");
-  const [formMarkerNote, setFormMarkerNote] = useState("");
+  const [formLocation, setFormLocation] = useState("");
+  const [formLocationDescription, setFormLocationDescription] = useState("");
+  const [formLatitude, setFormLatitude] = useState(null);
+  const [formLongitude, setFormLongitude] = useState(null);
   const [formPhoto, setFormPhoto] = useState(null);
   const [formError, setFormError] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
@@ -263,8 +191,6 @@ function LostFoundPortalContent({ currentStudent }) {
   const activeMapReports = reports.filter((item) => {
     if (item.status === "resolved") return false;
     if (isReportExpired(item)) return false;
-    if (mapFilter === "lost") return item.type === "lost";
-    if (mapFilter === "found") return item.type === "found";
     return true;
   });
 
@@ -424,9 +350,14 @@ function LostFoundPortalContent({ currentStudent }) {
         formValues: {
           type: formType,
           itemName: formItemName,
+          category: formCategory,
           description: formDescription,
           location: formLocation,
-          markerNote: formMarkerNote,
+          locationName: formLocation,
+          locationDescription: formLocationDescription,
+          markerNote: formLocationDescription,
+          latitude: formLatitude,
+          longitude: formLongitude,
           photo: formPhoto,
         },
         now: actionNow,
@@ -440,10 +371,15 @@ function LostFoundPortalContent({ currentStudent }) {
       }
 
       setReports(result.reports);
+      setSelectedMarkerReport(result.report);
       setStorageWarning("");
       setFormItemName("");
+      setFormCategory(REPORT_CATEGORIES[0]);
       setFormDescription("");
-      setFormMarkerNote("");
+      setFormLocation("");
+      setFormLocationDescription("");
+      setFormLatitude(null);
+      setFormLongitude(null);
       setFormPhoto(null);
       setFormError("");
       setFieldErrors({});
@@ -454,7 +390,11 @@ function LostFoundPortalContent({ currentStudent }) {
       showToast(
         `✓ ${
           formType === "lost" ? td("Lost report published!") : td("Found report published!")
-        } ${td("Marker active on campus map.")}`
+        } ${
+          result.report.latitude !== null
+            ? td("Marker active on Chitkara University campus map.")
+            : td("Report published to active campus listings.")
+        }`
       );
     } finally {
       submitLockRef.current = false;
@@ -633,9 +573,8 @@ function LostFoundPortalContent({ currentStudent }) {
               selectedMarkerReport={selectedMarkerReport}
               setSelectedMarkerReport={setSelectedMarkerReport}
               handleMarkAsFound={handleInitiateResolve}
-              campusBuildings={CAMPUS_BUILDINGS}
-              locationCoordinates={LOCATION_COORDINATES}
               formatTimeAgo={(ts) => formatTimeAgo(ts, now)}
+              formatDate={formatDate}
               setActiveSection={setActiveSection}
               currentUserId={currentUserId}
             />
@@ -650,12 +589,20 @@ function LostFoundPortalContent({ currentStudent }) {
               setFormType={setFormType}
               formItemName={formItemName}
               setFormItemName={setFormItemName}
+              formCategory={formCategory}
+              setFormCategory={setFormCategory}
               formDescription={formDescription}
               setFormDescription={setFormDescription}
               formLocation={formLocation}
               setFormLocation={setFormLocation}
-              formMarkerNote={formMarkerNote}
-              setFormMarkerNote={setFormMarkerNote}
+              formLocationDescription={formLocationDescription}
+              setFormLocationDescription={setFormLocationDescription}
+              formLatitude={formLatitude}
+              formLongitude={formLongitude}
+              onCoordinatesChange={(lat, lng) => {
+                setFormLatitude(lat);
+                setFormLongitude(lng);
+              }}
               formPhoto={formPhoto}
               setFormPhoto={setFormPhoto}
               formError={formError}
