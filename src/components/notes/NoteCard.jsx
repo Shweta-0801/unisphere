@@ -83,8 +83,8 @@ export default function NoteCard({
             alt={`${note.title} cover`}
             className="note-card-cover-img"
           />
-          <span className={`cover-price-chip ${isPaid ? "paid" : "free"}`}>
-            {isPaid ? `₹${note.price}` : "Free"}
+          <span className={`cover-price-chip ${isPaid && isPurchased ? "purchased" : isPaid ? "paid" : "free"}`}>
+            {isPaid && isPurchased ? "✓ Purchased" : isPaid ? `₹${note.price}` : "Free"}
           </span>
         </div>
       )}
@@ -102,8 +102,8 @@ export default function NoteCard({
 
           <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
             {!note.coverImage && (
-              <span className={`price-tag-pill ${isPaid ? "paid" : "free"}`}>
-                {isPaid ? `₹${note.price}` : "Free"}
+              <span className={`price-tag-pill ${isPaid && isPurchased ? "purchased" : isPaid ? "paid" : "free"}`}>
+                {isPaid && isPurchased ? "✓ Purchased" : isPaid ? `₹${note.price}` : "Free"}
               </span>
             )}
             {onToggleFavourite && (
@@ -304,7 +304,7 @@ export default function NoteCard({
               type="button"
               onClick={() => onDownload(note)}
               disabled={isRejected}
-              className={`btn-card-action ${isDownloaded ? "owned" : ""} ${
+              className={`btn-card-action ${isDownloaded || (isPaid && isPurchased) ? "owned" : ""} ${
                 isRejected ? "disabled-rejected" : ""
               }`}
               style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "4px" }}
@@ -316,10 +316,10 @@ export default function NoteCard({
             >
               {isRejected ? (
                 <span>{td("Rejected")}</span>
-              ) : isDownloaded ? (
+              ) : isDownloaded || (isPaid && isPurchased) ? (
                 <>
                   <Check size={13} aria-hidden="true" />
-                  <span>{td("Download")}</span>
+                  <span>{isPaid && isPurchased ? td("Purchased · Download") : td("Download")}</span>
                 </>
               ) : (
                 <>

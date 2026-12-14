@@ -2,29 +2,44 @@ import {
   CreditCard,
   XCircle,
   CheckCircle,
-  Loader2
+  Loader2,
+  ExternalLink,
+  BookOpen
 } from "lucide-react";
-import { useRazorpayCheckout } from "../../hooks/useRazorpayCheckout";
+import {
+  getConfiguredRazorpayKeyId,
+  useRazorpayCheckout
+} from "../../hooks/useRazorpayCheckout";
 
 const RESULT_COPY = {
+  preparing: {
+    title: "Preparing Razorpay Checkout",
+    text: "Loading Razorpay's Test Mode Checkout popup...",
+    Icon: Loader2
+  },
+  checkout_open: {
+    title: "Razorpay Test Mode Checkout Open",
+    text: "Complete the test payment inside the Razorpay window to unlock this note immediately.",
+    Icon: Loader2
+  },
   redirecting: {
-    title: "Opening Razorpay Checkout",
-    text: "You are being redirected to Razorpay's hosted Test Mode payment page.",
+    title: "Hosted Payment Page Open",
+    text: "Complete the test payment on Razorpay's hosted page.",
     Icon: Loader2
   },
   success: {
-    title: "Demo payment completed",
-    text: "Razorpay returned you to UniSphere. This frontend-only demo has unlocked the note locally; payment has not been server-verified.",
+    title: "Payment Captured & Note Unlocked",
+    text: "Razorpay Test Mode payment succeeded and this note is now Purchased in your account (frontend-only demo; no server-side signature verification).",
     Icon: CheckCircle
   },
   failed: {
-    title: "Checkout could not be opened",
-    text: "The note remains locked. Please check the Razorpay Payment Page configuration and try again.",
+    title: "Payment Not Completed",
+    text: "The note remains locked. Please try again or use the hosted page option.",
     Icon: XCircle
   },
   cancelled: {
-    title: "Checkout cancelled",
-    text: "No demo purchase was recorded. The note remains locked.",
+    title: "Checkout Cancelled",
+    text: "No purchase was recorded. The note remains locked.",
     Icon: XCircle
   }
 };
@@ -34,25 +49,43 @@ export default function PaymentDemoModal({
   order,
   user,
   onStatus,
-  onCancel
+  onCancel,
+  onConfirmDemo,
+  onAccessUnlocked
 }) {
-  const { openCheckout } = useRazorpayCheckout();
+  const { openCheckout, resetCheckout } = useRazorpayCheckout();
 
   if (!note || !order) return null;
 
+  const hasStandardKey = Boolean(getConfiguredRazorpayKeyId());
   const seller = note.uploadedBy || note.seller || "Campus Contributor";
   const status = order.status;
   const result = RESULT_COPY[status];
+  const isWaitingInline = status === "preparing" || status === "checkout_open";
   const isRedirecting = status === "redirecting";
   const isSuccess = status === "success";
+  const isFailed = status === "failed";
 
-  const handlePayment = () => openCheckout({ note, user, onStatus });
+  const handlePayment = (options = {}) =>
+    openCheckout({
+      note,
+      user,
+      orderId: order.id,
+      mode: options.mode || "auto",
+      target: options.target || "new-tab",
+      onStatus
+    });
+
+  const handleClose = () => {
+    resetCheckout();
+    onCancel?.();
+  };
 
   return (
     <div
       className="modal-overlay"
       role="presentation"
-      onClick={isRedirecting ? undefined : onCancel}
+      onClick={isRedirecting || isWaitingInline ? undefined : handleClose}
     >
       <section
         className="payment-demo-modal"
@@ -84,7 +117,7 @@ export default function PaymentDemoModal({
             <strong>{seller}</strong>
           </div>
           <div>
-            <span>Amount (prefilled)</span>
+            <span>Amount</span>
             <strong>₹{Number(note.price).toFixed(2)}</strong>
           </div>
         </div>
@@ -92,19 +125,19 @@ export default function PaymentDemoModal({
         {!result && (
           <>
             <p className="payment-demo-notice">
-              The selected note price will be prefilled on Razorpay's hosted
-              Payment Page. The amount field is customer-editable. This is a
-              frontend-only demonstration; UniSphere cannot securely verify
-              the payment without a backend.
+              {hasStandardKey
+                ? "Razorpay Standard Checkout (Test Mode) will open directly inside UniSphere and unlock this note automatically as soon as your test payment succeeds."
+                : "You will be taken to Razorpay's hosted Test Mode Payment Page."}
+              {" "}This is a frontend-only demo without backend HMAC signature verification.
             </p>
             <div className="payment-demo-actions">
-              <button type="button" className="btn-cancel" onClick={onCancel}>
+              <button type="button" className="btn-cancel" onClick={handleClose}>
                 Cancel
               </button>
               <button
                 type="button"
                 className="btn-action-primary"
-                onClick={handlePayment}
+                onClick={() => handlePayment({ mode: "auto" })}
               >
                 Continue to Payment
               </button>
@@ -114,7 +147,9 @@ export default function PaymentDemoModal({
 
         {result && (
           <div
-            className={`payment-demo-result ${isSuccess ? "success" : "failed"}`}
+            className={`payment-demo-result ${
+              isSuccess ? "success" : isWaitingInline || isRedirecting ? "pending" : "failed"
+            }`}
             role="status"
           >
             <result.Icon size={22} aria-hidden="true" />
@@ -126,24 +161,71 @@ export default function PaymentDemoModal({
           </div>
         )}
 
-        {result && !isRedirecting && (
+        {result && !isRedirecting && !isWaitingInline && (
           <div className="payment-demo-actions">
+            {isFailed && import.meta.env.VITE_RAZORPAY_PAYMENT_PAGE_URL && (
+              <button
+                type="button"
+                className="btn-cancel"
+                onClick={() => handlePayment({ mode: "hosted", target: "new-tab" })}
+              >
+                <ExternalLink size={14} aria-hidden="true" /> Try Hosted Page
+              </button>
+            )}
             <button
               type="button"
-              className="btn-action-primary"
-              onClick={onCancel}
+              className={isSuccess && onAccessUnlocked ? "btn-cancel" : "btn-action-primary"}
+              onClick={handleClose}
             >
-              {isSuccess ? "Continue" : "Close"}
+              Close
+            </button>
+            {isSuccess && onAccessUnlocked && (
+              <button
+                type="button"
+                className="btn-action-primary"
+                onClick={() => onAccessUnlocked(note)}
+              >
+                <BookOpen size={14} aria-hidden="true" /> Open Unlocked Note
+              </button>
+            )}
+          </div>
+        )}
+
+        {isWaitingInline && (
+          <div className="payment-demo-actions">
+            <button type="button" className="btn-cancel" onClick={handleClose}>
+              Cancel
             </button>
           </div>
         )}
 
         {isRedirecting && (
-          <div className="payment-demo-actions">
-            <button type="button" className="btn-action-primary" disabled>
-              <Loader2 size={16} /> Redirecting to Razorpay...
-            </button>
-          </div>
+          <>
+            <p className="payment-demo-notice">
+              Razorpay is open in another tab. If Razorpay&apos;s Test Mode page
+              stays on &quot;Payment Successful&quot; with loading dots, click{" "}
+              <strong>I Completed Payment — Unlock Demo Note</strong> below.
+            </p>
+            <div className="payment-demo-actions">
+              <button type="button" className="btn-cancel" onClick={handleClose}>
+                Close
+              </button>
+              <button
+                type="button"
+                className="btn-cancel"
+                onClick={() => handlePayment({ mode: "hosted", target: "same-tab" })}
+              >
+                Open in This Tab Instead
+              </button>
+              <button
+                type="button"
+                className="btn-action-primary"
+                onClick={onConfirmDemo}
+              >
+                I Completed Payment — Unlock Demo Note
+              </button>
+            </div>
+          </>
         )}
       </section>
     </div>
