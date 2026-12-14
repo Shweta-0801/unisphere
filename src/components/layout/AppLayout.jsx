@@ -36,7 +36,6 @@ export default function AppLayout({ children, activePath }) {
 
   const studentNavItems = [
     { label: t("nav.dashboard", "Dashboard"), icon: LayoutDashboard, path: "/dashboard" },
-    { label: t("nav.attendance", "Attendance Hub"), icon: CalendarCheck, path: "/attendance" },
     { label: t("nav.complaints", "Complaints Portal"), icon: MessageSquare, path: "/complaints" },
     { label: t("nav.lostFound", "Lost & Found"), icon: Search, path: "/lost-found" },
     { label: t("nav.notes", "Notes Marketplace"), icon: BookOpen, path: "/notes" },
@@ -46,12 +45,14 @@ export default function AppLayout({ children, activePath }) {
 
   // Dedicated Faculty / Teacher Modules
   const facultyNavItems = [
+     { label: t("nav.dashboard", "Teacher Dashboard"), icon: LayoutDashboard, path: "/dashboard" },
     { label: t("nav.myClasses", "My Classes & Students"), icon: GraduationCap, path: "/teacher/classes" },
-    { label: t("nav.dashboard", "Teacher Dashboard"), icon: LayoutDashboard, path: "/dashboard" },
-    { label: t("nav.attendance", "Attendance Hub"), icon: CalendarCheck, path: "/attendance" },
+    // { label: t("nav.attendance", "Attendance Hub"), icon: CalendarCheck, path: "/attendance" },
     { label: t("nav.assignments", "Assignments Portal"), icon: FileText, path: "/teacher/assignments" },
     { label: t("nav.performance", "Academic Performance"), icon: Award, path: "/academic-performance" },
-    { label: t("nav.attendanceMgmt", "Attendance Management"), icon: CalendarCheck, path: "/attendance-management" }
+    { label: t("nav.attendanceMgmt", "Attendance Management"), icon: CalendarCheck, path: "/attendance-management" },
+    { label: t("nav.complaintsReview", "Complaints Review"), icon: MessageSquare, path: "/complaints" },
+    { label: t("nav.notes", "Notes Marketplace"), icon: BookOpen, path: "/notes" }
   ];
 
   const navItems = isFaculty ? facultyNavItems : studentNavItems;
@@ -76,7 +77,7 @@ export default function AppLayout({ children, activePath }) {
     if (itemPath !== "/dashboard" && currentPath.startsWith(itemPath)) return true;
     return false;
   };
-   return (
+  return (
     <div className="app-shell">
       {/* ================= 1. MOBILE HEADER BAR ================= */}
       <header className="app-mobile-header">
@@ -102,11 +103,11 @@ export default function AppLayout({ children, activePath }) {
 
           {/* User Profile Avatar or Sign In button */}
           {user ? (
-            <div 
+            <div
               className="app-sidebar-user-avatar"
               title={`${user.name} (${user.role || (isFaculty ? "Faculty" : "Student")})`}
             >
-               {user.initials || (isFaculty ? "FC" : "ST")}
+              {user.initials || (isFaculty ? "FC" : "ST")}
             </div>
           ) : (
             <button
@@ -127,7 +128,7 @@ export default function AppLayout({ children, activePath }) {
           </button>
         </div>
       </header>
-       {/* ================= 2. DESKTOP PERSISTENT SIDEBAR ================= */}
+      {/* ================= 2. DESKTOP PERSISTENT SIDEBAR ================= */}
       <aside className="app-sidebar">
         <div>
           {/* Brand Header */}
@@ -157,7 +158,7 @@ export default function AppLayout({ children, activePath }) {
                 {t("nav.academicSuite", "Academic Campus Suite")}
               </span>
             </div>
-            </div>
+          </div>
 
           {/* Navigation Items List */}
           <div className="app-sidebar-nav">
@@ -186,7 +187,7 @@ export default function AppLayout({ children, activePath }) {
             })}
           </div>
         </div>
-         {/* User Profile Box & Controls at Bottom */}
+        {/* User Profile Box & Controls at Bottom */}
         <div className="app-sidebar-footer">
           {/* Quick System Controls: Language & Theme */}
           <div className="sidebar-system-controls">
@@ -215,7 +216,7 @@ export default function AppLayout({ children, activePath }) {
                 title={t("nav.logOut", "Log out")}
                 className="app-sidebar-logout-btn"
                 aria-label={t("nav.logOut", "Log out")}>
-                  <LogOut size={16} />
+                <LogOut size={16} />
               </button>
             </div>
           ) : (
@@ -244,7 +245,7 @@ export default function AppLayout({ children, activePath }) {
           />
           <div className="app-mobile-drawer">
             <div>
-               <div className="mobile-drawer-header">
+              <div className="mobile-drawer-header">
                 <div
                   className="mobile-header-brand-wrap"
                   onClick={() => {
@@ -274,7 +275,7 @@ export default function AppLayout({ children, activePath }) {
                   >
                     <X size={20} />
                   </button>
-                   </div>
+                </div>
               </div>
 
               <div className="mobile-drawer-nav-list">
@@ -300,7 +301,7 @@ export default function AppLayout({ children, activePath }) {
                 })}
               </div>
             </div>
-             {/* Mobile User Profile Footer */}
+            {/* Mobile User Profile Footer */}
             <div className="mobile-drawer-footer">
               {user ? (
                 <div className="app-sidebar-user-card">
@@ -329,7 +330,7 @@ export default function AppLayout({ children, activePath }) {
                     navigate("/login");
                     setMobileMenuOpen(false);
                   }}
-                                   className="unisphere-btn unisphere-btn-primary full-width"
+                  className="unisphere-btn unisphere-btn-primary full-width"
                 >
                   Sign In to UniSphere
                 </button>

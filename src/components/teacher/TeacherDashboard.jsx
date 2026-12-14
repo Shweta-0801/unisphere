@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Users,
@@ -12,17 +12,17 @@ import {
   AlertTriangle,
   ArrowRight,
   AlertCircle,
-  ChevronRight
+  ChevronRight,
+  MessageSquare
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { useLanguage } from "../../context/LanguageContext";
 import {
-  assignedClassesData,
-  initialTeacherAssignments,
   todayFacultySchedule,
   facultyAlerts
 } from "../../data/teacherData";
-import { loadFromStorage } from "../../utils/storage";
+import { fetchAttendanceRoster, fetchClassesFromSupabase } from "../../services/attendanceService";
+import { fetchTeacherAssignments } from "../../services/assignmentsService";
 import "./TeacherDashboard.css";
 
 export default function TeacherDashboard() {
@@ -43,30 +43,69 @@ export default function TeacherDashboard() {
       .substring(0, 2)
       .toUpperCase();
 
-  // Live stored assignments to compute pending evaluations
-  const assignments = useMemo(() => {
-    return loadFromStorage("unisphere_faculty_assignments", initialTeacherAssignments);
+  const [liveAssignments, setLiveAssignments] = useState([]);
+  const [liveClasses, setLiveClasses] = useState([]);
+  const [liveRoster, setLiveRoster] = useState([]);
+  const [openComplaintsCount, setOpenComplaintsCount] = useState(0);
+
+  useEffect(() => {
+    const syncDashboard = () => {
+      try {
+        const rawComplaints = localStorage.getItem("unisphere_complaints");
+        if (rawComplaints) {
+          const parsed = JSON.parse(rawComplaints);
+          if (Array.isArray(parsed)) {
+            setOpenComplaintsCount(parsed.filter((c) => c.status !== "Resolved").length);
+          }
+        }
+      } catch {
+        // Ignore storage read error
+      }
+      Promise.all([
+        fetchClassesFromSupabase(),
+        fetchAttendanceRoster(),
+        fetchTeacherAssignments()
+      ])
+        .then(([clsRows, rosterRows, asgRows]) => {
+          setLiveClasses(clsRows);
+          setLiveRoster(rosterRows);
+          setLiveAssignments(asgRows);
+        })
+        .catch(() => {});
+    };
+    syncDashboard();
+    window.addEventListener("unisphere:roster-updated", syncDashboard);
+    window.addEventListener("unisphere:assignments-updated", syncDashboard);
+    window.addEventListener("storage", syncDashboard);
+    return () => {
+      window.removeEventListener("unisphere:roster-updated", syncDashboard);
+      window.removeEventListener("unisphere:assignments-updated", syncDashboard);
+      window.removeEventListener("storage", syncDashboard);
+    };
   }, []);
 
-  const totalClassesCount = assignedClassesData.length;
-  const totalStudentsCount = assignedClassesData.reduce((acc, c) => acc + c.totalStudents, 0);
+  const totalClassesCount = liveClasses.length || 4;
+  const totalStudentsCount = liveRoster.length;
 
   // Calculate pending evaluations across all assignments
   const pendingEvaluationsCount = useMemo(() => {
-    return assignments.reduce((acc, asg) => {
+    return liveAssignments.reduce((acc, asg) => {
       if (typeof asg.pendingGrading === "number") return acc + asg.pendingGrading;
       if (asg.submissions && Array.isArray(asg.submissions)) {
         return acc + asg.submissions.filter((s) => s.status === "Pending Review").length;
       }
       return acc;
     }, 0);
-  }, [assignments]);
+  }, [liveAssignments]);
 
   // Average attendance across assigned classes
   const avgAttendance = useMemo(() => {
-    const sum = assignedClassesData.reduce((acc, c) => acc + (c.averageAttendance || 80), 0);
-    return (sum / assignedClassesData.length).toFixed(1);
-  }, []);
+    if (liveRoster.length > 0) {
+      const sum = liveRoster.reduce((acc, s) => acc + (s.attendancePercentage || 0), 0);
+      return (sum / liveRoster.length).toFixed(1);
+    }
+    return "0.0";
+  }, [liveRoster]);
 
   return (
     <div className="td-root">
@@ -133,6 +172,14 @@ export default function TeacherDashboard() {
             >
               <CalendarCheck size={14} />
               <span>Attendance Management</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate("/complaints")}
+              className="td-portal-switch-btn"
+            >
+              <MessageSquare size={14} />
+              <span>Complaints Review{openComplaintsCount > 0 ? ` (${openComplaintsCount})` : ""}</span>
             </button>
           </div>
         </div>
@@ -318,7 +365,7 @@ export default function TeacherDashboard() {
           <div className="td-panel-header">
             <div>
               <h3 className="td-panel-title">Faculty Module Hub</h3>
-              <p className="td-panel-subtitle">Direct shortcuts to all five specialized faculty portals.</p>
+              <p className="td-panel-subtitle">Direct shortcuts to all specialized faculty portals.</p>
             </div>
           </div>
 
@@ -383,6 +430,24 @@ export default function TeacherDashboard() {
               <div className="td-tile-text">
                 <h4 className="td-tile-title">Attendance Management</h4>
                 <p className="td-tile-desc">Conduct daily roll calls for all 18 lectures, view calendar history, and defend condonation cutoff.</p>
+              </div>
+              <ChevronRight size={16} className="td-tile-arrow" />
+            </div>
+
+            <div
+              className="td-nav-module-tile"
+              onClick={() => navigate("/complaints")}
+              role="button"
+              tabIndex={0}
+            >
+              <div className="td-tile-icon-wrap">
+                <MessageSquare size={18} />
+              </div>
+              <div className="td-tile-text">
+                <h4 className="td-tile-title">
+                  Complaints Review Queue{openComplaintsCount > 0 ? ` (${openComplaintsCount} Open)` : ""}
+                </h4>
+                <p className="td-tile-desc">Inspect all student &amp; campus grievances and update ticket status through resolution.</p>
               </div>
               <ChevronRight size={16} className="td-tile-arrow" />
             </div>

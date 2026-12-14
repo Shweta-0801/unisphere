@@ -2125,3 +2125,43 @@
   color: #C0ADB5;
 }
 
+/* Validation Feedback Styles */
+.tchr-form-error-banner {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: 7px;
+  background: #FAF0F0;
+  color: #8C2A3E;
+  border: 1px solid #ECCBCB;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.tchr-form-input.input-error {
+  border-color: #8C2A3E;
+  background: #FFF9F9;
+}
+
+.tchr-field-error {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #8C2A3E;
+}
+
+[data-theme="dark"] .tchr-form-error-banner {
+  background: #3D2428;
+  color: #F4A7AE;
+  border-color: #5A2B32;
+}
+
+[data-theme="dark"] .tchr-form-input.input-error {
+  border-color: #E06C75;
+  background: #332026;
+}
+
+[data-theme="dark"] .tchr-field-error {
+  color: #F4A7AE;
+}
+

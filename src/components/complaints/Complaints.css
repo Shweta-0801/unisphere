@@ -957,3 +957,105 @@
 [data-theme="dark"] .dept-track {
   background-color: #271F25;
 }
+
+/* Error toast & submit failure alert */
+.complaint-toast--error {
+  background-color: #8C2A3E;
+  border-color: #F2B8B5;
+  color: #FFFFFF;
+}
+
+.form-submit-error {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background-color: #FDF2F2;
+  border: 1px solid #E5A9A9;
+  color: #8C2A3E;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+[data-theme="dark"] .form-submit-error {
+  background-color: #3D1E26;
+  border-color: #8C2A3E;
+  color: #F6C5CC;
+}
+
+/* Read-only status pill (for students / non-faculty) */
+.status-badge-pill {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  border: 1px solid;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Accessible form helpers */
+.visually-hidden {
+  position: absolute;
+  clip-path: inset(50%);
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  white-space: nowrap;
+}
+
+.priority-fieldset {
+  border: none;
+  padding: 0;
+  margin: 10px 0 0;
+}
+
+.upload-dropzone--btn {
+  width: 100%;
+  background: transparent;
+  font-family: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.upload-dropzone--btn:focus-visible,
+.priority-pill:has(input:focus-visible),
+.status-badge-btn:focus-visible,
+.complaint-modal-close:focus-visible {
+  outline: 3px solid #3B302A;
+  outline-offset: 2px;
+}
+
+/* Native <dialog> modal styles */
+.complaint-native-dialog {
+  border: none;
+  padding: 0;
+  background: transparent;
+  max-width: 560px;
+  width: calc(100% - 32px);
+  border-radius: 20px;
+  overflow: visible;
+}
+
+.complaint-native-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+.complaint-native-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.modal-body--dialog {
+  margin: 0;
+  max-height: 85vh;
+  overflow-y: auto;
+}
+
+.complaint-modal-title {
+  font-size: 1.2rem;
+}

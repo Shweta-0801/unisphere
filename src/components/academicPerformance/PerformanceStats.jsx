@@ -1,11 +1,13 @@
-import React from "react";
-import { Award, TrendingUp, BarChart3, Users, ArrowRight, Percent, GraduationCap } from "lucide-react";
+import { Award, Percent } from "lucide-react";
 import {
   teacherProfile,
   classesList,
   getClassMetrics,
   calculateTotalMarks,
-  calculateGrade
+  calculateGrade,
+  getGradePillClass,
+  FIRST_CLASS_CUTOFF,
+  MARKS_LIMITS
 } from "../../data/teacherDashboardData";
 import { useAuth } from "../../context/AuthContext";
 
@@ -14,17 +16,18 @@ export default function PerformanceStats({ students, onSelectClass, onTabChange 
   const teacherName = user?.name || teacherProfile.name;
   // Class Metrics
   const classStatsList = classesList.map((cls) => getClassMetrics(students, cls));
+  const studentCount = students.length;
 
   // Overall component averages
-  const avgInternal = Number(
-    (students.reduce((sum, s) => sum + s.marks.internal, 0) / students.length).toFixed(1)
-  );
-  const avgMidTerm = Number(
-    (students.reduce((sum, s) => sum + s.marks.midTerm, 0) / students.length).toFixed(1)
-  );
-  const avgEndTerm = Number(
-    (students.reduce((sum, s) => sum + s.marks.endTerm, 0) / students.length).toFixed(1)
-  );
+  const avgInternal = studentCount > 0
+    ? Number((students.reduce((sum, s) => sum + (s.marks?.internal || 0), 0) / studentCount).toFixed(1))
+    : 0;
+  const avgMidTerm = studentCount > 0
+    ? Number((students.reduce((sum, s) => sum + (s.marks?.midTerm || 0), 0) / studentCount).toFixed(1))
+    : 0;
+  const avgEndTerm = studentCount > 0
+    ? Number((students.reduce((sum, s) => sum + (s.marks?.endTerm || 0), 0) / studentCount).toFixed(1))
+    : 0;
 
   // Top 5 Rankers across all 4 sections
   const topRankers = [...students]
@@ -86,7 +89,7 @@ export default function PerformanceStats({ students, onSelectClass, onTabChange 
             <h3 className="tchr-chart-title">Section Average Comparison</h3>
             <p className="tchr-chart-sub">Average score out of 100 across CSE-A, CSE-B, CSE-C, and CSE-D.</p>
           </div>
-          <span className="tchr-calc-note perf-calc-note">First Class Cutoff: 75%</span>
+          <span className="tchr-calc-note perf-calc-note">First Class Cutoff: {FIRST_CLASS_CUTOFF}%</span>
         </div>
 
         <div className="tchr-bars-container">
@@ -171,16 +174,19 @@ export default function PerformanceStats({ students, onSelectClass, onTabChange 
                       </div>
                     </div>
                   </td>
+                  <td>
+                    <span className="tchr-cell-bold">{st.className}</span>
+                  </td>
                   <td style={{ textAlign: "center" }}>{st.marks.internal}</td>
                   <td style={{ textAlign: "center" }}>{st.marks.midTerm}</td>
                   <td style={{ textAlign: "center" }}>{st.marks.endTerm}</td>
                   <td style={{ textAlign: "center" }}>
                     <strong className="text-indigo" style={{ fontSize: "1.05rem" }}>
-                      {st.total} / 100
+                      {st.total} / {MARKS_LIMITS.total}
                     </strong>
                   </td>
                   <td style={{ textAlign: "center" }}>
-                    <span className="tchr-grade-pill grade-a-plus">
+                    <span className={`tchr-grade-pill ${getGradePillClass(st.grade)}`}>
                       {st.grade}
                     </span>
                   </td>

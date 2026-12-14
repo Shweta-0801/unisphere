@@ -2,6 +2,8 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import { ThemeProvider } from "./context/ThemeContext";
 import { LanguageProvider } from "./context/LanguageContext";
 import { AuthProvider } from "./context/AuthContext";
+import { LiveStudyProvider } from "./context/LiveStudyContext";
+import LiveStudySessionOverlay from "./components/groupStudy/LiveStudySessionOverlay";
 import ProtectedRoute from "./components/common/ProtectedRoute";
 import ScrollToTop from "./components/common/ScrollToTop";
 
@@ -27,8 +29,9 @@ function App() {
     <ThemeProvider>
       <LanguageProvider>
         <AuthProvider>
-          <ScrollToTop />
-          <Routes>
+          <LiveStudyProvider>
+            <ScrollToTop />
+            <Routes>
             {/* ================= PUBLIC ROUTES ================= */}
             <Route path="/" element={<HomePage />} />
             <Route path="/home" element={<HomePage />} />
@@ -178,7 +181,9 @@ function App() {
 
             {/* ================= 404 CATCH-ALL ================= */}
             <Route path="*" element={<NotFoundPage />} />
-          </Routes>
+            </Routes>
+            <LiveStudySessionOverlay />
+          </LiveStudyProvider>
         </AuthProvider>
       </LanguageProvider>
     </ThemeProvider>

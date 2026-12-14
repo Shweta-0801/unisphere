@@ -1,36 +1,35 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import {
-  TrendingUp,
-  Award,
   AlertCircle,
-  HelpCircle,
   CheckCircle2,
   Calendar,
-  BookOpen,
-  ArrowRight
+  BookOpen
 } from "lucide-react";
 import {
   teacherProfile,
+  GRADE_THRESHOLDS,
+  REMEDIAL_THRESHOLD,
   calculateTotalMarks,
   calculateGrade,
+  isRemedialMarks,
   calculateAttendancePercentage
 } from "../../data/teacherDashboardData";
 import { useAuth } from "../../context/AuthContext";
 
-export default function PerformanceAnalysis({ students, onSelectClass, onTabChange }) {
+export default function PerformanceAnalysis({ students }) {
   const { user } = useAuth();
   const teacherName = user?.name || teacherProfile.name;
   const [remedialScheduled, setRemedialScheduled] = useState(false);
 
-  // Grade Counts across entire cohort
-  const gradeBuckets = {
-    "A+": { count: 0, label: "Outstanding (90 - 100 Marks)", color: "fill-indigo" },
-    "A": { count: 0, label: "Excellent (80 - 89 Marks)", color: "fill-emerald" },
-    "B": { count: 0, label: "Good (70 - 79 Marks)", color: "fill-teal" },
-    "C": { count: 0, label: "Satisfactory (60 - 69 Marks)", color: "fill-amber" },
-    "D": { count: 0, label: "Pass (50 - 59 Marks)", color: "fill-orange" },
-    "F": { count: 0, label: "Needs Support (< 50 Marks)", color: "fill-rose" }
-  };
+  // Grade Counts across entire cohort derived from centralized GRADE_THRESHOLDS
+  const gradeBuckets = {};
+  GRADE_THRESHOLDS.forEach((tier) => {
+    gradeBuckets[tier.grade] = {
+      count: 0,
+      label: tier.label,
+      color: tier.color
+    };
+  });
 
   students.forEach((s) => {
     const total = calculateTotalMarks(s.marks);
@@ -40,15 +39,15 @@ export default function PerformanceAnalysis({ students, onSelectClass, onTabChan
     }
   });
 
-  // Students Needing Support (<45 total marks)
+  // Students Needing Remedial Support (< REMEDIAL_THRESHOLD, i.e., Grade F)
   const supportStudents = students
     .map((s) => {
       const total = calculateTotalMarks(s.marks);
       const grade = calculateGrade(total);
-      const attPct = calculateAttendancePercentage(s.attendance.present, s.attendance.total);
+      const attPct = calculateAttendancePercentage(s.attendance?.present || 0, s.attendance?.total || 0);
       return { ...s, total, grade, attPct };
     })
-    .filter((s) => s.total < 45);
+    .filter((s) => isRemedialMarks(s.total));
 
   // Correlation: Group by attendance brackets
   const highAttStudents = students.filter(
@@ -105,15 +104,17 @@ export default function PerformanceAnalysis({ students, onSelectClass, onTabChan
         <div className="tchr-chart-header">
           <div>
             <h3 className="tchr-chart-title">Cohort Grade Distribution (A+ to F)</h3>
-            <p className="tchr-chart-sub">Breakdown of 80 enrolled students across all 4 sections.</p>
+            <p className="tchr-chart-sub">Breakdown of {students.length} enrolled students across all 4 sections.</p>
           </div>
           <span className="tchr-calc-note perf-calc-note">Total Evaluated: {students.length} Students</span>
         </div>
 
         <div className="tchr-bars-container">
           {Object.entries(gradeBuckets).map(([grade, data]) => {
-            const pct = Number(((data.count / students.length) * 100).toFixed(1));
-            const fillWidth = Math.max(3, pct * 1.5);
+            const pct = students.length > 0
+              ? Number(((data.count / students.length) * 100).toFixed(1))
+              : 0;
+            const fillWidth = Math.min(100, Math.max(3, pct * 1.5));
             const isSmall = pct < 12;
 
             return (
@@ -202,7 +203,7 @@ export default function PerformanceAnalysis({ students, onSelectClass, onTabChan
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
               <AlertCircle size={18} className="text-danger" />
-              <h3 className="tchr-table-title">Students Needing Academic Improvement (&lt;45 Marks)</h3>
+              <h3 className="tchr-table-title">Students Needing Academic Improvement (&lt;{REMEDIAL_THRESHOLD} Marks • Grade F)</h3>
             </div>
             <p className="tchr-table-subtitle">Targeted revision recommendations and doubt-clearing plans for low scorers.</p>
           </div>

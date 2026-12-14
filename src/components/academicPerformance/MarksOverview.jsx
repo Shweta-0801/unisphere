@@ -1,3 +1,10 @@
+import {
+  calculateGrade,
+  getAcademicStanding,
+  getGradePillClass,
+  MARKS_LIMITS
+} from "../../data/teacherDashboardData";
+
 export default function MarksOverview({ marksList }) {
   return (
     <div className="perf-section-box">
@@ -13,6 +20,7 @@ export default function MarksOverview({ marksList }) {
               <th>Student</th>
               <th>Subject</th>
               <th>Marks</th>
+              <th>Grade</th>
               <th>Attendance %</th>
               <th>Performance Bar</th>
               <th>Academic Status</th>
@@ -20,7 +28,8 @@ export default function MarksOverview({ marksList }) {
           </thead>
           <tbody>
             {marksList.map((item) => {
-              const needsSupport = item.marks < 45;
+              const grade = calculateGrade(item.marks);
+              const standing = getAcademicStanding(item.marks);
               const isLowAtt = item.attendance < 75;
 
               return (
@@ -28,8 +37,13 @@ export default function MarksOverview({ marksList }) {
                   <td className="perf-font-bold">{item.student}</td>
                   <td>{item.subject}</td>
                   <td>
-                    <span className={needsSupport ? "text-danger" : "text-dark"}>
-                      {item.marks} / 100
+                    <span className={standing.isRemedial ? "text-danger" : "text-dark"}>
+                      {item.marks} / {MARKS_LIMITS.total}
+                    </span>
+                  </td>
+                  <td>
+                    <span className={`tchr-grade-pill ${getGradePillClass(grade)}`}>
+                      {grade}
                     </span>
                   </td>
                   <td>
@@ -40,17 +54,15 @@ export default function MarksOverview({ marksList }) {
                   <td style={{ minWidth: "140px" }}>
                     <div className="perf-progress-track">
                       <div
-                        className={`perf-progress-fill ${needsSupport ? "fill-danger" : "fill-primary"}`}
-                        style={{ width: `${item.marks}%` }}
+                        className={`perf-progress-fill ${standing.isRemedial ? "fill-danger" : "fill-primary"}`}
+                        style={{ width: `${Math.min(100, Math.max(0, item.marks))}%` }}
                       />
                     </div>
                   </td>
                   <td>
-                    {needsSupport ? (
-                      <span className="perf-badge badge-danger">Needs Support</span>
-                    ) : (
-                      <span className="perf-badge badge-success">Pass</span>
-                    )}
+                    <span className={`perf-badge ${standing.isRemedial ? "badge-danger" : "badge-success"}`}>
+                      {standing.label}
+                    </span>
                   </td>
                 </tr>
               );

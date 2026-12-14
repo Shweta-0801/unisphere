@@ -1082,3 +1082,135 @@
   color: #F2A3B8;
 }
 
+/* Supabase Workflow Additions (Lifecycle Badges, Eligibility & Attachments) */
+.asg-error-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: rgba(180, 35, 60, 0.1);
+  border: 1px solid rgba(180, 35, 60, 0.35);
+  color: #8C2A3E;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.asg-error-box {
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: rgba(180, 35, 60, 0.1);
+  border: 1px solid rgba(180, 35, 60, 0.35);
+  color: #8C2A3E;
+  font-size: 12.5px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+.asg-lifecycle-badge {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 9999px;
+  letter-spacing: 0.04em;
+}
+
+.asg-lifecycle-badge.status-published {
+  background: #E6F4EA;
+  color: #1E6B38;
+  border: 1px solid #B7E1C4;
+}
+
+.asg-lifecycle-badge.status-draft {
+  background: #FEF3C7;
+  color: #92400E;
+  border: 1px solid #FDE68A;
+}
+
+.asg-lifecycle-badge.status-archived {
+  background: #EFEAE4;
+  color: #6E625B;
+  border: 1px solid #D6D0C8;
+}
+
+.asg-eligibility-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #F5EAEF;
+  border: 1px solid #D8AEB9;
+  color: #542D3A;
+  font-size: 12.5px;
+  margin-bottom: 12px;
+}
+
+.asg-attachments-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0 4px 0;
+}
+
+.asg-file-feedback {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #1E6B38;
+  margin-top: 6px;
+  font-weight: 600;
+}
+
+.asg-inline-retry-btn {
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  color: #542D3A;
+}
+
+[data-theme="dark"] .asg-error-banner,
+[data-theme="dark"] .asg-error-box {
+  background: rgba(224, 108, 117, 0.14);
+  border-color: rgba(224, 108, 117, 0.4);
+  color: #F4AEB5;
+}
+
+[data-theme="dark"] .asg-lifecycle-badge.status-published {
+  background: #25382B;
+  border-color: #36503E;
+  color: #84C994;
+}
+
+[data-theme="dark"] .asg-lifecycle-badge.status-draft {
+  background: #3D321B;
+  border-color: #5D4A24;
+  color: #FCD34D;
+}
+
+[data-theme="dark"] .asg-lifecycle-badge.status-archived {
+  background: #30252D;
+  border-color: #41343D;
+  color: #C0ADB5;
+}
+
+[data-theme="dark"] .asg-eligibility-box {
+  background: #382B35;
+  border-color: #5C4353;
+  color: #F2E8EB;
+}
+
+[data-theme="dark"] .asg-file-feedback {
+  color: #9EE0B0;
+}
+
+[data-theme="dark"] .asg-inline-retry-btn {
+  color: #D4A3B2;
+}
+

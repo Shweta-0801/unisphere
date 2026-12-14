@@ -1,5 +1,4 @@
-import React from "react";
-import { LayoutDashboard, Users, Award, TrendingUp, BarChart3, AlertCircle } from "lucide-react";
+import { LayoutDashboard, Users, Award, TrendingUp, BarChart3 } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
 
 /**

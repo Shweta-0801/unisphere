@@ -45,7 +45,7 @@ export function enrollNewStudent({ name, rollNo, classId = "cls-1", email, phone
     id: studentId,
     name: name.trim(),
     rollNo: rollNo.trim(),
-    email: email?.trim() || `${name.toLowerCase().replace(/\s+/g, ".")}@unisphere.edu`,
+    email: email?.trim() || null,
     phone: phone?.trim() || "+91 98000 00000",
     classesAttended: 0,
     totalClasses: 32,

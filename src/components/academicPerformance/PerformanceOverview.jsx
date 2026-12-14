@@ -1,4 +1,3 @@
-import React from "react";
 import {
   Users,
   Award,
@@ -9,10 +8,16 @@ import {
   Sparkles,
   CheckCircle2,
   GraduationCap,
-  Percent,
-  FileSpreadsheet
+  Percent
 } from "lucide-react";
-import { teacherProfile, classesList, getClassMetrics } from "../../data/teacherDashboardData";
+import {
+  teacherProfile,
+  classesList,
+  getClassMetrics,
+  PASS_MARKS,
+  REMEDIAL_THRESHOLD,
+  FIRST_CLASS_CUTOFF
+} from "../../data/teacherDashboardData";
 import { useAuth } from "../../context/AuthContext";
 import { useLanguage } from "../../context/LanguageContext";
 
@@ -25,7 +30,14 @@ export default function PerformanceOverview({
   const { user } = useAuth();
   const { td } = useLanguage();
   const teacherName = user?.name || teacherProfile.name;
-  const passRate = Number(((stats.totalPassed / stats.totalStudents) * 100).toFixed(1));
+  const passRate = stats.totalStudents > 0
+    ? Number(((stats.totalPassed / stats.totalStudents) * 100).toFixed(1))
+    : 0;
+  const avgStandingLabel = stats.overallAvgMarks >= FIRST_CLASS_CUTOFF
+    ? "First Class"
+    : stats.overallAvgMarks >= PASS_MARKS
+    ? "Pass"
+    : "Remedial";
 
   return (
     <div className="tchr-overview-container">
@@ -89,7 +101,9 @@ export default function PerformanceOverview({
               <span className="tchr-stat-value">{stats.totalStudents}</span>
               <span className="tchr-stat-subtext">{td("Enrolled")}</span>
             </div>
-            <p className="tchr-stat-desc">{td("4 sections (20 students each)")}</p>
+            <p className="tchr-stat-desc">
+              {stats.totalClasses} {td("sections")} ({stats.totalStudents} {td("total students")})
+            </p>
           </div>
         </div>
 
@@ -102,7 +116,7 @@ export default function PerformanceOverview({
             <span className="tchr-stat-label">{td("Average Marks")}</span>
             <div className="tchr-stat-val-row">
               <span className="tchr-stat-value text-indigo">{stats.overallAvgMarks}%</span>
-              <span className="tchr-badge-safe perf-safe">{td("First Class")}</span>
+              <span className="tchr-badge-safe perf-safe">{td(avgStandingLabel)}</span>
             </div>
             <p className="tchr-stat-desc">{td("Weighted cohort average out of 100")}</p>
           </div>
@@ -119,7 +133,11 @@ export default function PerformanceOverview({
               <span className="tchr-stat-value text-success">{stats.overallHighest}</span>
               <span className="tchr-stat-subtext">/ 100</span>
             </div>
-            <p className="tchr-stat-desc">Trisha Mukherjee (CSE-C) • Grade A+</p>
+            <p className="tchr-stat-desc">
+              {stats.topStudent
+                ? `${stats.topStudent.name} (${stats.topStudent.className}) • Grade ${stats.topStudent.grade}`
+                : td("No student records")}
+            </p>
           </div>
         </div>
 
@@ -149,7 +167,7 @@ export default function PerformanceOverview({
               <span className="tchr-stat-value text-success">{stats.totalPassed}</span>
               <span className="tchr-stat-subtext">({passRate}%)</span>
             </div>
-            <p className="tchr-stat-desc">{td("Cleared minimum pass barrier (≥40)")}</p>
+            <p className="tchr-stat-desc">{td(`Cleared minimum pass barrier (≥${PASS_MARKS})`)}</p>
           </div>
         </div>
 
@@ -164,7 +182,7 @@ export default function PerformanceOverview({
               <span className="tchr-stat-value stat-danger">{stats.needingImprovement}</span>
               <span className="tchr-badge-alert">Remedial Support</span>
             </div>
-            <p className="tchr-stat-desc">Scoring &lt;45 marks in Data Structures</p>
+            <p className="tchr-stat-desc">Scoring &lt;{REMEDIAL_THRESHOLD} marks (Grade F) in Data Structures</p>
           </div>
         </div>
       </section>
@@ -233,7 +251,7 @@ export default function PerformanceOverview({
         <div className="tchr-classes-grid">
           {classesList.map((cls) => {
             const metrics = getClassMetrics(students, cls);
-            const isFirstClass = metrics.avgMarks >= 75;
+            const isFirstClass = metrics.avgMarks >= FIRST_CLASS_CUTOFF;
 
             return (
               <div key={cls} className="tchr-class-card">
