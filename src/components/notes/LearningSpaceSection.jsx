@@ -66,12 +66,27 @@ export default function LearningSpaceSection({
     [notes, currentUserKey, currentUserNameLower]
   );
 
+  const succeededOrderNoteIds = useMemo(
+    () =>
+      new Set(
+        (purchaseOrders || [])
+          .filter((o) => o.status === "success")
+          .map((o) => String(o.noteId))
+      ),
+    [purchaseOrders]
+  );
+
   const myPurchasesAndAccessed = useMemo(() => {
     return (notes || []).filter((n) => {
       const idStr = String(n.id);
-      return purchasedNoteIds?.has(idStr) || downloadedNoteIds?.has(idStr) || downloadedNoteIds?.has(n.id);
+      return (
+        purchasedNoteIds?.has(idStr) ||
+        succeededOrderNoteIds.has(idStr) ||
+        downloadedNoteIds?.has(idStr) ||
+        downloadedNoteIds?.has(n.id)
+      );
     });
-  }, [notes, purchasedNoteIds, downloadedNoteIds]);
+  }, [notes, purchasedNoteIds, succeededOrderNoteIds, downloadedNoteIds]);
 
   const myFavourites = useMemo(
     () => (notes || []).filter((n) => favouriteNoteIds?.has(String(n.id))),
@@ -292,20 +307,45 @@ export default function LearningSpaceSection({
           <p className="ls-empty-note">No payment demonstration attempts have been recorded.</p>
         ) : (
           <div className="payment-history-list">
-            {purchaseOrders.map((order) => (
-              <article key={order.id} className="payment-history-item">
-                <div>
-                  <strong>{order.noteTitle}</strong>
-                  <p>{order.seller} · ₹{order.amount} · {order.currency || "INR"}</p>
-                  <p>Reference: {order.paymentId || order.id}</p>
-                </div>
-                <div className="payment-history-status">
-                  <span className="payment-history-demo">DEMO / UNVERIFIED</span>
-                  <strong>{String(order.status || "pending").replaceAll("_", " ")}</strong>
-                  <span>{formatUploadDate(order.completedAt || order.createdAt)}</span>
-                </div>
-              </article>
-            ))}
+            {purchaseOrders.map((order) => {
+              const matchedNote = (notes || []).find(
+                (n) => String(n.id) === String(order.noteId)
+              );
+              return (
+                <article key={order.id} className="payment-history-item">
+                  <div>
+                    <strong>{order.noteTitle}</strong>
+                    <p>{order.seller} · ₹{order.amount} · {order.currency || "INR"}</p>
+                    <p>Reference: {order.paymentId || order.id}</p>
+                    {order.status === "success" && matchedNote && (
+                      <div style={{ display: "inline-flex", gap: "8px", marginTop: "6px" }}>
+                        <button
+                          type="button"
+                          onClick={() => onPreviewItem?.(matchedNote)}
+                          className="btn-card-preview"
+                          style={{ padding: "4px 10px", fontSize: "12px" }}
+                        >
+                          Preview
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onDownloadMarketplaceNote?.(matchedNote)}
+                          className="btn-card-action owned"
+                          style={{ padding: "4px 10px", fontSize: "12px" }}
+                        >
+                          <Download size={12} aria-hidden="true" /> Download
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                  <div className="payment-history-status">
+                    <span className="payment-history-demo">DEMO / UNVERIFIED</span>
+                    <strong>{String(order.status || "pending").replaceAll("_", " ")}</strong>
+                    <span>{formatUploadDate(order.completedAt || order.createdAt)}</span>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         )}
       </section>

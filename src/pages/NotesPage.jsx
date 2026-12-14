@@ -134,6 +134,10 @@ export default function NotesPage() {
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [paymentSession, setPaymentSession] = useState(null);
   const [toastMessage, setToastMessage] = useState(null);
+  const paymentSessionRef = useRef(paymentSession);
+  paymentSessionRef.current = paymentSession;
+  const userRef = useRef(user);
+  userRef.current = user;
 
   // URL-backed Active Section (supports legacy aliases cleanly)
   const rawSectionParam = searchParams.get("section");
@@ -349,36 +353,11 @@ export default function NotesPage() {
           "Razorpay redirected back to UniSphere. The note is unlocked locally for this demo only; no server-side payment verification was performed."
       };
 
-      const nextPurchases = new Set(loadMarketplacePurchases(user));
-      nextPurchases.add(noteIdStr);
-      saveMarketplacePurchases(user, nextPurchases);
-      setPurchasedNoteIds(nextPurchases);
-
-      const existingOrders = loadMarketplaceOrders(user);
-      const hasExisting = existingOrders.some((o) => o.id === demoOrder.id);
-      const nextOrders = hasExisting
-        ? existingOrders.map((o) => (o.id === demoOrder.id ? demoOrder : o))
-        : [demoOrder, ...existingOrders];
-      saveMarketplaceOrders(user, nextOrders);
-      setPurchaseOrders(nextOrders);
-
-      if (typeof window !== "undefined" && "BroadcastChannel" in window) {
-        try {
-          const channel = new BroadcastChannel(RAZORPAY_DEMO_CHANNEL);
-          channel.postMessage({
-            type: "RAZORPAY_DEMO_UNLOCKED",
-            userKey: currentUserKey,
-            noteId: noteIdStr,
-            order: demoOrder
-          });
-          channel.close();
-        } catch {
-          // Ignore BroadcastChannel errors
-        }
-      }
-
-      setPaymentSession({ note, order: demoOrder });
-      triggerToast(`✓ Razorpay return received. "${note.title}" is unlocked locally.`);
+      unlockNoteAndSaveOrder(
+        note,
+        demoOrder,
+        `✓ Razorpay return received. "${note.title}" is unlocked locally.`
+      );
     } else {
       triggerToast("No valid pending demo purchase was found. The note was not unlocked.");
     }
@@ -535,27 +514,33 @@ export default function NotesPage() {
 
   // Shared local unlock & persistence helper (frontend-only demo; not server-verified)
   const unlockNoteAndSaveOrder = (noteObj, completedOrder, toastText) => {
+    const activeUser = userRef.current;
+    const activeKey = getStudentUserKey(activeUser);
     const noteIdStr = String(noteObj.id);
-    const nextPurchases = new Set(loadMarketplacePurchases(user));
+
+    const nextPurchases = new Set(loadMarketplacePurchases(activeUser));
     nextPurchases.add(noteIdStr);
-    saveMarketplacePurchases(user, nextPurchases);
+    saveMarketplacePurchases(activeUser, nextPurchases);
     setPurchasedNoteIds(nextPurchases);
 
-    const existingOrders = loadMarketplaceOrders(user);
+    const existingOrders = loadMarketplaceOrders(activeUser);
     const hasExisting = existingOrders.some((o) => o.id === completedOrder.id);
     const nextOrders = hasExisting
       ? existingOrders.map((o) => (o.id === completedOrder.id ? completedOrder : o))
       : [completedOrder, ...existingOrders];
-    saveMarketplaceOrders(user, nextOrders);
+    saveMarketplaceOrders(activeUser, nextOrders);
     setPurchaseOrders(nextOrders);
-    setPaymentSession({ note: noteObj, order: completedOrder });
+
+    const nextSession = { note: noteObj, order: completedOrder };
+    paymentSessionRef.current = nextSession;
+    setPaymentSession(nextSession);
 
     if (typeof window !== "undefined" && "BroadcastChannel" in window) {
       try {
         const channel = new BroadcastChannel(RAZORPAY_DEMO_CHANNEL);
         channel.postMessage({
           type: "RAZORPAY_DEMO_UNLOCKED",
-          userKey: getStudentUserKey(user),
+          userKey: activeKey,
           noteId: noteIdStr,
           order: completedOrder
         });
@@ -589,59 +574,69 @@ export default function NotesPage() {
       isDemo: true,
       isVerified: false
     };
-    setPaymentSession({ note, order });
+    const nextSession = { note, order };
+    paymentSessionRef.current = nextSession;
+    setPaymentSession(nextSession);
   };
 
   const handlePaymentDemoStatus = (status, details = {}) => {
-    setPaymentSession((currentSession) => {
-      if (!currentSession?.note || !currentSession?.order) return currentSession;
+    const currentSession = paymentSessionRef.current;
+    const targetNote = currentSession?.note || details.note;
+    if (!targetNote) return;
 
-      const updatedOrder = {
-        ...currentSession.order,
-        status,
-        ...(status !== "preparing" ? { completedAt: new Date().toISOString() } : {}),
-        message: details.message || "",
-        paymentId: details.paymentId || currentSession.order.paymentId || "",
-        razorpayOrderId:
-          details.razorpayOrderId || currentSession.order.razorpayOrderId || "",
-        razorpaySignature: details.signature || "",
-        isDemo: true,
-        isVerified: false
-      };
+    const baseOrder = currentSession?.order || {
+      id: details.orderId || `demo-order-${Date.now()}`,
+      noteId: String(targetNote.id),
+      noteTitle: targetNote.title,
+      amount: Number(targetNote.price) || 0,
+      currency: "INR",
+      seller: targetNote.uploadedBy || targetNote.seller || "Campus Contributor",
+      createdAt: new Date().toISOString()
+    };
 
-      if (status === "success") {
-        // Defer storage/state cascade outside setPaymentSession updater to avoid nested React warnings
-        window.setTimeout(() => {
-          unlockNoteAndSaveOrder(
-            currentSession.note,
-            updatedOrder,
-            `✓ Payment captured! "${currentSession.note.title}" is now Purchased & unlocked.`
-          );
-        }, 0);
-        return { ...currentSession, order: updatedOrder };
-      }
+    const updatedOrder = {
+      ...baseOrder,
+      status,
+      ...(status !== "preparing" ? { completedAt: new Date().toISOString() } : {}),
+      message: details.message || "",
+      paymentId: details.paymentId || baseOrder.paymentId || "",
+      razorpayOrderId: details.razorpayOrderId || baseOrder.razorpayOrderId || "",
+      razorpaySignature: details.signature || "",
+      isDemo: true,
+      isVerified: false
+    };
 
-      setPurchaseOrders((prev) => {
-        const exists = prev.some((o) => o.id === updatedOrder.id);
-        const next = exists
-          ? prev.map((o) => (o.id === updatedOrder.id ? updatedOrder : o))
-          : [updatedOrder, ...prev];
-        saveMarketplaceOrders(user, next);
-        return next;
-      });
+    if (status === "success") {
+      unlockNoteAndSaveOrder(
+        targetNote,
+        updatedOrder,
+        `✓ Payment captured! "${targetNote.title}" is now Purchased & unlocked.`
+      );
+      return;
+    }
 
-      if (status === "redirecting") {
-        triggerToast("Opening Razorpay hosted Test Mode checkout...");
-      } else if (status === "checkout_open") {
-        triggerToast("Razorpay Test Mode Checkout opened.");
-      } else if (status === "failed" || status === "cancelled") {
-        triggerToast(
-          `⚠️ Checkout did not complete. "${currentSession.note.title}" remains locked.`
-        );
-      }
+    const activeUser = userRef.current;
+    const existingOrders = loadMarketplaceOrders(activeUser);
+    const exists = existingOrders.some((o) => o.id === updatedOrder.id);
+    const nextOrders = exists
+      ? existingOrders.map((o) => (o.id === updatedOrder.id ? updatedOrder : o))
+      : [updatedOrder, ...existingOrders];
+    saveMarketplaceOrders(activeUser, nextOrders);
+    setPurchaseOrders(nextOrders);
 
-      return { ...currentSession, order: updatedOrder };
-    });
+    if (currentSession) {
+      const nextSession = { note: targetNote, order: updatedOrder };
+      paymentSessionRef.current = nextSession;
+      setPaymentSession(nextSession);
+    }
+
+    if (status === "redirecting") {
+      triggerToast("Opening Razorpay hosted Test Mode checkout...");
+    } else if (status === "checkout_open") {
+      triggerToast("Razorpay Test Mode Checkout opened.");
+    } else if (status === "failed" || status === "cancelled") {
+      triggerToast(`⚠️ Checkout did not complete. "${targetNote.title}" remains locked.`);
+    }
   };
 
   // Manual return action for the new-tab Razorpay hosted Payment Page flow.
