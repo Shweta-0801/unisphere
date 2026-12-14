@@ -21,6 +21,7 @@ interface IncomingAssignment {
   title?: string;
   description?: string;
   subjectName?: string;
+  subjectShort?: string;
   teacherName?: string;
   classId?: string;
   classLabel?: string;
@@ -28,6 +29,12 @@ interface IncomingAssignment {
   deadline?: string;
   maxMarks?: number | string | null;
   status?: string;
+  attachments?: Array<{
+    fileName?: string;
+    file_name?: string;
+    fileSizeBytes?: number;
+    file_size_bytes?: number;
+  }>;
 }
 
 function escapeHtml(value: string): string {
@@ -46,6 +53,13 @@ function jsonResponse(payload: unknown, status = 200): Response {
   });
 }
 
+function formatBytesLabel(bytes?: number): string {
+  if (!bytes || !Number.isFinite(bytes) || bytes <= 0) return "";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
 function buildEmailBodies(assignment: {
   title: string;
   subjectName: string;
@@ -55,61 +69,75 @@ function buildEmailBodies(assignment: {
   publishDate: string;
   deadline: string;
   maxMarks: number | null;
+  attachmentSummary: string | null;
   portalUrl: string;
 }) {
   const maxMarksLineText =
     assignment.maxMarks !== null && assignment.maxMarks !== undefined
       ? `- Maximum Marks: ${assignment.maxMarks}\n`
       : "";
+  const attachmentLineText = assignment.attachmentSummary
+    ? `- Attachment(s): ${assignment.attachmentSummary}\n`
+    : "";
 
   const text = `Dear Student,
 
-Your teacher has uploaded a new assignment on Unisphere.
+Your teacher has published a new assignment on UniSphere.
 
 Assignment Details:
 - Assignment Title: ${assignment.title}
 - Subject: ${assignment.subjectName}
 - Teacher's Name: ${assignment.teacherName}
+- Target Batch / Class: ${assignment.classLabel}
 - Description: ${assignment.description}
-- Class / Group: ${assignment.classLabel}
 - Publishing Date: ${assignment.publishDate}
 - Submission Deadline: ${assignment.deadline}
-${maxMarksLineText}
-Please open your Unisphere Student Portal to view the assignment:
+${maxMarksLineText}${attachmentLineText}
+Please open your UniSphere Student Portal to view the assignment:
 ${assignment.portalUrl}
 
 Regards,
-Unisphere Academic Notifications`;
+UniSphere Academic Notifications`;
 
   const maxMarksHtml =
     assignment.maxMarks !== null && assignment.maxMarks !== undefined
       ? `<li><strong>Maximum Marks:</strong> ${escapeHtml(String(assignment.maxMarks))}</li>`
       : "";
+  const attachmentHtml = assignment.attachmentSummary
+    ? `<li><strong>Attachment(s):</strong> ${escapeHtml(assignment.attachmentSummary)}</li>`
+    : "";
 
   const html = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #2a2126; line-height: 1.6; max-width: 600px;">
-      <p>Dear Student,</p>
-      <p>Your teacher has uploaded a new assignment on <strong>Unisphere</strong>.</p>
-      <div style="background: #f7f3ef; border-left: 4px solid #542d3a; padding: 14px 18px; border-radius: 6px; margin: 16px 0;">
-        <p style="margin: 0 0 8px 0; font-weight: 600; color: #542d3a;">Assignment Details:</p>
-        <ul style="margin: 0; padding-left: 18px;">
-          <li><strong>Assignment Title:</strong> ${escapeHtml(assignment.title)}</li>
-          <li><strong>Subject:</strong> ${escapeHtml(assignment.subjectName)}</li>
-          <li><strong>Teacher's Name:</strong> ${escapeHtml(assignment.teacherName)}</li>
-          <li><strong>Description:</strong> ${escapeHtml(assignment.description)}</li>
-          <li><strong>Class / Group:</strong> ${escapeHtml(assignment.classLabel)}</li>
-          <li><strong>Publishing Date:</strong> ${escapeHtml(assignment.publishDate)}</li>
-          <li><strong>Submission Deadline:</strong> ${escapeHtml(assignment.deadline)}</li>
-          ${maxMarksHtml}
-        </ul>
+      <div style="background: #542d3a; color: #faf6f0; padding: 14px 18px; border-radius: 8px 8px 0 0;">
+        <div style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.85;">UniSphere Academic Portal</div>
+        <div style="font-size: 16px; font-weight: 700; margin-top: 2px;">New Assignment Published</div>
       </div>
-      <p>Please open your <strong>Unisphere Student Portal</strong> to view the assignment details.</p>
-      <p style="margin: 18px 0;">
-        <a href="${escapeHtml(assignment.portalUrl)}" style="display: inline-block; background: #542d3a; color: #faf6f0; text-decoration: none; padding: 10px 18px; border-radius: 8px; font-weight: 600;">
-          Open Student Assignments Portal
-        </a>
-      </p>
-      <p style="margin-top: 20px;">Regards,<br /><strong>Unisphere Academic Notifications</strong></p>
+      <div style="border: 1px solid #e6ddd3; border-top: none; padding: 18px; border-radius: 0 0 8px 8px; background: #ffffff;">
+        <p style="margin-top: 0;">Dear Student,</p>
+        <p>Your teacher has published a new assignment on <strong>UniSphere</strong>.</p>
+        <div style="background: #f7f3ef; border-left: 4px solid #542d3a; padding: 14px 18px; border-radius: 6px; margin: 16px 0;">
+          <p style="margin: 0 0 8px 0; font-weight: 600; color: #542d3a;">Assignment Details:</p>
+          <ul style="margin: 0; padding-left: 18px;">
+            <li><strong>Assignment Title:</strong> ${escapeHtml(assignment.title)}</li>
+            <li><strong>Subject:</strong> ${escapeHtml(assignment.subjectName)}</li>
+            <li><strong>Teacher's Name:</strong> ${escapeHtml(assignment.teacherName)}</li>
+            <li><strong>Target Batch / Class:</strong> ${escapeHtml(assignment.classLabel)}</li>
+            <li><strong>Description:</strong> ${escapeHtml(assignment.description)}</li>
+            <li><strong>Publishing Date:</strong> ${escapeHtml(assignment.publishDate)}</li>
+            <li><strong>Submission Deadline:</strong> ${escapeHtml(assignment.deadline)}</li>
+            ${maxMarksHtml}
+            ${attachmentHtml}
+          </ul>
+        </div>
+        <p>Please open your <strong>UniSphere Student Portal</strong> to view the assignment details${assignment.attachmentSummary ? " and download attachments" : ""}.</p>
+        <p style="margin: 18px 0;">
+          <a href="${escapeHtml(assignment.portalUrl)}" style="display: inline-block; background: #542d3a; color: #faf6f0; text-decoration: none; padding: 10px 18px; border-radius: 8px; font-weight: 600;">
+            Open Student Assignments Portal
+          </a>
+        </p>
+        <p style="margin-top: 20px; margin-bottom: 0;">Regards,<br /><strong>UniSphere Academic Notifications</strong></p>
+      </div>
     </div>
   `.trim();
 
@@ -227,7 +255,23 @@ Deno.serve(async (req: Request) => {
         ? Number(rawAssignment.maxMarks)
         : null;
 
-    const emailSubject = `New Assignment Uploaded – ${title}`;
+    const attachmentNames = Array.isArray(rawAssignment.attachments)
+      ? rawAssignment.attachments
+          .map((att) => {
+            const fname = (att?.fileName || att?.file_name || "").trim();
+            if (!fname) return "";
+            const sz = formatBytesLabel(att?.fileSizeBytes ?? att?.file_size_bytes);
+            return sz ? `${fname} (${sz})` : fname;
+          })
+          .filter(Boolean)
+      : [];
+    const attachmentSummary = attachmentNames.length > 0 ? attachmentNames.join(", ") : null;
+
+    const subjectBadge =
+      typeof rawAssignment.subjectShort === "string" && rawAssignment.subjectShort.trim()
+        ? rawAssignment.subjectShort.trim()
+        : subjectName;
+    const emailSubject = `New Assignment Published – ${subjectBadge} – UniSphere`;
     const { text: emailText, html: emailHtml } = buildEmailBodies({
       title,
       subjectName,
@@ -237,6 +281,7 @@ Deno.serve(async (req: Request) => {
       publishDate,
       deadline,
       maxMarks: parsedMarks,
+      attachmentSummary,
       portalUrl
     });
 
@@ -446,7 +491,7 @@ Deno.serve(async (req: Request) => {
           )
           .join("");
 
-        const demoSubject = `[DEMO] New Assignment Uploaded – ${title} (${demoQueue.length} Students in ${classId})`;
+        const demoSubject = `[DEMO] New Assignment Published – ${subjectBadge} – UniSphere (${demoQueue.length} Students in ${classId})`;
         const demoText = `DEMO NOTIFICATION ROUTED TO AUTHORIZED TEST INBOX (${demoRecipient})
 
 This demo email represents assignment notifications for ${demoQueue.length} student(s) using non-deliverable placeholder addresses in ${classLabel}.

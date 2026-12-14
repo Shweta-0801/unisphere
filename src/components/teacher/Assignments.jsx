@@ -451,7 +451,7 @@ export default function Assignments({ initialMode = "student" }) {
         return;
       }
 
-      // Newly published: invoke stateless Resend Edge Function for notifications!
+      // Newly published: automatically invoke stateless Resend Edge Function for notifications
       setNotifyingAsgId(saved.id);
       try {
         const res = await triggerAssignmentEmailNotifications(saved.id);
@@ -459,27 +459,35 @@ export default function Assignments({ initialMode = "student" }) {
 
         if (!res.resendConfigured) {
           showToast(
-            `Assignment "${saved.title}" published! Configure RESEND_API_KEY in Supabase Edge Function Secrets to deliver emails.`,
+            `Assignment "${saved.title}" published successfully, but email delivery could not be initiated (RESEND_API_KEY is not configured on Supabase).`,
             true
           );
         } else if (res.failedCount > 0 || (res.simulatedDemoCount > 0 && !res.demoRoutedEmailSent)) {
           showToast(
-            `Assignment "${saved.title}" published. Real sent: ${res.sentCount}, Demo simulated: ${res.simulatedDemoCount || 0}${res.demoRouteError ? ` (${res.demoRouteError})` : ""}, Failed: ${res.failedCount}, Missing email: ${res.skippedNoEmailCount}.`,
+            `Assignment "${saved.title}" published. Some emails failed — ${res.sentCount} sent, ${res.failedCount} failed${
+              res.skippedNoEmailCount > 0 ? `, ${res.skippedNoEmailCount} missing email` : ""
+            }${res.demoRouteError ? ` (${res.demoRouteError})` : ""}.`,
             true
+          );
+        } else if (res.sentCount > 0 || res.demoRoutedEmailSent) {
+          showToast(
+            `Assignment "${saved.title}" published successfully. Email notifications sent successfully (${res.sentCount} real sent${
+              res.simulatedDemoCount
+                ? ` • ${res.simulatedDemoCount} demo student(s) routed to ${res.demoRecipient}`
+                : ""
+            }${res.skippedNoEmailCount > 0 ? ` • ${res.skippedNoEmailCount} missing email` : ""}).`
           );
         } else {
           showToast(
-            `Assignment "${saved.title}" published! Real sent: ${res.sentCount}${
-              res.simulatedDemoCount
-                ? ` • Demo notification (${res.simulatedDemoCount} student placeholders) routed to ${res.demoRecipient}`
-                : ""
-            }.`
+            `Assignment "${saved.title}" published successfully. No eligible student emails found in ${saved.classCode} (${res.skippedNoEmailCount || 0} missing email).`,
+            true
           );
         }
       } catch (notifyErr) {
         console.error("Email notification dispatch warning:", notifyErr);
+        await loadAssignmentsData();
         showToast(
-          `Assignment "${saved.title}" was published & saved locally, but email Edge Function failed (${notifyErr.message}). Use Retry Emails on the card.`,
+          `Assignment "${saved.title}" published successfully, but email delivery could not be initiated (${notifyErr.message}).`,
           true
         );
       } finally {
@@ -492,29 +500,52 @@ export default function Assignments({ initialMode = "student" }) {
     }
   };
 
-  // Publish from existing draft OR retry failed notifications
+  // Publish from existing draft and automatically trigger batch email notifications
   const handlePublishDraft = async (asg) => {
     setNotifyingAsgId(asg.id);
     try {
       await updateAssignmentLifecycleStatus(asg.id, "published");
       await loadAssignmentsData();
 
-      const res = await triggerAssignmentEmailNotifications(asg.id);
-      await loadAssignmentsData();
+      try {
+        const res = await triggerAssignmentEmailNotifications(asg.id);
+        await loadAssignmentsData();
 
-      if (!res.resendConfigured) {
+        if (!res.resendConfigured) {
+          showToast(
+            `Assignment "${asg.title}" published successfully, but email delivery could not be initiated (RESEND_API_KEY missing in Supabase).`,
+            true
+          );
+        } else if (res.failedCount > 0 || (res.simulatedDemoCount > 0 && !res.demoRoutedEmailSent)) {
+          showToast(
+            `Assignment "${asg.title}" published. Some emails failed — ${res.sentCount} sent, ${res.failedCount} failed${
+              res.skippedNoEmailCount > 0 ? `, ${res.skippedNoEmailCount} missing email` : ""
+            }${res.demoRouteError ? ` (${res.demoRouteError})` : ""}.`,
+            true
+          );
+        } else if (res.sentCount > 0 || res.demoRoutedEmailSent) {
+          showToast(
+            `Assignment "${asg.title}" published successfully. Email notifications sent successfully (${res.sentCount} real sent${
+              res.simulatedDemoCount
+                ? ` • ${res.simulatedDemoCount} demo student(s) routed to ${res.demoRecipient}`
+                : ""
+            }).`
+          );
+        } else {
+          showToast(
+            `Assignment "${asg.title}" published successfully. No eligible email addresses found (${res.skippedNoEmailCount || 0} missing email).`,
+            true
+          );
+        }
+      } catch (notifyErr) {
+        await loadAssignmentsData();
         showToast(
-          `Published "${asg.title}". Configure Resend secret in Supabase Edge Function Secrets to send ${res.eligibleWithValidEmailCount} email(s).`,
+          `Assignment "${asg.title}" published successfully, but email delivery could not be initiated (${notifyErr.message}).`,
           true
-        );
-      } else {
-        showToast(
-          `Published "${asg.title}"! Real sent: ${res.sentCount}, Demo simulated: ${res.simulatedDemoCount || 0}, Failed: ${res.failedCount}, Skipped: ${res.skippedNoEmailCount}.`,
-          res.failedCount > 0
         );
       }
     } catch (err) {
-      showToast(err?.message || "Failed to publish or send notifications.", true);
+      showToast(err?.message || "Failed to publish assignment.", true);
     } finally {
       setNotifyingAsgId(null);
     }
@@ -1146,38 +1177,49 @@ export default function Assignments({ initialMode = "student" }) {
                       </div>
                     )}
 
-                    {/* Email Notification Delivery Status */}
+                    {/* Automatic Email Notification Delivery Status */}
                     {asg.status === "published" && (
                       <div className="asg-submission-progress">
                         <div className="asg-progress-text">
                           <span style={{ display: "inline-flex", alignItems: "center", gap: "5px", flexWrap: "wrap" }}>
                             <Mail size={13} />
-                            {hasDispatched ? (
+                            {rawSummary.lastError ? (
                               <>
-                                Emails: <strong>{sentCount} real sent</strong>
-                                {demoCount > 0 &&
-                                  (rawSummary.demoRoutedEmailSent
-                                    ? ` • Demo notification (${demoCount} students) routed to ${rawSummary.demoRecipient}`
-                                    : ` • ${demoCount} demo simulated (not delivered: ${rawSummary.demoRouteError || "demo routing pending"})`)}
-                                {failedCount > 0 && ` • ${failedCount} failed`}
-                                {skippedCount > 0 && ` • ${skippedCount} missing email`}
+                                <strong>Email delivery could not be initiated:</strong>{" "}
+                                <span>{rawSummary.lastError}</span>
                               </>
+                            ) : hasDispatched ? (
+                              failedCount > 0 ? (
+                                <>
+                                  <strong>Some emails failed:</strong> {sentCount} sent,{" "}
+                                  <strong>{failedCount} failed</strong>
+                                  {skippedCount > 0 && ` • ${skippedCount} missing email`}
+                                </>
+                              ) : (
+                                <>
+                                  <strong>Email notifications sent successfully:</strong>{" "}
+                                  {sentCount} real sent
+                                  {demoCount > 0 &&
+                                    (rawSummary.demoRoutedEmailSent
+                                      ? ` • Demo (${demoCount} students) routed to ${rawSummary.demoRecipient}`
+                                      : ` • ${demoCount} demo simulated (${rawSummary.demoRouteError || "pending"})`)}
+                                  {skippedCount > 0 && ` • ${skippedCount} missing email`}
+                                </>
+                              )
                             ) : (
-                              <>Email notification ready (not dispatched yet)</>
+                              <>Notification status pending automatic trigger</>
                             )}
                           </span>
-                          {(failedCount > 0 || !hasDispatched || (demoCount > 0 && !rawSummary.demoRoutedEmailSent)) && (
+                          {(failedCount > 0 ||
+                            Boolean(rawSummary.lastError) ||
+                            (demoCount > 0 && hasDispatched && !rawSummary.demoRoutedEmailSent)) && (
                             <button
                               type="button"
                               disabled={notifyingAsgId === asg.id}
                               onClick={() => handleRetryNotifications(asg, failedCount > 0)}
                               className="asg-inline-retry-btn"
                             >
-                              {notifyingAsgId === asg.id
-                                ? "Sending..."
-                                : hasDispatched
-                                ? "Retry / Sync Emails"
-                                : "Send Notification Email"}
+                              {notifyingAsgId === asg.id ? "Retrying..." : "Retry Failed Delivery"}
                             </button>
                           )}
                         </div>

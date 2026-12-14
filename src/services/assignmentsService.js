@@ -9,6 +9,7 @@ import {
 
 export const ASSIGNMENTS_STORE_KEY = "unisphere_assignments_v3";
 export const LEGACY_ASSIGNMENTS_KEY = "unisphere_faculty_assignments";
+const inFlightNotificationDispatches = new Map();
 
 export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 const MAX_LOCAL_DATA_URL_BYTES = 350 * 1024;
@@ -360,86 +361,153 @@ export async function triggerAssignmentEmailNotifications(
   assignmentId,
   { retryFailedOnly = false } = {}
 ) {
-  const assignments = initializeAssignmentsStore();
-  const assignment = assignments.find((a) => a.id === assignmentId);
-  if (!assignment) {
-    throw new Error("Assignment not found in localStorage.");
-  }
-  if (assignment.status !== "published") {
-    throw new Error("Only published assignments can send email notifications.");
+  if (inFlightNotificationDispatches.has(assignmentId)) {
+    return inFlightNotificationDispatches.get(assignmentId);
   }
 
-  const classId = canonicalizeClassId(assignment.classId);
-  const roster = await fetchAttendanceRoster({ classId });
-  const classes = await fetchClassesFromSupabase();
-  const classInfo = classes.find((c) => c.id === classId);
-  const previousLogs = new Map(
-    (assignment.notificationLogs || []).map((l) => [String(l.studentId ?? l.rollNo), l])
-  );
+  const dispatchPromise = (async () => {
+    const assignments = initializeAssignmentsStore();
+    const assignment = assignments.find((a) => a.id === assignmentId);
+    if (!assignment) {
+      throw new Error("Assignment not found in localStorage.");
+    }
+    if (assignment.status !== "published") {
+      throw new Error("Only published assignments can send email notifications.");
+    }
 
-  const studentsPayload = roster.map((st) => {
-    const prev = previousLogs.get(String(st.id ?? st.rollNo));
-    return {
-      id: st.id,
-      rollNo: st.rollNo,
-      name: st.name,
-      email: st.email || null,
-      emailIsDemo: Boolean(st.emailIsDemo),
-      alreadySent: prev?.status === "sent"
-    };
-  });
+    const existingSummary = assignment.notificationSummary || {};
+    const alreadyCleanlyDispatched =
+      !retryFailedOnly &&
+      Boolean(existingSummary.lastDispatchedAt) &&
+      !existingSummary.lastError &&
+      (existingSummary.failedCount || 0) === 0 &&
+      ((existingSummary.sentCount || 0) > 0 || Boolean(existingSummary.demoRoutedEmailSent));
 
-  const summary = await invokeAssignmentEmailEdgeFunction({
-    retryFailedOnly,
-    assignment: {
-      id: assignment.id,
-      title: assignment.title,
-      description: assignment.description,
-      subjectName: `${assignment.subjectName} (${assignment.subjectCode})`,
-      teacherName: assignment.teacherName,
-      classId,
-      classLabel: classInfo ? `${classId} • ${classInfo.name}` : classId,
-      publishDate: assignment.publishDate,
-      deadline: assignment.deadline,
-      maxMarks: assignment.maxMarks,
-      status: assignment.status
-    },
-    students: studentsPayload
-  });
+    if (alreadyCleanlyDispatched) {
+      return {
+        ...existingSummary,
+        resendConfigured: true,
+        alreadyDispatched: true,
+        results: assignment.notificationLogs || []
+      };
+    }
 
-  // Merge provider-verified results into assignment logs in localStorage
-  const resultMap = new Map(previousLogs);
-  for (const r of summary.results || []) {
-    resultMap.set(String(r.studentId ?? r.rollNo), r);
+    const classId = canonicalizeClassId(assignment.classId);
+    const roster = await fetchAttendanceRoster({ classId });
+    const classes = await fetchClassesFromSupabase();
+    const classInfo = classes.find((c) => c.id === classId);
+    const previousLogs = new Map(
+      (assignment.notificationLogs || []).map((l) => [String(l.studentId ?? l.rollNo), l])
+    );
+
+    const studentsPayload = roster.map((st) => {
+      const prev = previousLogs.get(String(st.id ?? st.rollNo));
+      const wasDemoDelivered =
+        Boolean(existingSummary.demoRoutedEmailSent) && prev?.status === "simulated_demo";
+      return {
+        id: st.id,
+        rollNo: st.rollNo,
+        name: st.name,
+        email: st.email || null,
+        emailIsDemo: Boolean(st.emailIsDemo),
+        alreadySent: prev?.status === "sent" || wasDemoDelivered
+      };
+    });
+
+    try {
+      const summary = await invokeAssignmentEmailEdgeFunction({
+        retryFailedOnly,
+        assignment: {
+          id: assignment.id,
+          title: assignment.title,
+          description: assignment.description,
+          subjectName: `${assignment.subjectName} (${assignment.subjectCode})`,
+          subjectShort: assignment.subjectCode || assignment.subjectName,
+          teacherName: assignment.teacherName,
+          classId,
+          classLabel: classInfo ? `${classId} • ${classInfo.name}` : classId,
+          publishDate: assignment.publishDate,
+          deadline: assignment.deadline,
+          maxMarks: assignment.maxMarks,
+          status: assignment.status,
+          attachments: (assignment.attachments || []).map((att) => ({
+            file_name: att.file_name,
+            file_size_bytes: att.file_size_bytes
+          }))
+        },
+        students: studentsPayload
+      });
+
+      const resultMap = new Map(previousLogs);
+      for (const r of summary.results || []) {
+        resultMap.set(String(r.studentId ?? r.rollNo), r);
+      }
+
+      const dispatchError = !summary.resendConfigured
+        ? "RESEND_API_KEY secret is not configured in Supabase Edge Functions."
+        : summary.demoRouteError || null;
+
+      const updatedSummary = {
+        sentCount: (existingSummary.sentCount || 0) + (summary.sentCount || 0),
+        alreadySentCount: summary.alreadySentCount || 0,
+        simulatedDemoCount: Math.max(
+          existingSummary.simulatedDemoCount || 0,
+          summary.simulatedDemoCount || 0
+        ),
+        demoRoutedEmailSent:
+          Boolean(existingSummary.demoRoutedEmailSent) || Boolean(summary.demoRoutedEmailSent),
+        demoRecipient: summary.demoRecipient || existingSummary.demoRecipient || null,
+        demoRouteError: summary.demoRouteError || null,
+        failedCount: summary.failedCount || 0,
+        skippedNoEmailCount: summary.skippedNoEmailCount || 0,
+        skippedInvalidEmailCount: summary.skippedInvalidEmailCount || 0,
+        lastError: dispatchError,
+        lastDispatchedAt: new Date().toISOString()
+      };
+
+      const latestAssignments = initializeAssignmentsStore();
+      const nextAssignments = latestAssignments.map((a) =>
+        a.id === assignment.id
+          ? {
+              ...a,
+              notificationSummary: updatedSummary,
+              notificationLogs: Array.from(resultMap.values()),
+              updatedAt: new Date().toISOString()
+            }
+          : a
+      );
+      writeAssignmentsStore(nextAssignments);
+      broadcastAssignmentsUpdate({ action: "notified", assignmentId: assignment.id });
+
+      return summary;
+    } catch (err) {
+      const errorMessage = err?.message || "Email notification Edge Function unavailable.";
+      const latestAssignments = initializeAssignmentsStore();
+      const nextAssignments = latestAssignments.map((a) =>
+        a.id === assignment.id
+          ? {
+              ...a,
+              notificationSummary: {
+                ...existingSummary,
+                lastError: errorMessage,
+                lastAttemptedAt: new Date().toISOString()
+              },
+              updatedAt: new Date().toISOString()
+            }
+          : a
+      );
+      writeAssignmentsStore(nextAssignments);
+      broadcastAssignmentsUpdate({ action: "notify_failed", assignmentId: assignment.id });
+      throw err;
+    }
+  })();
+
+  inFlightNotificationDispatches.set(assignmentId, dispatchPromise);
+  try {
+    return await dispatchPromise;
+  } finally {
+    inFlightNotificationDispatches.delete(assignmentId);
   }
-
-  const updatedSummary = {
-    sentCount: summary.sentCount || 0,
-    alreadySentCount: summary.alreadySentCount || 0,
-    simulatedDemoCount: summary.simulatedDemoCount || 0,
-    demoRoutedEmailSent: Boolean(summary.demoRoutedEmailSent),
-    demoRecipient: summary.demoRecipient || null,
-    demoRouteError: summary.demoRouteError || null,
-    failedCount: summary.failedCount || 0,
-    skippedNoEmailCount: summary.skippedNoEmailCount || 0,
-    skippedInvalidEmailCount: summary.skippedInvalidEmailCount || 0,
-    lastDispatchedAt: new Date().toISOString()
-  };
-
-  const nextAssignments = assignments.map((a) =>
-    a.id === assignment.id
-      ? {
-          ...a,
-          notificationSummary: updatedSummary,
-          notificationLogs: Array.from(resultMap.values()),
-          updatedAt: new Date().toISOString()
-        }
-      : a
-  );
-  writeAssignmentsStore(nextAssignments);
-  broadcastAssignmentsUpdate({ action: "notified", assignmentId: assignment.id });
-
-  return summary;
 }
 
 export async function submitStudentAssignmentWork({
