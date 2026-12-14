@@ -1,0 +1,48 @@
+UNISPHERE — RAZORPAY TEST MODE (FRONTEND-ONLY DEMO)
+
+WHAT THIS IMPLEMENTATION DOES
+- Uses a Razorpay-hosted Payment Page; no backend/API route is added.
+- Prefills the selected note's price in the Payment Page amount field.
+- After the Payment Page redirects to the configured success URL, the app unlocks
+  that note locally in this browser for the currently signed-in student.
+- The local unlock is a demonstration only. The app does not verify a payment,
+  signature, captured amount, or transaction with Razorpay.
+
+ONE-TIME RAZORPAY DASHBOARD SETUP
+1. Open the Razorpay Dashboard and switch to TEST MODE.
+2. Create a Payment Page for the notes marketplace.
+3. Add an amount field configured as "Customer Decides Amount" so the amount
+   can be prefilled from the URL. The amount remains editable by the customer.
+4. Under the Payment Page's successful-payment action, choose redirect to your
+   website and use this URL while running Vite locally:
+
+   http://localhost:5173/notes?section=marketplace&razorpay_demo_return=success
+
+   If the app runs on a different host/port or is deployed, use that app's
+   corresponding /notes URL with the same query parameters.
+5. Publish/save the Payment Page and copy its hosted URL.
+
+PROJECT SETUP
+1. In the project root, create/update .env (do not commit it):
+
+   VITE_RAZORPAY_PAYMENT_PAGE_URL=PASTE_YOUR_TEST_PAYMENT_PAGE_URL_HERE
+
+2. The VITE_RAZORPAY_KEY_ID is not used by this hosted Payment Page flow.
+   Never add a Razorpay Key Secret to a VITE_ variable or frontend file.
+3. Restart the Vite server after changing .env:
+
+   npm install
+   npm run dev
+
+4. Open Notes Marketplace, select a paid note, and continue to payment.
+   The note's current price is passed as the Payment Page's amount query value.
+5. Complete a Test Mode payment. Razorpay should redirect to the configured
+   success URL; the app then records a local demo purchase and unlocks the note.
+
+IMPORTANT LIMITATIONS
+- The Payment Page amount is customer-editable by design in this setup.
+- A browser redirect is not proof of payment. A user can manually visit the
+  success URL or edit localStorage and unlock content in this demo.
+- Do not use this flow for real paid content or production sales. Secure pricing,
+  signature verification, payment capture checks, and durable entitlements need
+  a trusted backend.

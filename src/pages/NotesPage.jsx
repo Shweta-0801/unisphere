@@ -196,6 +196,64 @@ export default function NotesPage() {
     }, 3600);
   };
 
+  // A Razorpay Payment Page can redirect back after its configured success action.
+  // This only records a local demo unlock; it is NOT proof of a captured payment.
+  useEffect(() => {
+    if (searchParams.get("razorpay_demo_return") !== "success") return;
+
+    const pendingKey = "unisphere_pending_razorpay_demo_purchase_v1";
+    let pending = null;
+
+    try {
+      pending = JSON.parse(window.localStorage.getItem(pendingKey) || "null");
+    } catch {
+      pending = null;
+    }
+
+    const currentUserKey = getStudentUserKey(user);
+    const isFresh = pending?.createdAt && Date.now() - pending.createdAt < 30 * 60 * 1000;
+    const belongsToCurrentUser = pending?.userKey === currentUserKey;
+
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete("razorpay_demo_return");
+    setSearchParams(nextParams, { replace: true });
+    window.localStorage.removeItem(pendingKey);
+
+    window.setTimeout(() => {
+      if (pending?.noteId && isFresh && belongsToCurrentUser) {
+        const note = notes.find((item) => String(item.id) === String(pending.noteId)) || {
+          id: pending.noteId,
+          title: pending.noteTitle || "Purchased note",
+          price: pending.amount
+        };
+        const demoOrder = {
+          id: `razorpay-page-demo-${Date.now()}`,
+          noteId: String(pending.noteId),
+          noteTitle: pending.noteTitle || note.title,
+          amount: Number(pending.amount) || Number(note.price) || 0,
+          currency: "INR",
+          status: "success",
+          createdAt: new Date(pending.createdAt).toISOString(),
+          completedAt: new Date().toISOString(),
+          isDemo: true,
+          isVerified: false,
+          message: "Razorpay redirected back to UniSphere. The note is unlocked locally for this demo only; no server-side payment verification was performed."
+        };
+
+        setPurchasedNoteIds((previous) => {
+          const next = new Set(previous);
+          next.add(String(pending.noteId));
+          return next;
+        });
+        setPurchaseOrders((previous) => [demoOrder, ...previous]);
+        setPaymentSession({ note, order: demoOrder });
+        triggerToast(`✓ Demo checkout returned successfully. "${note.title}" is unlocked locally.`);
+      } else {
+        triggerToast("No valid pending demo purchase was found. The note was not unlocked.");
+      }
+    }, 0);
+  }, [searchParams, setSearchParams, user, notes]);
+
   const handleSectionChange = (nextSection) => {
     setSearchParams({ section: nextSection });
   };
@@ -305,7 +363,8 @@ export default function NotesPage() {
     sortBy
   ]);
 
-  // Frontend-only payment demo. Real Razorpay orders and signatures require a backend.
+  // Frontend-only Razorpay Payment Page demo. Return-to-site unlocks are local
+  // convenience only and are not server-verified payment confirmations.
   const handlePurchaseNote = (note) => {
     const idStr = String(note.id);
     if (purchasedNoteIds.has(idStr)) {
@@ -322,7 +381,8 @@ export default function NotesPage() {
       seller: note.uploadedBy || note.seller || "Campus Contributor",
       status: "idle",
       createdAt: new Date().toISOString(),
-      isDemo: true
+      isDemo: true,
+      isVerified: false
     };
     setPurchaseOrders((prev) => [order, ...prev]);
     setPaymentSession({ note, order });
@@ -346,15 +406,15 @@ export default function NotesPage() {
     );
     setPaymentSession((prev) => (prev ? { ...prev, order: updatedOrder } : prev));
 
-    if (status === "callback_unverified") {
-      triggerToast("Payment callback saved as unverified. The paid note remains locked.");
+    if (status === "redirecting") {
+      triggerToast("Opening Razorpay hosted Test Mode checkout...");
     } else if (status === "failed" || status === "cancelled") {
       triggerToast(`⚠️ Checkout did not complete. "${paymentSession.note.title}" remains locked.`);
     }
   };
 
   const closePaymentDemo = () => {
-    if (["idle", "preparing"].includes(paymentSession?.order.status)) {
+    if (["idle", "preparing", "redirecting"].includes(paymentSession?.order.status)) {
       const cancelledOrder = {
         ...paymentSession.order,
         status: "cancelled",
