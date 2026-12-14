@@ -37,7 +37,7 @@ export default function AppLayout({ children, activePath }) {
   const studentNavItems = [
     { label: t("nav.dashboard", "Dashboard"), icon: LayoutDashboard, path: "/dashboard" },
     { label: t("nav.attendance", "Attendance Hub"), icon: CalendarCheck, path: "/attendance" },
-    { label: t("nav.assignments", "Assignments"), icon: FileText, path: "/assignments" },
+    { label: t("nav.assignments", "Assignments"), icon: FileText, path: "/assignments" }
     { label: t("nav.complaints", "Complaints Portal"), icon: MessageSquare, path: "/complaints" },
     { label: t("nav.lostFound", "Lost & Found"), icon: Search, path: "/lost-found" },
     { label: t("nav.notes", "Notes Marketplace"), icon: BookOpen, path: "/notes" },
@@ -47,9 +47,9 @@ export default function AppLayout({ children, activePath }) {
 
   // Dedicated Faculty / Teacher Modules
   const facultyNavItems = [
+     { label: t("nav.dashboard", "Teacher Dashboard"), icon: LayoutDashboard, path: "/dashboard" },
     { label: t("nav.myClasses", "My Classes & Students"), icon: GraduationCap, path: "/teacher/classes" },
-    { label: t("nav.dashboard", "Teacher Dashboard"), icon: LayoutDashboard, path: "/dashboard" },
-    { label: t("nav.attendance", "Attendance Hub"), icon: CalendarCheck, path: "/attendance" },
+    // { label: t("nav.attendance", "Attendance Hub"), icon: CalendarCheck, path: "/attendance" },
     { label: t("nav.assignments", "Assignments Portal"), icon: FileText, path: "/teacher/assignments" },
     { label: t("nav.performance", "Academic Performance"), icon: Award, path: "/academic-performance" },
     { label: t("nav.attendanceMgmt", "Attendance Management"), icon: CalendarCheck, path: "/attendance-management" },

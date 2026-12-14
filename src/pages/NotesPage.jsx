@@ -26,6 +26,7 @@ import NotesList from "../components/notes/NotesList";
 import SubjectGrid from "../components/notes/SubjectGrid";
 import UploadNoteForm from "../components/notes/UploadNoteForm";
 import NotePreviewModal from "../components/notes/NotePreviewModal";
+import PaymentDemoModal from "../components/notes/PaymentDemoModal";
 import ResourceDetailsModal from "../components/notes/ResourceDetailsModal";
 import TeacherCornerSection from "../components/notes/TeacherCornerSection";
 import LearningSpaceSection from "../components/notes/LearningSpaceSection";
@@ -49,6 +50,7 @@ import {
   loadLearningSpaceNotes,
   loadLockerNoteIds,
   loadMarketplaceFavourites,
+  loadMarketplaceOrders,
   loadMarketplacePurchases,
   loadStoredNotes,
   parseSemesterLabel,
@@ -59,6 +61,7 @@ import {
   saveLearningSpaceNotes,
   saveLockerNoteIds,
   saveMarketplaceFavourites,
+  saveMarketplaceOrders,
   saveMarketplacePurchases,
   saveNoteFileBlob,
   saveStoredNotes,
@@ -88,6 +91,7 @@ export default function NotesPage() {
   const [downloadedNoteIds, setDownloadedNoteIds] = useState(() => loadLockerNoteIds(["1"]));
   const [purchasedNoteIds, setPurchasedNoteIds] = useState(() => loadMarketplacePurchases(user));
   const [favouriteNoteIds, setFavouriteNoteIds] = useState(() => loadMarketplaceFavourites(user));
+  const [purchaseOrders, setPurchaseOrders] = useState(() => loadMarketplaceOrders(user));
 
   // Marketplace Search, Filters & Sort State
   const [searchQuery, setSearchQuery] = useState("");
@@ -118,6 +122,7 @@ export default function NotesPage() {
   const [previewItem, setPreviewItem] = useState(null);
   const [detailsNote, setDetailsNote] = useState(null);
   const [showUploadModal, setShowUploadModal] = useState(false);
+  const [paymentSession, setPaymentSession] = useState(null);
   const [toastMessage, setToastMessage] = useState(null);
 
   // URL-backed Active Section (supports legacy aliases cleanly)
@@ -149,6 +154,10 @@ export default function NotesPage() {
   useEffect(() => {
     saveMarketplaceFavourites(user, favouriteNoteIds);
   }, [user, favouriteNoteIds]);
+
+  useEffect(() => {
+    saveMarketplaceOrders(user, purchaseOrders);
+  }, [user, purchaseOrders]);
 
   useEffect(() => {
     saveFacultyMaterials(facultyMaterials);
@@ -189,6 +198,64 @@ export default function NotesPage() {
       setToastMessage((c) => (c === msg ? null : c));
     }, 3600);
   };
+
+  // A Razorpay Payment Page can redirect back after its configured success action.
+  // This only records a local demo unlock; it is NOT proof of a captured payment.
+  useEffect(() => {
+    if (searchParams.get("razorpay_demo_return") !== "success") return;
+
+    const pendingKey = "unisphere_pending_razorpay_demo_purchase_v1";
+    let pending = null;
+
+    try {
+      pending = JSON.parse(window.localStorage.getItem(pendingKey) || "null");
+    } catch {
+      pending = null;
+    }
+
+    const currentUserKey = getStudentUserKey(user);
+    const isFresh = pending?.createdAt && Date.now() - pending.createdAt < 30 * 60 * 1000;
+    const belongsToCurrentUser = pending?.userKey === currentUserKey;
+
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete("razorpay_demo_return");
+    setSearchParams(nextParams, { replace: true });
+    window.localStorage.removeItem(pendingKey);
+
+    window.setTimeout(() => {
+      if (pending?.noteId && isFresh && belongsToCurrentUser) {
+        const note = notes.find((item) => String(item.id) === String(pending.noteId)) || {
+          id: pending.noteId,
+          title: pending.noteTitle || "Purchased note",
+          price: pending.amount
+        };
+        const demoOrder = {
+          id: `razorpay-page-demo-${Date.now()}`,
+          noteId: String(pending.noteId),
+          noteTitle: pending.noteTitle || note.title,
+          amount: Number(pending.amount) || Number(note.price) || 0,
+          currency: "INR",
+          status: "success",
+          createdAt: new Date(pending.createdAt).toISOString(),
+          completedAt: new Date().toISOString(),
+          isDemo: true,
+          isVerified: false,
+          message: "Razorpay redirected back to UniSphere. The note is unlocked locally for this demo only; no server-side payment verification was performed."
+        };
+
+        setPurchasedNoteIds((previous) => {
+          const next = new Set(previous);
+          next.add(String(pending.noteId));
+          return next;
+        });
+        setPurchaseOrders((previous) => [demoOrder, ...previous]);
+        setPaymentSession({ note, order: demoOrder });
+        triggerToast(`✓ Demo checkout returned successfully. "${note.title}" is unlocked locally.`);
+      } else {
+        triggerToast("No valid pending demo purchase was found. The note was not unlocked.");
+      }
+    }, 0);
+  }, [searchParams, setSearchParams, user, notes]);
 
   const handleSectionChange = (nextSection) => {
     setSearchParams({ section: nextSection });
@@ -339,17 +406,68 @@ export default function NotesPage() {
     sortBy
   ]);
 
-  // Marketplace Purchase (Paid Resources)
+  // Frontend-only Razorpay Payment Page demo. Return-to-site unlocks are local
+  // convenience only and are not server-verified payment confirmations.
   const handlePurchaseNote = (note) => {
     const idStr = String(note.id);
-    setPurchasedNoteIds((prev) => {
-      const next = new Set(prev);
-      next.add(idStr);
-      return next;
-    });
-    triggerToast(
-      `🛒 Purchased "${note.title}" for ₹${note.price}! Download & Verified Purchase review unlocked.`
+    if (purchasedNoteIds.has(idStr)) {
+      triggerToast(`✓ "${note.title}" is already unlocked for this account.`);
+      return;
+    }
+
+    const order = {
+      id: `demo-order-${Date.now()}`,
+      noteId: idStr,
+      noteTitle: note.title,
+      amount: Number(note.price) || 0,
+      currency: "INR",
+      seller: note.uploadedBy || note.seller || "Campus Contributor",
+      status: "idle",
+      createdAt: new Date().toISOString(),
+      isDemo: true,
+      isVerified: false
+    };
+    setPurchaseOrders((prev) => [order, ...prev]);
+    setPaymentSession({ note, order });
+  };
+
+  const handlePaymentDemoStatus = (status, details = {}) => {
+    if (!paymentSession) return;
+    const updatedOrder = {
+      ...paymentSession.order,
+      status,
+      ...(status !== "preparing" ? { completedAt: new Date().toISOString() } : {}),
+      message: details.message || "",
+      paymentId: details.paymentId || paymentSession.order.paymentId || "",
+      razorpayOrderId: details.razorpayOrderId || paymentSession.order.razorpayOrderId || "",
+      razorpaySignature: details.signature || "",
+      isDemo: true,
+      isVerified: false
+    };
+    setPurchaseOrders((prev) =>
+      prev.map((order) => (order.id === updatedOrder.id ? updatedOrder : order))
     );
+    setPaymentSession((prev) => (prev ? { ...prev, order: updatedOrder } : prev));
+
+    if (status === "redirecting") {
+      triggerToast("Opening Razorpay hosted Test Mode checkout...");
+    } else if (status === "failed" || status === "cancelled") {
+      triggerToast(`⚠️ Checkout did not complete. "${paymentSession.note.title}" remains locked.`);
+    }
+  };
+
+  const closePaymentDemo = () => {
+    if (["idle", "preparing", "redirecting"].includes(paymentSession?.order.status)) {
+      const cancelledOrder = {
+        ...paymentSession.order,
+        status: "cancelled",
+        completedAt: new Date().toISOString()
+      };
+      setPurchaseOrders((prev) =>
+        prev.map((order) => (order.id === cancelledOrder.id ? cancelledOrder : order))
+      );
+    }
+    setPaymentSession(null);
   };
 
   // Marketplace Download
@@ -1093,6 +1211,7 @@ export default function NotesPage() {
             notes={notes}
             downloadedNoteIds={downloadedNoteIds}
             purchasedNoteIds={purchasedNoteIds}
+            purchaseOrders={purchaseOrders}
             favouriteNoteIds={favouriteNoteIds}
             facultyMaterials={facultyMaterials}
             facultyAssignments={facultyAssignments}
@@ -1185,6 +1304,16 @@ export default function NotesPage() {
               }
             }}
             onVerificationChange={handleVerificationChange}
+          />
+        )}
+
+        {paymentSession && (
+          <PaymentDemoModal
+            note={paymentSession.note}
+            order={paymentSession.order}
+            user={user}
+            onStatus={handlePaymentDemoStatus}
+            onCancel={closePaymentDemo}
           />
         )}
       </div>

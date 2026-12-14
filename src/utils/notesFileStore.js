@@ -12,6 +12,7 @@ export const NOTES_STORAGE_KEY = "unisphere_notes_v1";
 export const NOTES_LOCKER_KEY = "unisphere_notes_locker_v1";
 export const MARKETPLACE_PURCHASES_KEY = "unisphere_marketplace_purchases_v1";
 export const MARKETPLACE_FAVOURITES_KEY = "unisphere_marketplace_favourites_v1";
+export const MARKETPLACE_ORDERS_KEY = "unisphere_marketplace_demo_orders_v1";
 const FALLBACK_FILE_PREFIX = "unisphere_note_file_fallback_";
 
 const DB_NAME = "unisphere_notes_files_db";
@@ -722,6 +723,24 @@ export function saveMarketplacePurchases(user, idSet) {
   const next = stored && typeof stored === "object" && !Array.isArray(stored) ? { ...stored } : {};
   next[userKey] = Array.from(idSet).map(String);
   saveToStorage(MARKETPLACE_PURCHASES_KEY, next);
+}
+
+/**
+ * Frontend-only payment-demo records. These are not payment verification and
+ * must be replaced by backend-created/verified Razorpay orders before launch.
+ */
+export function loadMarketplaceOrders(user) {
+  const userKey = getStudentUserKey(user);
+  const stored = loadFromStorage(MARKETPLACE_ORDERS_KEY, {});
+  return stored && Array.isArray(stored[userKey]) ? stored[userKey] : [];
+}
+
+export function saveMarketplaceOrders(user, orders) {
+  const userKey = getStudentUserKey(user);
+  const stored = loadFromStorage(MARKETPLACE_ORDERS_KEY, {});
+  const next = stored && typeof stored === "object" && !Array.isArray(stored) ? { ...stored } : {};
+  next[userKey] = Array.isArray(orders) ? orders : [];
+  saveToStorage(MARKETPLACE_ORDERS_KEY, next);
 }
 
 export function loadMarketplaceFavourites(user) {
