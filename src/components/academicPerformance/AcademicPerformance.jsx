@@ -1,14 +1,31 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
+
+import {
+  Activity,
+  Award,
+  BarChart3,
+  BookOpen,
+  CalendarDays,
+  ClipboardList,
+  GraduationCap,
+  Search,
+  Users
+} from "lucide-react";
+
 import PerformanceNavbar from "./PerformanceNavbar";
 import PerformanceOverview from "./PerformanceOverview";
 import ClassPerformance from "./ClassPerformance";
 import StudentMarks from "./StudentMarks";
 import PerformanceAnalysis from "./PerformanceAnalysis";
 import PerformanceStats from "./PerformanceStats";
+
 import {
   classesList as fallbackClassesList,
   getTeacherDashboardStats,
-  validateStudentMarks
+  validateStudentMarks,
+  initialStudents,
+  loadStoredStudents,
+  teacherProfile
 } from "../../data/teacherDashboardData";
 import {
   fetchAttendanceRoster,
