@@ -286,7 +286,7 @@ export function ComplaintsPage() {
       studentName: formData.studentName || user.name || 'Student',
       studentRoll: user.rollNo || '',
       id: candidate,
-      status: 'Submitted',
+      status: 'Pending',
       createdAt: new Date().toISOString()
     };
 
