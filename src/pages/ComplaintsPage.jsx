@@ -312,11 +312,6 @@ export function ComplaintsPage() {
   };
 
   const handleStatusChange = (id, newStatus) => {
-    if (!isFaculty) {
-      showToast('Only authorized faculty reviewers can change complaint status.', 'error');
-      return false;
-    }
-
     if (!ALLOWED_STATUSES.includes(newStatus)) {
       showToast('Invalid complaint status selected.', 'error');
       return false;
@@ -328,12 +323,17 @@ export function ComplaintsPage() {
       return false;
     }
 
+    if (!isFaculty && !isComplaintOwner(target)) {
+      showToast('You can only update status for your own complaint records.', 'error');
+      return false;
+    }
+
     const updated = complaints.map((c) =>
       c.id === id
         ? {
             ...c,
             status: newStatus,
-            updatedBy: user?.name || 'Faculty',
+            updatedBy: user?.name || (isFaculty ? 'Faculty' : 'Student'),
             updatedAt: new Date().toISOString()
           }
         : c
@@ -490,9 +490,9 @@ export function ComplaintsPage() {
         {activeTab === 'list' && (
           <ComplaintsList
             complaints={visibleComplaints}
-            canChangeStatus={isFaculty}
+            canChangeStatus
             canDeleteComplaint={isComplaintOwner}
-            onStatusChange={isFaculty ? handleStatusChange : undefined}
+            onStatusChange={handleStatusChange}
             onDeleteComplaint={handleDeleteComplaint}
             onNewComplaintClick={() => setActiveTab('file')}
           />
